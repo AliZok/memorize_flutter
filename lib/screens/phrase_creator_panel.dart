@@ -9,7 +9,12 @@ import '../providers/app_provider.dart';
 import '../models/category.dart';
 
 class PhraseCreatorPanel extends StatefulWidget {
-  const PhraseCreatorPanel({Key? key}) : super(key: key);
+  /// A voice file recorded elsewhere (e.g. the quick recorder) to
+  /// pre-fill as the main voice (V1).
+  final File? initialVoiceFile;
+
+  const PhraseCreatorPanel({Key? key, this.initialVoiceFile})
+      : super(key: key);
 
   @override
   State<PhraseCreatorPanel> createState() => _PhraseCreatorPanelState();
@@ -40,6 +45,10 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialVoiceFile != null) {
+      _recordedVoice = widget.initialVoiceFile;
+      _previewPlayerV1.setFilePath(widget.initialVoiceFile!.path);
+    }
     _previewPlayerV1.playerStateStream.listen((state) {
       if (mounted) {
         setState(() {
@@ -196,7 +205,7 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: const Color(0x57F5F5F5),
-                        borderRadius: BorderRadius.circular(25),
+                        borderRadius: BorderRadius.circular(4),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.1),
@@ -345,7 +354,7 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF8ADAF0),
                           foregroundColor: const Color(0xFF374F96),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                         ),
                         child: provider.isBusy
                             ? const CircularProgressIndicator(color: Colors.white)
@@ -373,7 +382,7 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
           decoration: BoxDecoration(
             color: active ? const Color(0xFF3988B6) : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(4),
             boxShadow: active
                 ? [
                     const BoxShadow(

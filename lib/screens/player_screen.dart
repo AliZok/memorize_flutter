@@ -283,12 +283,12 @@ class _SideButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: playing ? AppColors.playGreenBg : AppColors.sideBtn,
-      // Web .side-btns use rounded="xl" (24px radius in Vuetify).
-      borderRadius: BorderRadius.circular(24),
+      // Square buttons, per Ali — no rounded-xl here.
+      borderRadius: BorderRadius.circular(4),
       elevation: 8,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(4),
         child: SizedBox(
           width: 48,
           height: 48,

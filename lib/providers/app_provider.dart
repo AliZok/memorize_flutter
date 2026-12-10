@@ -71,6 +71,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   int? _phraseCounter;
   bool _isRandom = false;
   bool _isSecondVoicePlaying = false;
+  // Manual (card) playback: which phrase/voice the shared player is
+  // playing outside autoplay, so cards can show progress + pause state.
+  int? _manualPhraseId;
+  bool _manualIsSecond = false;
+  int? _secondVoicePhraseId;
+  bool _secondVoicePaused = false;
   int _playToken = 0;
   int _mediaSeq = 0;
   bool _isRefillingQueue = false;
@@ -88,6 +94,70 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   int? get phraseCounter => _phraseCounter;
   bool get isRandom => _isRandom;
   bool get isSecondVoicePlaying => _isSecondVoicePlaying;
+
+  // --- Manual playback (seek slider + second-voice pause state) ---
+  Stream<Duration> get positionStream => _audioPlayer.positionStream;
+  Stream<Duration?> get durationStream => _audioPlayer.durationStream;
+  Duration get currentPosition => _audioPlayer.position;
+  Duration? get currentDuration => _audioPlayer.duration;
+  int? get manualPhraseId => _manualPhraseId;
+  bool get manualIsSecond => _manualIsSecond;
+  bool get isManualPlaying => _isPlaying && _manualPhraseId != null;
+
+  /// True when this phrase's second voice is playing standalone
+  /// (manual playback, not autoplay) and not paused.
+  bool isSecondVoicePlayingFor(Phrase phrase) {
+    return !_isAutoplay &&
+        _isSecondVoicePlaying &&
+        !_secondVoicePaused &&
+        _secondVoicePhraseId == phrase.id;
+  }
+
+  /// True when this phrase's second voice is paused mid-playback.
+  bool isSecondVoicePausedFor(Phrase phrase) {
+    return !_isAutoplay &&
+        _isSecondVoicePlaying &&
+        _secondVoicePaused &&
+        _secondVoicePhraseId == phrase.id;
+  }
+
+  /// Toggle the second voice of [phrase]: play it, or pause/resume it
+  /// while it is playing standalone (amber pause icon, like the web).
+  Future<void> toggleSecondVoice(Phrase phrase) async {
+    final manualSecond = !_isAutoplay &&
+        _isSecondVoicePlaying &&
+        _secondVoicePhraseId == phrase.id;
+    if (manualSecond && !_secondVoicePaused) {
+      _secondVoicePaused = true;
+      await _audioPlayer.pause();
+      notifyListeners();
+      return;
+    }
+    if (manualSecond && _secondVoicePaused) {
+      _secondVoicePaused = false;
+      await _audioPlayer.play();
+      notifyListeners();
+      return;
+    }
+    await playPhraseVoiceManually(phrase, isSecond: true);
+  }
+
+  /// Seek the shared player to [position] while playing [phrase]'s
+  /// voice (starts it first when another voice is loaded).
+  Future<void> seekManual(Phrase phrase, Duration position,
+      {bool isSecond = false}) async {
+    if (_manualPhraseId != phrase.id ||
+        _manualIsSecond != isSecond ||
+        !_audioPlayer.playing) {
+      await playPhraseVoiceManually(phrase, isSecond: isSecond);
+      await Future.delayed(const Duration(milliseconds: 150));
+    }
+    try {
+      await _audioPlayer.seek(position);
+    } catch (_) {
+      // Seeking before the duration is known: ignore, the slider retries.
+    }
+  }
 
   AppProvider() {
     _isRandom = LocalStorageService.getSetting('isRandom', defaultValue: false) == true;
@@ -374,7 +444,31 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     return (_playlistLinks[playlist.id] ?? []).isEmpty;
   }
 
-  Future<void> createNewPlaylist(String title, File? coverFile) async {
+  /// Phrases of any playlist (used by the quiz scope picker).
+  List<Phrase> phrasesForPlaylist(int playlistId) {
+    final ids = _playlistLinks[playlistId] ?? [];
+    return _phrases.where((p) => ids.contains(p.id)).toList();
+  }
+
+  /// Add phrases to a playlist (used by the quiz for the wrong-answers
+  /// playlist). No-ops for phrases already in the playlist.
+  Future<void> addPhrasesToPlaylist(
+      List<int> phraseIds, int playlistId) async {
+    final ids = _playlistLinks.putIfAbsent(playlistId, () => []);
+    var changed = false;
+    for (final phraseId in phraseIds) {
+      if (ids.contains(phraseId)) continue;
+      await SupabaseService.addPhraseToPlaylist(phraseId, playlistId);
+      ids.add(phraseId);
+      changed = true;
+    }
+    if (!changed) return;
+    await LocalStorageService.savePlaylistLinks(_playlistLinks);
+    _applyPlaylistPhrasesFromCache();
+    notifyListeners();
+  }
+
+  Future<Playlist> createNewPlaylist(String title, File? coverFile) async {
     _isBusy = true;
     notifyListeners();
     try {
@@ -393,8 +487,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
       await selectPlaylist(newPlaylist);
+      return newPlaylist;
     } catch (e) {
       debugPrint('Error creating playlist: $e');
+      rethrow;
     } finally {
       _isBusy = false;
       notifyListeners();
@@ -621,6 +717,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _pausedForCall = false;
     _userPaused = false;
     _isSecondVoicePlaying = false;
+    _manualPhraseId = null;
+    _manualIsSecond = false;
+    _secondVoicePhraseId = null;
+    _secondVoicePaused = false;
     _playToken++;
     _keepAliveTimer?.cancel();
     _queueClips.clear();
@@ -939,6 +1039,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     final currentToken = _playToken;
     _isPlaying = true;
+    _manualPhraseId = currentPhrase.id;
+    _manualIsSecond = !playMainOnly &&
+        currentPhrase.voiceSecond != null &&
+        currentPhrase.voiceSecond!.isNotEmpty;
+    _secondVoicePhraseId = _manualIsSecond ? currentPhrase.id : null;
+    _secondVoicePaused = false;
     notifyListeners();
 
     try {
@@ -971,6 +1077,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _handleAudioCompleted() {
     if (!_isAutoplay) {
       _isPlaying = false;
+      _isSecondVoicePlaying = false;
+      _manualPhraseId = null;
+      _manualIsSecond = false;
+      _secondVoicePhraseId = null;
+      _secondVoicePaused = false;
       notifyListeners();
       return;
     }
@@ -1000,12 +1111,19 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _playToken++;
     _queueClips.clear();
     _isSecondVoicePlaying = isSecond;
+    _manualPhraseId = phrase.id;
+    _manualIsSecond = isSecond;
+    _secondVoicePhraseId = isSecond ? phrase.id : null;
+    _secondVoicePaused = false;
     _isPlaying = true;
     notifyListeners();
     final audioUrl = isSecond ? phrase.voiceSecond : phrase.voice;
     if (audioUrl == null || audioUrl.isEmpty) {
       showNotice('No Voice available');
       _isPlaying = false;
+      _isSecondVoicePlaying = false;
+      _manualPhraseId = null;
+      _secondVoicePhraseId = null;
       notifyListeners();
       return;
     }
@@ -1015,6 +1133,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('Error playing manual voice: $e');
       showNotice('No Voice available');
+      _isPlaying = false;
+      _isSecondVoicePlaying = false;
+      _manualPhraseId = null;
+      _secondVoicePhraseId = null;
+      notifyListeners();
     }
   }
 

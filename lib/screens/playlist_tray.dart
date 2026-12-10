@@ -44,10 +44,10 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                 padding: const EdgeInsets.only(top: 8, right: 8),
                 child: Material(
                   color: AppColors.closePink,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(4),
                   child: InkWell(
                     onTap: widget.onClose,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(4),
                     child: const SizedBox(
                       width: 48,
                       height: 48,
@@ -72,11 +72,11 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         alignment: Alignment.centerLeft,
                         child: Material(
                           color: AppColors.addPlaylist,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(4),
                           elevation: 6,
                           child: InkWell(
                             onTap: () => setState(() => _creating = true),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(4),
                             child: const SizedBox(
                               width: 48,
                               height: 48,
@@ -182,7 +182,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
           height: 130,
           decoration: BoxDecoration(
             color: const Color(0xCC5AB3D0),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: AppColors.lime, width: 2),
             image: _cover != null ? DecorationImage(image: FileImage(_cover!), fit: BoxFit.cover) : null,
           ),
@@ -216,7 +216,18 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                           : () async {
                               final title = _titleController.text.trim();
                               if (title.isEmpty) return;
-                              await provider.createNewPlaylist(title, _cover);
+                              try {
+                                await provider.createNewPlaylist(title, _cover);
+                              } catch (_) {
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'Could not create the playlist.'),
+                                  ),
+                                );
+                                return;
+                              }
                               setState(() {
                                 _creating = false;
                                 _cover = null;
@@ -257,7 +268,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
           child: Container(
             height: 130,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(4),
               boxShadow: active
                   ? [const BoxShadow(color: AppColors.lime, blurRadius: 0, spreadRadius: 3)]
                   : null,

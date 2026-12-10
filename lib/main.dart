@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'providers/app_provider.dart';
+import 'providers/auth_provider.dart';
 import 'services/local_storage_service.dart';
 import 'services/memorize_audio_handler.dart';
 import 'services/supabase_service.dart';
@@ -62,6 +63,7 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => AppProvider()),
       ],
       child: const MemorizeApp(),

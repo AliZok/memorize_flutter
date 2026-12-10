@@ -6,7 +6,11 @@ import '../models/category.dart';
 
 class SupabaseService {
   static const String apiUrl = 'https://owcnilmdizgazpjenyer.supabase.co';
-  static const String apiKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93Y25pbG1kaXpnYXpwamVueWVyIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTcwNDg5MDgwNiwiZXhwIjoyMDIwNDY2ODA2fQ.5vNotB94xoL6bssODTxpr5IhwAckoeOuq2yPTFQQ9Es';
+  // Anon (publishable) key — the same one the web app uses
+  // (AliZok/Memorize src/store/store.js). Auth and the `profiles` RLS
+  // policies only work with this key: the old service_role key bypassed
+  // RLS entirely, so any client could read/change every role.
+  static const String apiKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93Y25pbG1kaXpnYXpwamVueWVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDQ4OTA4MDYsImV4cCI6MjAyMDQ2NjgwNn0.AX9GbWpiGWcJ9UMPa70Q09xUTZsbimgwZ6ncnsc31PQ';
   static const String publicStorageBase = '$apiUrl/storage/v1/object/public/';
 
   static final SupabaseClient client = Supabase.instance.client;

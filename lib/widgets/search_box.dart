@@ -4,11 +4,13 @@ import '../theme/app_colors.dart';
 class SearchBox extends StatefulWidget {
   final String value;
   final ValueChanged<String> onChanged;
+  final FocusNode? focusNode;
 
   const SearchBox({
     super.key,
     required this.value,
     required this.onChanged,
+    this.focusNode,
   });
 
   @override
@@ -46,6 +48,7 @@ class _SearchBoxState extends State<SearchBox> {
         constraints: const BoxConstraints(maxWidth: 300),
         child: TextField(
           controller: _controller,
+          focusNode: widget.focusNode,
           onChanged: widget.onChanged,
           style: const TextStyle(color: Color(0xFF0E0B3B), fontSize: 16),
           decoration: InputDecoration(
