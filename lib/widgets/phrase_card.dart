@@ -39,7 +39,8 @@ class PhraseCard extends StatelessWidget {
       child: Stack(
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            // Web .my-cart has .some-padding (4px on mobile).
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: AppColors.cardTint,
               borderRadius: BorderRadius.circular(8),
@@ -62,7 +63,8 @@ class PhraseCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                // Web .player-wrap has mb-2 (8px) below the title.
+                const SizedBox(height: 8),
                 _MiniPlayer(
                   imageUrl: imageUrl,
                   hasVoice: phrase.voice != null && phrase.voice!.isNotEmpty,
@@ -70,9 +72,11 @@ class PhraseCard extends StatelessWidget {
                   onPlay: () => provider.playPhraseVoiceManually(phrase),
                   onPlaySecond: () => provider.playPhraseVoiceManually(phrase, isSecond: true),
                 ),
-                const SizedBox(height: 6),
+                // Web .upload-type-switch has 8px margin above the badges.
+                const SizedBox(height: 8),
                 Wrap(
-                  spacing: 4,
+                  // Web .category-badge sits 8px after the type badge.
+                  spacing: 8,
                   runSpacing: 4,
                   children: [
                     _Badge(
@@ -233,7 +237,12 @@ class _MiniPlayer extends StatelessWidget {
                     color: Color(0x6917171B),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.play_arrow, color: Color(0xFFACEDEd), size: 36),
+                  child: const Icon(
+                    Icons.play_arrow,
+                    // Web play icon is 60px inside the 64px circle.
+                    color: Color(0xFFACEDEd),
+                    size: 60,
+                  ),
                 ),
               ),
             ),
@@ -250,7 +259,12 @@ class _MiniPlayer extends StatelessWidget {
                     color: Color(0x6917171B),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.play_arrow, color: Color(0xFFACEDEd), size: 20),
+                  child: const Icon(
+                    Icons.play_arrow,
+                    // Web second-voice icon is 22px inside the 34px circle.
+                    color: Color(0xFFACEDEd),
+                    size: 22,
+                  ),
                 ),
               ),
             ),

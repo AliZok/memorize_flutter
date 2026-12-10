@@ -129,14 +129,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.titleText,
-                        fontSize: 22,
+                        // Web .empty-playlist-text is 26px.
+                        fontSize: 26,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
                       'Add phrases to it from the playlist panel',
-                      style: TextStyle(color: AppColors.titleText, fontSize: 14),
+                      // Web .empty-playlist-hint is 15px.
+                      style: TextStyle(color: AppColors.titleText, fontSize: 15),
                     ),
                   ],
                 ),
@@ -154,7 +156,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   color: Color(0x088CA6A3),
                   borderRadius: BorderRadius.only(topRight: Radius.circular(20)),
                 ),
-                child: const Icon(Icons.chevron_left, color: AppColors.arrow, size: 50),
+                child: const Icon(
+                  Icons.chevron_left,
+                  // Web .arrow-icon: 50px #6cd4e7 at 0.65 opacity with a
+                  // soft black text-shadow.
+                  color: Color(0xA66CD4E7),
+                  size: 50,
+                  shadows: [
+                    Shadow(offset: Offset(0, 2), blurRadius: 6, color: Color(0x8C000000)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -170,7 +181,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   color: Color(0x088CA6A3),
                   borderRadius: BorderRadius.only(topLeft: Radius.circular(20)),
                 ),
-                child: const Icon(Icons.chevron_right, color: AppColors.arrow, size: 50),
+                child: const Icon(
+                  Icons.chevron_right,
+                  // Web .arrow-icon: 50px #6cd4e7 at 0.65 opacity with a
+                  // soft black text-shadow.
+                  color: Color(0xA66CD4E7),
+                  size: 50,
+                  shadows: [
+                    Shadow(offset: Offset(0, 2), blurRadius: 6, color: Color(0x8C000000)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -181,7 +201,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: Column(
                 children: [
                   _SideButton(
-                    icon: Icons.folder_copy_outlined,
+                    // Web player menu button is mdi-menu (hamburger), not a folder.
+                    icon: Icons.menu,
                     onTap: () => setState(() => _categoriesOpen = true),
                   ),
                   const SizedBox(height: 8),
@@ -262,11 +283,12 @@ class _SideButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: playing ? AppColors.playGreenBg : AppColors.sideBtn,
-      borderRadius: BorderRadius.circular(16),
+      // Web .side-btns use rounded="xl" (24px radius in Vuetify).
+      borderRadius: BorderRadius.circular(24),
       elevation: 8,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         child: SizedBox(
           width: 48,
           height: 48,

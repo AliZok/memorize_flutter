@@ -116,7 +116,8 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                 text: 'Playlist: ',
                                 style: TextStyle(
                                   color: AppColors.navy,
-                                  fontWeight: FontWeight.w700,
+                                  // Web .phrase-uploaded-label is 600.
+                                  fontWeight: FontWeight.w600,
                                   fontSize: 18,
                                 ),
                               ),
@@ -145,7 +146,8 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
                               childAspectRatio: 0.62,
-                              crossAxisSpacing: 4,
+                              // Web .my-album-wrap on mobile: gap 8px.
+                              crossAxisSpacing: 8,
                               mainAxisSpacing: 8,
                             ),
                             itemCount: provider.playlistPhrases.length,

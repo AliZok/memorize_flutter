@@ -53,8 +53,9 @@ Future<void> main() async {
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: AppColors.stageBg,
-      systemNavigationBarIconBrightness: Brightness.light,
-      statusBarIconBrightness: Brightness.light,
+      // The stage is white like the web, so the system icons must be dark.
+      systemNavigationBarIconBrightness: Brightness.dark,
+      statusBarIconBrightness: Brightness.dark,
     ),
   );
 
@@ -78,10 +79,15 @@ class MemorizeApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        // Match the web Vuetify theme (src/main.js): primary #cfffeb mint,
+        // secondary #86d4f8 sky, accent #cddc39 lime, text blue #1173c6.
+        // primary is the action blue; the mint/sky/lime surfaces are used
+        // directly via AppColors throughout the app.
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0B307B),
-          primary: const Color(0xFF0B307B),
-          secondary: const Color(0xFF2A84CA),
+          seedColor: const Color(0xFF86D4F8),
+          primary: const Color(0xFF1173C6),
+          secondary: const Color(0xFF86D4F8),
+          tertiary: const Color(0xFFCDDC39),
         ),
         scaffoldBackgroundColor: AppColors.stageBg,
         appBarTheme: const AppBarTheme(

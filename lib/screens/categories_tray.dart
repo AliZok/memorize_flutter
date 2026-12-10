@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
@@ -26,121 +28,137 @@ class CategoriesTray extends StatelessWidget {
     return Material(
       color: AppColors.secondary,
       child: SafeArea(
-        child: Column(
+        // Web: the tray buttons are FIXED stacks floating over the content —
+        // left stack at left:5 (upload 5, settings 60, recorder 108) and
+        // close top 8 / playlist picker top 64 at right:8 — while the
+        // content (search, category select, phrase grid) flows underneath.
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(56, 8, 58, 0),
-              child: SearchBox(
-                value: provider.searchPhrase,
-                onChanged: provider.setSearchPhrase,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    children: [
-                      _TrayIconButton(
-                        icon: Icons.upload,
-                        onTap: () => _openCreator(context),
-                      ),
-                      const SizedBox(height: 8),
-                      _TrayIconButton(
-                        icon: Icons.menu,
-                        onTap: () => _openRandomMenu(context, provider),
-                      ),
-                      const SizedBox(height: 8),
-                      _TrayIconButton(
-                        icon: Icons.mic,
-                        color: const Color(0xFFFFADE2),
-                        iconColor: Colors.white,
-                        onTap: () => _openCreator(context),
-                      ),
-                    ],
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(56, 8, 58, 0),
+                  child: SearchBox(
+                    value: provider.searchPhrase,
+                    onChanged: provider.setSearchPhrase,
                   ),
-                  const Spacer(),
-                  Column(
-                    children: [
-                      _TrayIconButton(
-                        icon: Icons.close,
-                        color: AppColors.closePink,
-                        onTap: onClose,
-                      ),
-                      const SizedBox(height: 8),
-                      GestureDetector(
-                        onTap: onOpenPlaylist,
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xB8FFFFFF), Color(0x73EBFFFC)],
+                ),
+                const SizedBox(height: 12),
+                // Web mobile: the category select is a narrow centered
+                // trigger, max-width min(240px, 100vw - 130px).
+                _NarrowCenter(child: _CategorySelect(provider: provider)),
+                if (provider.selectedPhraseCategory != null) ...[
+                  const SizedBox(height: 10),
+                  _NarrowCenter(
+                    child: _PhraseSentenceSwitch(provider: provider),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Expanded(
+                  child: provider.searchPhrase.isNotEmpty &&
+                          provider.libraryPhrases.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No phrases found matching "${provider.searchPhrase}"',
+                            style: const TextStyle(
+                              color: AppColors.navy,
+                              fontWeight: FontWeight.w600,
                             ),
-                            border: Border.all(
-                              color: selected != null
-                                  ? const Color(0xA6C6FF50)
-                                  : const Color(0x473988B6),
-                              width: 1.5,
-                            ),
-                            image: selected?.image != null
-                                ? DecorationImage(
-                                    image: CachedNetworkImageProvider(selected!.image!),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null,
                           ),
-                          child: selected?.image == null
-                              ? const Icon(Icons.queue_music, color: Color(0xFF3988B6), size: 28)
-                              : null,
+                        )
+                      : GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.62,
+                            // Web .my-album-wrap on mobile: gap 8px.
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                          ),
+                          itemCount: provider.libraryPhrases.length,
+                          itemBuilder: (context, index) {
+                            return PhraseCard(
+                              phrase: provider.libraryPhrases[index],
+                              index: index,
+                            );
+                          },
                         ),
-                      ),
-                    ],
+                ),
+              ],
+            ),
+            // Left fixed stack: upload 5, settings 60, recorder 108
+            // (48px buttons, 52px pitch — same as the web tray).
+            Positioned(
+              top: 5,
+              left: 5,
+              child: Column(
+                children: [
+                  _TrayIconButton(
+                    icon: Icons.upload,
+                    onTap: () => _openCreator(context),
+                  ),
+                  const SizedBox(height: 7),
+                  _TrayIconButton(
+                    icon: Icons.menu,
+                    onTap: () => _openRandomMenu(context, provider),
+                  ),
+                  const SizedBox(height: 7),
+                  _TrayIconButton(
+                    icon: Icons.mic,
+                    color: const Color(0xFFFFADE2),
+                    iconColor: Colors.white,
+                    onTap: () => _openCreator(context),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: _CategorySelect(provider: provider),
-            ),
-            if (provider.selectedPhraseCategory != null) ...[
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: _PhraseSentenceSwitch(provider: provider),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Expanded(
-              child: provider.searchPhrase.isNotEmpty && provider.libraryPhrases.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No phrases found matching "${provider.searchPhrase}"',
-                        style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w600),
+            // Right fixed stack: close at top 8, playlist picker at top 64.
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Column(
+                children: [
+                  _TrayIconButton(
+                    icon: Icons.close,
+                    color: AppColors.closePink,
+                    onTap: onClose,
+                  ),
+                  const SizedBox(height: 8),
+                  GestureDetector(
+                    onTap: onOpenPlaylist,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xB8FFFFFF), Color(0x73EBFFFC)],
+                        ),
+                        border: Border.all(
+                          color: selected != null
+                              ? const Color(0xA6C6FF50)
+                              : const Color(0x473988B6),
+                          width: 1.5,
+                        ),
+                        image: selected?.image != null
+                            ? DecorationImage(
+                                image: CachedNetworkImageProvider(
+                                    selected!.image!),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                       ),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.62,
-                        crossAxisSpacing: 4,
-                        mainAxisSpacing: 8,
-                      ),
-                      itemCount: provider.libraryPhrases.length,
-                      itemBuilder: (context, index) {
-                        return PhraseCard(
-                          phrase: provider.libraryPhrases[index],
-                          index: index,
-                        );
-                      },
+                      child: selected?.image == null
+                          ? const Icon(Icons.queue_music,
+                              color: Color(0xFF3988B6), size: 28)
+                          : null,
                     ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -168,11 +186,33 @@ class CategoriesTray extends StatelessWidget {
             Navigator.pop(ctx);
           },
           style: TextButton.styleFrom(
-            backgroundColor: provider.isRandom ? AppColors.accent : Colors.transparent,
-            foregroundColor: provider.isRandom ? Colors.white : AppColors.navy,
+            backgroundColor:
+                provider.isRandom ? AppColors.accent : Colors.transparent,
+            foregroundColor:
+                provider.isRandom ? Colors.white : AppColors.navy,
           ),
           child: const Text('RANDOMLY'),
         ),
+      ),
+    );
+  }
+}
+
+/// Web mobile constraint for the category select and the phrase/sentence
+/// switch: a narrow centered strip, max-width min(240px, 100vw - 130px).
+class _NarrowCenter extends StatelessWidget {
+  final Widget child;
+
+  const _NarrowCenter({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final maxWidth = (width - 130).clamp(120.0, 240.0);
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: math.max(maxWidth, 120)),
+        child: child,
       ),
     );
   }
@@ -195,11 +235,13 @@ class _TrayIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: color,
-      borderRadius: BorderRadius.circular(12),
-      elevation: 8,
+      // Web tray icon buttons are plain Vuetify icon buttons (4px radius),
+      // elevation 16 like the web upload/settings buttons.
+      borderRadius: BorderRadius.circular(4),
+      elevation: 16,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(4),
         child: SizedBox(
           width: 48,
           height: 48,
@@ -234,7 +276,9 @@ class _CategorySelect extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Category', style: TextStyle(fontSize: 10, color: Color(0xFF047AAE))),
+                  const Text('Category',
+                      style:
+                          TextStyle(fontSize: 10, color: Color(0xFF047AAE))),
                   Text(
                     selected == null
                         ? 'Choose one…'
@@ -266,7 +310,8 @@ class _CategorySelect extends StatelessWidget {
             : Container(
                 color: const Color(0x945AB3D0),
                 alignment: Alignment.center,
-                child: Text(selected?.id == -1 ? '📄' : '📁', style: const TextStyle(fontSize: 16)),
+                child: Text(selected?.id == -1 ? '📄' : '📁',
+                    style: const TextStyle(fontSize: 16)),
               ),
       ),
     );
@@ -293,7 +338,11 @@ class _CategorySelect extends StatelessWidget {
                 leading: c.image != null
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(6),
-                        child: CachedNetworkImage(imageUrl: c.image!, width: 34, height: 34, fit: BoxFit.cover),
+                        child: CachedNetworkImage(
+                            imageUrl: c.image!,
+                            width: 34,
+                            height: 34,
+                            fit: BoxFit.cover),
                       )
                     : const Text('📁', style: TextStyle(fontSize: 22)),
                 title: Text(c.title),
@@ -332,10 +381,21 @@ class _PhraseSentenceSwitch extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                 decoration: BoxDecoration(
-                  color: active ? Colors.white : Colors.transparent,
+                  // Web .toggle-btn.active: white text on #3988b6.
+                  color: active ? const Color(0xFF3988B6) : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
+                  boxShadow: active
+                      ? [
+                          const BoxShadow(
+                            color: Color(0x4D3988B6),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : null,
                 ),
                 child: Text(
                   mc.title.toUpperCase(),
@@ -343,7 +403,7 @@ class _PhraseSentenceSwitch extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.5,
-                    color: active ? AppColors.navy : const Color(0xFF666666),
+                    color: active ? Colors.white : const Color(0xFF666666),
                   ),
                 ),
               ),

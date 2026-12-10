@@ -75,7 +75,8 @@ class _LoadingLayerState extends State<LoadingLayer> with TickerProviderStateMix
               child: Text(
                 letters[i],
                 style: const TextStyle(
-                  fontSize: 56,
+                  // Web .loading-title is 4rem (64px).
+                  fontSize: 64,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
                   height: 1.15,
@@ -99,7 +100,10 @@ class _LoadingLayerState extends State<LoadingLayer> with TickerProviderStateMix
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          transform: GradientRotation(83 * 3.14159 / 180),
+          // CSS `linear-gradient(83deg, ...)` points 83deg clockwise from
+          // "up" — i.e. 7deg below horizontal. A plain 83deg rotation in
+          // Flutter would make it nearly vertical.
+          transform: GradientRotation(-7 * 3.14159 / 180),
           colors: [AppColors.loadingStart, AppColors.loadingEnd],
         ),
       ),

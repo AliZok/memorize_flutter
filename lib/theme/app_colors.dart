@@ -11,7 +11,10 @@ class AppColors {
   static const Color navy = Color(0xFF180669);
   static const Color navyDeep = Color(0xFF122382);
 
-  static const Color stageBg = Color(0xFF1B2B32);
+  // Stage behind the full-screen phrase image. The web has no background
+  // color set (plain white body), so the letterbox bars around a
+  // `contain` image are white there — match it instead of the old dark stage.
+  static const Color stageBg = Color(0xFFFFFFFF);
   static const Color titleText = Color(0xFFD5FBFE);
   static const Color titleBg = Color(0xAD111B1F);
   static const Color arrow = Color(0xFF6CD4E7);

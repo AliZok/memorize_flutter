@@ -189,38 +189,28 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
                 child: ListView(
                   controller: scrollController,
                   children: [
-                    // 1. Phrase/Sentence Toggle
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ChoiceChip(
-                          label: Text(
-                            'Phrase',
-                            style: TextStyle(
-                              color: _mainCategoryId == 1 ? Colors.white : Colors.black87,
-                            ),
+                    // 1. Phrase/Sentence Toggle — web .toggle-switch:
+                    // pill container (#f5f5f557, radius 25, padding 4),
+                    // active button white text on #3988b6.
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0x57F5F5F5),
+                        borderRadius: BorderRadius.circular(25),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
                           ),
-                          selected: _mainCategoryId == 1,
-                          selectedColor: const Color(0xFF0B307B),
-                          onSelected: (selected) {
-                            if (selected) setState(() => _mainCategoryId = 1);
-                          },
-                        ),
-                        const SizedBox(width: 16),
-                        ChoiceChip(
-                          label: Text(
-                            'Sentence',
-                            style: TextStyle(
-                              color: _mainCategoryId == 2 ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                          selected: _mainCategoryId == 2,
-                          selectedColor: const Color(0xFF0B307B),
-                          onSelected: (selected) {
-                            if (selected) setState(() => _mainCategoryId = 2);
-                          },
-                        ),
-                      ],
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          _toggleButton('Phrase', 1),
+                          _toggleButton('Sentence', 2),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
 
@@ -265,7 +255,8 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
                         onTap: _pickImage,
                         child: Container(
                           width: double.infinity,
-                          height: 160,
+                          // Web .phrase-uploaded-image-part is 175px.
+                          height: 175,
                           decoration: BoxDecoration(
                             color: Colors.grey[100],
                             borderRadius: BorderRadius.circular(15),
@@ -323,10 +314,11 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
                     ),
                     const SizedBox(height: 32),
 
-                    // 7. Save Button
+                    // 7. Save Button — web .submit-btn: #8adaf0 bg,
+                    // #374f96 text, 140px tall.
                     SizedBox(
                       width: double.infinity,
-                      height: 52,
+                      height: 140,
                       child: ElevatedButton(
                         onPressed: provider.isBusy
                             ? null
@@ -351,8 +343,8 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
                                 Navigator.pop(context);
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0B307B),
-                          foregroundColor: Colors.white,
+                          backgroundColor: const Color(0xFF8ADAF0),
+                          foregroundColor: const Color(0xFF374F96),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                         ),
                         child: provider.isBusy
@@ -368,6 +360,41 @@ class _PhraseCreatorPanelState extends State<PhraseCreatorPanel> {
           ),
         );
       },
+    );
+  }
+
+  Widget _toggleButton(String label, int mainCategoryId) {
+    final active = _mainCategoryId == mainCategoryId;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _mainCategoryId = mainCategoryId),
+        child: Container(
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFF3988B6) : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: active
+                ? [
+                    const BoxShadow(
+                      color: Color(0x4D3988B6),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.5,
+              color: active ? Colors.white : const Color(0xFF666666),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
