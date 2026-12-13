@@ -10,6 +10,8 @@ class Phrase {
   final int firstRepeat;
   final int secondRepeat;
   final int? priority;
+  // CEFR learner level: 'none' (unrestricted, default) or A1..C2.
+  final String level;
 
   Phrase({
     required this.id,
@@ -23,7 +25,16 @@ class Phrase {
     this.firstRepeat = 1,
     this.secondRepeat = 1,
     this.priority,
+    this.level = 'none',
   });
+
+  /// Normalized level: empty/null/whitespace counts as 'none'
+  /// (same rule as the web strict level filter).
+  String get normalizedLevel {
+    final v = level.trim();
+    if (v.isEmpty) return 'none';
+    return v.toLowerCase() == 'none' ? 'none' : v.toUpperCase();
+  }
 
   factory Phrase.fromJson(Map<String, dynamic> json) {
     return Phrase(
@@ -34,25 +45,36 @@ class Phrase {
       voiceSecond: json['voice_second'],
       categoryId: json['category_id'] != null
           ? (json['category_id'] is int
-              ? json['category_id']
-              : int.parse(json['category_id'].toString()))
+                ? json['category_id']
+                : int.parse(json['category_id'].toString()))
           : null,
       mainCategoryId: json['main_category_id'] != null
           ? (json['main_category_id'] is int
-              ? json['main_category_id']
-              : int.parse(json['main_category_id'].toString()))
+                ? json['main_category_id']
+                : int.parse(json['main_category_id'].toString()))
           : null,
       repeat: json['repeat'] != null
-          ? (json['repeat'] is int ? json['repeat'] : int.parse(json['repeat'].toString()))
+          ? (json['repeat'] is int
+                ? json['repeat']
+                : int.parse(json['repeat'].toString()))
           : 1,
       firstRepeat: json['first_repeat'] != null
-          ? (json['first_repeat'] is int ? json['first_repeat'] : int.parse(json['first_repeat'].toString()))
+          ? (json['first_repeat'] is int
+                ? json['first_repeat']
+                : int.parse(json['first_repeat'].toString()))
           : 1,
       secondRepeat: json['second_repeat'] != null
-          ? (json['second_repeat'] is int ? json['second_repeat'] : int.parse(json['second_repeat'].toString()))
+          ? (json['second_repeat'] is int
+                ? json['second_repeat']
+                : int.parse(json['second_repeat'].toString()))
           : 1,
+      level: (json['level'] as String?)?.trim().isNotEmpty == true
+          ? json['level'] as String
+          : 'none',
       priority: json['priority'] != null
-          ? (json['priority'] is int ? json['priority'] : int.parse(json['priority'].toString()))
+          ? (json['priority'] is int
+                ? json['priority']
+                : int.parse(json['priority'].toString()))
           : null,
     );
   }
@@ -70,6 +92,7 @@ class Phrase {
       'first_repeat': firstRepeat,
       'second_repeat': secondRepeat,
       'priority': priority,
+      'level': level,
     };
   }
 
@@ -85,6 +108,7 @@ class Phrase {
     int? firstRepeat,
     int? secondRepeat,
     int? priority,
+    String? level,
   }) {
     return Phrase(
       id: id ?? this.id,
@@ -98,6 +122,7 @@ class Phrase {
       firstRepeat: firstRepeat ?? this.firstRepeat,
       secondRepeat: secondRepeat ?? this.secondRepeat,
       priority: priority ?? this.priority,
+      level: level ?? this.level,
     );
   }
 }

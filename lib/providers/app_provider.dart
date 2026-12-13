@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show consolidateHttpClientResponseBytes;
+import 'package:flutter/foundation.dart'
+    show consolidateHttpClientResponseBytes;
 import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:audio_service/audio_service.dart';
@@ -28,6 +29,19 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   String _searchPhrase = '';
   Category? _selectedPhraseCategory;
   MainCategory? _selectedMainCategory;
+  // CEFR level filter (web: LEVEL_OPTIONS + localStorage
+  // 'memorize-level-filter'). STRICT filtering, category area only:
+  // a phrase shows only at its own level; playlists/player unaffected.
+  static const List<({String value, String title})> levelOptions = [
+    (value: 'none', title: 'None'),
+    (value: 'A1', title: 'A1'),
+    (value: 'A2', title: 'A2'),
+    (value: 'B1', title: 'B1'),
+    (value: 'B2', title: 'B2'),
+    (value: 'C1', title: 'C1'),
+    (value: 'C2', title: 'C2'),
+  ];
+  String _selectedLevel = 'none';
   bool _isLoading = true;
   bool _isBusy = false;
   String? _notice;
@@ -42,13 +56,60 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   String get searchPhrase => _searchPhrase;
   Category? get selectedPhraseCategory => _selectedPhraseCategory;
   MainCategory? get selectedMainCategory => _selectedMainCategory;
+  String get selectedLevel => _selectedLevel;
+  String get selectedLevelTitle => levelOptions
+      .firstWhere(
+        (o) => o.value == _selectedLevel,
+        orElse: () => levelOptions.first,
+      )
+      .title;
+  int get selectedMainCategoryId => _selectedMainCategory?.id ?? 1;
+
+  /// Phrase(1)/Sentence(2) always present (web displayMainCategories):
+  /// known pair as fallback, titles borrowed from DB when present, so
+  /// both toggle buttons exist and are clickable in every level.
+  List<MainCategory> get displayMainCategories {
+    MainCategory pick(int id, String fallback) {
+      for (final mc in _mainCategories) {
+        if (mc.id == id) return mc;
+      }
+      return MainCategory(id: id, title: fallback);
+    }
+
+    return [pick(1, 'Phrase'), pick(2, 'Sentence')];
+  }
+
+  bool _matchesLevel(Phrase p) => p.normalizedLevel == _selectedLevel;
+  bool _matchesType(Phrase p) => p.mainCategoryId == selectedMainCategoryId;
+
+  /// Categories that have at least one word of the selected type at
+  /// the selected level (web filteredCategories).
+  List<Category> get filteredCategories => _categories
+      .where(
+        (c) => _phrases.any(
+          (p) => p.categoryId == c.id && _matchesLevel(p) && _matchesType(p),
+        ),
+      )
+      .toList();
+
+  bool get hasVisibleNoCategoryPhrases => _phrases.any(
+    (p) => p.categoryId == null && _matchesLevel(p) && _matchesType(p),
+  );
+
+  bool get hasVisibleCategories =>
+      filteredCategories.isNotEmpty || hasVisibleNoCategoryPhrases;
+
+  String get categoriesEmptyText => selectedMainCategoryId == 2
+      ? 'هنوز جمله‌ای در این سطح نیست'
+      : 'هنوز کلمه‌ای در این سطح نیست';
   bool get isLoading => _isLoading;
   bool get isBusy => _isBusy;
   String? get notice => _notice;
 
   Phrase? get currentPhrase {
     if (_phraseCounter == null || _playlistPhrases.isEmpty) return null;
-    if (_phraseCounter! < 0 || _phraseCounter! >= _playlistPhrases.length) return null;
+    if (_phraseCounter! < 0 || _phraseCounter! >= _playlistPhrases.length)
+      return null;
     return _playlistPhrases[_phraseCounter!];
   }
 
@@ -124,7 +185,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Toggle the second voice of [phrase]: play it, or pause/resume it
   /// while it is playing standalone (amber pause icon, like the web).
   Future<void> toggleSecondVoice(Phrase phrase) async {
-    final manualSecond = !_isAutoplay &&
+    final manualSecond =
+        !_isAutoplay &&
         _isSecondVoicePlaying &&
         _secondVoicePhraseId == phrase.id;
     if (manualSecond && !_secondVoicePaused) {
@@ -144,8 +206,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Seek the shared player to [position] while playing [phrase]'s
   /// voice (starts it first when another voice is loaded).
-  Future<void> seekManual(Phrase phrase, Duration position,
-      {bool isSecond = false}) async {
+  Future<void> seekManual(
+    Phrase phrase,
+    Duration position, {
+    bool isSecond = false,
+  }) async {
     if (_manualPhraseId != phrase.id ||
         _manualIsSecond != isSecond ||
         !_audioPlayer.playing) {
@@ -160,7 +225,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   AppProvider() {
-    _isRandom = LocalStorageService.getSetting('isRandom', defaultValue: false) == true;
+    _isRandom =
+        LocalStorageService.getSetting('isRandom', defaultValue: false) == true;
     WidgetsBinding.instance.addObserver(this);
     _initAudioPlayer();
     _bindMediaControls();
@@ -209,7 +275,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         _handleAudioCompleted();
       }
     });
-    _currentIndexSubscription = _audioPlayer.currentIndexStream.listen(_onPlayerIndex);
+    _currentIndexSubscription = _audioPlayer.currentIndexStream.listen(
+      _onPlayerIndex,
+    );
     _playerErrorSubscription = _audioPlayer.errorStream.listen((error) {
       debugPrint('Audio player error: $error');
       if (_isAutoplay) {
@@ -223,7 +291,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _initAudioInterruptionHandler() async {
     try {
       final session = await AudioSession.instance;
-      _interruptionSubscription = session.interruptionEventStream.listen((event) {
+      _interruptionSubscription = session.interruptionEventStream.listen((
+        event,
+      ) {
         if (event.begin) {
           if (event.type == AudioInterruptionType.pause) {
             _pausedForCall = true;
@@ -283,12 +353,19 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _categories = LocalStorageService.getCategories();
     _mainCategories = LocalStorageService.getMainCategories();
     _playlistLinks = LocalStorageService.getPlaylistLinks();
+    final storedLevel = LocalStorageService.getSetting('memorize-level-filter');
+    if (storedLevel is String &&
+        levelOptions.any((o) => o.value == storedLevel)) {
+      _selectedLevel = storedLevel;
+    }
 
     if (_mainCategories.isNotEmpty) {
       _selectedMainCategory = _mainCategories.first;
     }
 
-    final savedPlaylistId = LocalStorageService.getSetting('selectedPlaylistId');
+    final savedPlaylistId = LocalStorageService.getSetting(
+      'selectedPlaylistId',
+    );
     if (_playlists.isNotEmpty) {
       Playlist? found;
       if (savedPlaylistId != null) {
@@ -313,9 +390,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     final ids = _playlistLinks[_selectedPlaylist!.id] ?? [];
     _playlistPhrases = _phrases.where((p) => ids.contains(p.id)).toList();
-    _phraseCheckStates = {
-      for (final p in _phrases) p.id: ids.contains(p.id),
-    };
+    _phraseCheckStates = {for (final p in _phrases) p.id: ids.contains(p.id)};
     _phraseCounter = _playlistPhrases.isNotEmpty ? 0 : null;
   }
 
@@ -327,7 +402,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       final fetchedPlaylists = await SupabaseService.getAllPlaylists();
       final fetchedPhrases = await SupabaseService.getAllPhrases();
       final fetchedCategories = await SupabaseService.getAllCategories();
-      final fetchedMainCategories = await SupabaseService.getAllMainCategories();
+      final fetchedMainCategories =
+          await SupabaseService.getAllMainCategories();
       final linksRaw = await SupabaseService.getAllPhrasePlaylistLinks();
 
       _playlists = fetchedPlaylists;
@@ -357,7 +433,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         _selectedMainCategory = _mainCategories.first;
       }
 
-      final savedPlaylistId = LocalStorageService.getSetting('selectedPlaylistId');
+      final savedPlaylistId = LocalStorageService.getSetting(
+        'selectedPlaylistId',
+      );
       if (_playlists.isNotEmpty) {
         Playlist? found;
         if (savedPlaylistId != null) {
@@ -369,7 +447,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
           }
         }
         _selectedPlaylist = found ?? _playlists.first;
-        LocalStorageService.saveSetting('selectedPlaylistId', _selectedPlaylist!.id);
+        LocalStorageService.saveSetting(
+          'selectedPlaylistId',
+          _selectedPlaylist!.id,
+        );
       } else {
         _selectedPlaylist = null;
       }
@@ -413,30 +494,62 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void selectNoCategory() {
-    _selectedPhraseCategory = Category(id: -1, title: 'None');
+    _selectedPhraseCategory = Category(id: -1, title: 'No Category');
+    notifyListeners();
+  }
+
+  void clearPhraseCategory() {
+    _selectedPhraseCategory = null;
     notifyListeners();
   }
 
   void selectMainCategory(MainCategory category) {
     _selectedMainCategory = category;
+    _validateSelectedCategory();
     notifyListeners();
   }
 
+  void setSelectedLevel(String level) {
+    if (!levelOptions.any((o) => o.value == level)) return;
+    _selectedLevel = level;
+    LocalStorageService.saveSetting('memorize-level-filter', level);
+    _validateSelectedCategory();
+    notifyListeners();
+  }
+
+  // If the selected category has no word under the new level+type,
+  // clear back to the category cards (web behaviour). Playlists and
+  // the player queue are never touched by level/type changes.
+  void _validateSelectedCategory() {
+    final sel = _selectedPhraseCategory;
+    if (sel == null) return;
+    final has = _phrases.any(
+      (p) =>
+          _matchesLevel(p) &&
+          _matchesType(p) &&
+          (sel.id == -1 ? p.categoryId == null : p.categoryId == sel.id),
+    );
+    if (!has) _selectedPhraseCategory = null;
+  }
+
+  /// Words shown in the categories tray. STRICT level filtering
+  /// (category area only, like the web): search inside the tray is
+  /// level-filtered across categories/types; a selected category
+  /// shows only its words at the selected level + type. No category
+  /// selected -> no word cards (category cards only).
   List<Phrase> get libraryPhrases {
     final query = _searchPhrase.trim().toLowerCase();
     return _phrases.where((p) {
-      final matchesSearch = query.isEmpty || p.phrase.toLowerCase().contains(query);
-      if (!matchesSearch) return false;
-      if (query.isNotEmpty) return true;
+      if (!_matchesLevel(p)) return false;
+      if (query.isNotEmpty) {
+        return p.phrase.toLowerCase().contains(query);
+      }
       if (_selectedPhraseCategory == null) return false;
+      if (!_matchesType(p)) return false;
       if (_selectedPhraseCategory!.id == -1) {
         return p.categoryId == null;
       }
-      if (p.categoryId != _selectedPhraseCategory!.id) return false;
-      if (_selectedMainCategory != null && p.mainCategoryId != _selectedMainCategory!.id) {
-        return false;
-      }
-      return true;
+      return p.categoryId == _selectedPhraseCategory!.id;
     }).toList();
   }
 
@@ -452,8 +565,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Add phrases to a playlist (used by the quiz for the wrong-answers
   /// playlist). No-ops for phrases already in the playlist.
-  Future<void> addPhrasesToPlaylist(
-      List<int> phraseIds, int playlistId) async {
+  Future<void> addPhrasesToPlaylist(List<int> phraseIds, int playlistId) async {
     final ids = _playlistLinks.putIfAbsent(playlistId, () => []);
     var changed = false;
     for (final phraseId in phraseIds) {
@@ -480,7 +592,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
       final newPlaylist = await SupabaseService.createPlaylist(
         title,
-        remoteImagePath != null ? SupabaseService.getPublicUrl(remoteImagePath) : null,
+        remoteImagePath != null
+            ? SupabaseService.getPublicUrl(remoteImagePath)
+            : null,
       );
       _playlists.insert(0, newPlaylist);
       _playlistLinks[newPlaylist.id] = [];
@@ -509,7 +623,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (_selectedPlaylist?.id == playlist.id) {
         _selectedPlaylist = _playlists.isNotEmpty ? _playlists.first : null;
         if (_selectedPlaylist != null) {
-          LocalStorageService.saveSetting('selectedPlaylistId', _selectedPlaylist!.id);
+          LocalStorageService.saveSetting(
+            'selectedPlaylistId',
+            _selectedPlaylist!.id,
+          );
         }
       }
       _applyPlaylistPhrasesFromCache();
@@ -527,10 +644,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final isChecked = _phraseCheckStates[phrase.id] ?? false;
     try {
       if (isChecked) {
-        await SupabaseService.removePhraseFromPlaylist(phrase.id, _selectedPlaylist!.id);
+        await SupabaseService.removePhraseFromPlaylist(
+          phrase.id,
+          _selectedPlaylist!.id,
+        );
         _playlistLinks[_selectedPlaylist!.id]?.remove(phrase.id);
       } else {
-        await SupabaseService.addPhraseToPlaylist(phrase.id, _selectedPlaylist!.id);
+        await SupabaseService.addPhraseToPlaylist(
+          phrase.id,
+          _selectedPlaylist!.id,
+        );
         _playlistLinks.putIfAbsent(_selectedPlaylist!.id, () => []);
         if (!_playlistLinks[_selectedPlaylist!.id]!.contains(phrase.id)) {
           _playlistLinks[_selectedPlaylist!.id]!.add(phrase.id);
@@ -541,115 +664,6 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     } catch (e) {
       debugPrint('Error toggling phrase in playlist: $e');
-    }
-  }
-
-  Future<void> createNewPhrase({
-    required String phraseText,
-    required int mainCategoryId,
-    int? categoryId,
-    File? imageFile,
-    File? voiceFile,
-    File? voiceSecondFile,
-  }) async {
-    _isBusy = true;
-    notifyListeners();
-    try {
-      String? pictureKey;
-      String? voiceKey;
-      String? voiceSecondKey;
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      if (imageFile != null) {
-        final ext = imageFile.path.split('.').last;
-        pictureKey = await SupabaseService.uploadFile(imageFile, 'img_$timestamp.$ext');
-      }
-      if (voiceFile != null) {
-        voiceKey = await SupabaseService.uploadFile(voiceFile, 'voice_$timestamp.m4a');
-      }
-      if (voiceSecondFile != null) {
-        voiceSecondKey = await SupabaseService.uploadFile(voiceSecondFile, 'voice_second_$timestamp.m4a');
-      }
-      final savedPhrase = await SupabaseService.createPhrase(
-        Phrase(
-          id: 0,
-          phrase: phraseText,
-          picture: pictureKey,
-          voice: voiceKey,
-          voiceSecond: voiceSecondKey,
-          categoryId: categoryId,
-          mainCategoryId: mainCategoryId,
-        ),
-      );
-      _phrases.add(savedPhrase);
-      await LocalStorageService.savePhrases(_phrases);
-      if (_selectedPlaylist != null) {
-        await togglePhraseInPlaylist(savedPhrase);
-      }
-      showNotice('your Phrase inserted');
-    } catch (e) {
-      debugPrint('Error creating phrase: $e');
-    } finally {
-      _isBusy = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> updatePhraseSettings(
-    Phrase phrase, {
-    int? repeat,
-    int? firstRepeat,
-    int? secondRepeat,
-    int? categoryId,
-    int? mainCategoryId,
-    String? phraseText,
-    bool clearCategory = false,
-  }) async {
-    final updated = Phrase(
-      id: phrase.id,
-      phrase: phraseText ?? phrase.phrase,
-      picture: phrase.picture,
-      voice: phrase.voice,
-      voiceSecond: phrase.voiceSecond,
-      categoryId: clearCategory ? null : (categoryId ?? phrase.categoryId),
-      mainCategoryId: mainCategoryId ?? phrase.mainCategoryId,
-      repeat: repeat ?? phrase.repeat,
-      firstRepeat: firstRepeat ?? phrase.firstRepeat,
-      secondRepeat: secondRepeat ?? phrase.secondRepeat,
-      priority: phrase.priority,
-    );
-    try {
-      await SupabaseService.updatePhrase(phrase.id, {
-        'repeat': updated.repeat,
-        'first_repeat': updated.firstRepeat,
-        'second_repeat': updated.secondRepeat,
-        'category_id': updated.categoryId,
-        'main_category_id': updated.mainCategoryId,
-        'phrase': updated.phrase,
-      });
-      final idx = _phrases.indexWhere((p) => p.id == phrase.id);
-      if (idx != -1) _phrases[idx] = updated;
-      await LocalStorageService.savePhrases(_phrases);
-      _applyPlaylistPhrasesFromCache();
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error updating phrase: $e');
-    }
-  }
-
-  Future<void> deletePhraseFromDatabase(Phrase phrase) async {
-    try {
-      await SupabaseService.deletePhrase(phrase.id);
-      _phrases.removeWhere((p) => p.id == phrase.id);
-      for (final entry in _playlistLinks.entries) {
-        entry.value.remove(phrase.id);
-      }
-      await LocalStorageService.savePhrases(_phrases);
-      await LocalStorageService.savePlaylistLinks(_playlistLinks);
-      _applyPlaylistPhrasesFromCache();
-      showNotice('your Phrase deleted');
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error deleting phrase: $e');
     }
   }
 
@@ -840,7 +854,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     while (sources.length < targetSources) {
       final phrase = _playlistPhrases[phraseIndex];
       if (phrase.repeat <= 0) {
-        if (!seenSkips.add(phraseIndex) && seenSkips.length >= _playlistPhrases.length) {
+        if (!seenSkips.add(phraseIndex) &&
+            seenSkips.length >= _playlistPhrases.length) {
           break;
         }
         phraseIndex = _nextPhraseIndex(phraseIndex);
@@ -876,7 +891,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final phrase = _playlistPhrases[phraseIndex];
     final repeat = phrase.repeat > 0 ? phrase.repeat : 1;
     final firstRepeat = phrase.firstRepeat > 0 ? phrase.firstRepeat : 1;
-    final hasSecond = phrase.voiceSecond != null && phrase.voiceSecond!.isNotEmpty;
+    final hasSecond =
+        phrase.voiceSecond != null && phrase.voiceSecond!.isNotEmpty;
     final hasMain = phrase.voice != null && phrase.voice!.isNotEmpty;
 
     bool appendFullCycle() {
@@ -923,10 +939,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     int phraseIndex, {
     required bool isSecond,
   }) {
-    final clip = _QueuedClip(
-      phraseIndex: phraseIndex,
-      isSecondVoice: isSecond,
-    );
+    final clip = _QueuedClip(phraseIndex: phraseIndex, isSecondVoice: isSecond);
     final item = _mediaItemFor(phrase, isSecond: isSecond);
     sources.add(_voiceSource(phrase, isSecond: isSecond, tag: item));
     clips.add(clip);
@@ -949,17 +962,26 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     clips.add(clip);
   }
 
-  AudioSource _voiceSource(Phrase phrase, {required bool isSecond, required MediaItem tag}) {
+  AudioSource _voiceSource(
+    Phrase phrase, {
+    required bool isSecond,
+    required MediaItem tag,
+  }) {
     final key = isSecond ? phrase.voiceSecond : phrase.voice;
     final cached = _voiceFileCache[key];
     if (cached != null) {
       return AudioSource.file(cached, tag: tag);
     }
-    return AudioSource.uri(Uri.parse(SupabaseService.getPublicUrl(key!)), tag: tag);
+    return AudioSource.uri(
+      Uri.parse(SupabaseService.getPublicUrl(key!)),
+      tag: tag,
+    );
   }
 
   AudioSource _gapSource(MediaItem tag, {required bool long}) {
-    final duration = long ? const Duration(seconds: 3) : const Duration(milliseconds: 1700);
+    final duration = long
+        ? const Duration(seconds: 3)
+        : const Duration(milliseconds: 1700);
     if (Platform.isAndroid) {
       return SilenceAudioSource(duration: duration, tag: tag);
     }
@@ -987,8 +1009,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _applyQueuedClip(_QueuedClip clip) {
-    if (clip.phraseIndex < 0 || clip.phraseIndex >= _playlistPhrases.length) return;
-    final changed = _phraseCounter != clip.phraseIndex ||
+    if (clip.phraseIndex < 0 || clip.phraseIndex >= _playlistPhrases.length)
+      return;
+    final changed =
+        _phraseCounter != clip.phraseIndex ||
         _isSecondVoicePlaying != clip.isSecondVoice;
     _phraseCounter = clip.phraseIndex;
     _isSecondVoicePlaying = clip.isSecondVoice;
@@ -1040,7 +1064,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final currentToken = _playToken;
     _isPlaying = true;
     _manualPhraseId = currentPhrase.id;
-    _manualIsSecond = !playMainOnly &&
+    _manualIsSecond =
+        !playMainOnly &&
         currentPhrase.voiceSecond != null &&
         currentPhrase.voiceSecond!.isNotEmpty;
     _secondVoicePhraseId = _manualIsSecond ? currentPhrase.id : null;
@@ -1056,7 +1081,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         notifyListeners();
         await _setAndPlay(currentPhrase, isSecond: true);
         if (currentToken != _playToken) return;
-      } else if (currentPhrase.voice != null && currentPhrase.voice!.isNotEmpty) {
+      } else if (currentPhrase.voice != null &&
+          currentPhrase.voice!.isNotEmpty) {
         _isSecondVoicePlaying = false;
         notifyListeners();
         await _setAndPlay(currentPhrase, isSecond: false);
@@ -1101,12 +1127,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await _audioPlayer.play();
       return;
     }
-    final continueFrom = _nextPhraseToEnqueue ?? _nextPhraseIndex(_phraseCounter ?? 0);
+    final continueFrom =
+        _nextPhraseToEnqueue ?? _nextPhraseIndex(_phraseCounter ?? 0);
     _phraseCounter = continueFrom;
     await _startAutoplayQueue(playMainOnlyFirst: false);
   }
 
-  Future<void> playPhraseVoiceManually(Phrase phrase, {bool isSecond = false}) async {
+  Future<void> playPhraseVoiceManually(
+    Phrase phrase, {
+    bool isSecond = false,
+  }) async {
     _isAutoplay = false;
     _playToken++;
     _queueClips.clear();
@@ -1236,14 +1266,21 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (key == null || key.isEmpty || _voiceFileCache.containsKey(key)) return;
     try {
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/voice_${key.hashCode.toRadixString(16)}.m4a');
+      final file = File(
+        '${dir.path}/voice_${key.hashCode.toRadixString(16)}.m4a',
+      );
       if (!await file.exists() || await file.length() == 0) {
         final client = HttpClient();
         try {
-          final request = await client.getUrl(Uri.parse(SupabaseService.getPublicUrl(key)));
+          final request = await client.getUrl(
+            Uri.parse(SupabaseService.getPublicUrl(key)),
+          );
           final response = await request.close();
           if (response.statusCode >= 400) return;
-          await file.writeAsBytes(await consolidateHttpClientResponseBytes(response), flush: true);
+          await file.writeAsBytes(
+            await consolidateHttpClientResponseBytes(response),
+            flush: true,
+          );
         } finally {
           client.close(force: true);
         }
@@ -1260,7 +1297,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final key = isSecond ? phrase.voiceSecond : phrase.voice;
     if (key == null || key.isEmpty) return;
     await _audioPlayer.setAudioSources([
-      _voiceSource(phrase, isSecond: isSecond, tag: _mediaItemFor(phrase, isSecond: isSecond)),
+      _voiceSource(
+        phrase,
+        isSecond: isSecond,
+        tag: _mediaItemFor(phrase, isSecond: isSecond),
+      ),
     ]);
     await _audioPlayer.play();
   }
@@ -1287,7 +1328,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final shortFile = File('${dir.path}/memorize_gap_1700.wav');
     final longFile = File('${dir.path}/memorize_gap_3000.wav');
     if (!await shortFile.exists()) {
-      await shortFile.writeAsBytes(_nearSilentWav(const Duration(milliseconds: 1700)));
+      await shortFile.writeAsBytes(
+        _nearSilentWav(const Duration(milliseconds: 1700)),
+      );
     }
     if (!await longFile.exists()) {
       await longFile.writeAsBytes(_nearSilentWav(const Duration(seconds: 3)));
@@ -1322,7 +1365,9 @@ class _BuiltQueue {
 }
 
 Uint8List _nearSilentWav(Duration duration, {int sampleRate = 8000}) {
-  final numSamples = (sampleRate * duration.inMilliseconds / 1000).round().clamp(1, 1000000);
+  final numSamples = (sampleRate * duration.inMilliseconds / 1000)
+      .round()
+      .clamp(1, 1000000);
   final dataSize = numSamples * 2;
   final bytes = ByteData(44 + dataSize);
   void writeString(int offset, String value) {

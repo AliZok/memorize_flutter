@@ -1,22 +1,28 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
-import '../models/category.dart';
 import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/phrase_card.dart';
-import '../widgets/quick_recorder_sheet.dart';
 import '../widgets/search_box.dart';
-import 'admin_users_screen.dart';
 import 'login_screen.dart';
-import 'phrase_creator_panel.dart';
+import 'profile_screen.dart';
 import 'quiz_screen.dart';
 
+// Categories tray, learner-facing, mirroring the current web tray
+// (AliZok/Memorize branch `auth`): header row with the level
+// dropdown and close button the same size (48x48 on mobile),
+// category cards on the next row in a regular grid, Phrase/Sentence
+// toggle always present and clickable in every level, strict CEFR
+// level filtering in the category area only, category icons with
+// image precedence, and a Persian empty state instead of a blank
+// tray. No admin entry points: content management is web-only.
 class CategoriesTray extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onOpenPlaylist;
@@ -41,7 +47,6 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     super.initState();
     _scrollController.addListener(_onScroll);
     _searchFocusNode.addListener(() {
-      // Always show the search box while the user is typing in it.
       if (_searchFocusNode.hasFocus && _searchHidden) {
         setState(() => _searchHidden = false);
       }
@@ -55,12 +60,11 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     super.dispose();
   }
 
-  // Like the web (goSearchBaby): the search box slides up out of the
-  // way when the list scrolls down, and comes back when scrolling up.
+  // Like the web: search slides up when the list scrolls down and
+  // comes back when scrolling up.
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    final direction =
-        _scrollController.position.userScrollDirection;
+    final direction = _scrollController.position.userScrollDirection;
     if (direction == ScrollDirection.reverse &&
         _scrollController.offset > 60 &&
         !_searchHidden &&
@@ -76,21 +80,32 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     final provider = context.watch<AppProvider>();
     final auth = context.watch<AuthProvider>();
     final selected = provider.selectedPlaylist;
-    final canManage = auth.canManage;
+    final searching = provider.searchPhrase.trim().isNotEmpty;
+    final selectedCategory = provider.selectedPhraseCategory;
 
     return Material(
       color: AppColors.secondary,
       child: SafeArea(
-        // Web: the tray buttons are FIXED stacks floating over the content —
-        // left stack at left:5 (upload 5, settings 60, recorder 108, quiz
-        // 160, account 212) and close top 8 / playlist picker top 64 at
-        // right:8 — while the content (search, category select, phrase
-        // grid) flows underneath.
         child: Stack(
           children: [
             Column(
               children: [
-                // Search box: slides up when the list scrolls down.
+                // Header row: level dropdown left, close right, both
+                // 48x48 on mobile (web .categories-tray-header).
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _LevelButton(provider: provider),
+                      _TrayIconButton(
+                        icon: Icons.close,
+                        color: Colors.indigo,
+                        onTap: widget.onClose,
+                      ),
+                    ],
+                  ),
+                ),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOut,
@@ -111,84 +126,32 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                     ),
                   ),
                 ),
-                // Web mobile: the category select is a narrow centered
-                // trigger, max-width min(240px, 100vw - 130px).
-                _NarrowCenter(child: _CategorySelect(provider: provider)),
-                if (provider.selectedPhraseCategory != null) ...[
-                  const SizedBox(height: 10),
-                  _NarrowCenter(
-                    child: _PhraseSentenceSwitch(provider: provider),
+                // Phrase/Sentence toggle: always visible and clickable
+                // in every level (it filters the category cards).
+                _NarrowCenter(child: _PhraseSentenceSwitch(provider: provider)),
+                if (!searching && selectedCategory != null) ...[
+                  const SizedBox(height: 8),
+                  _SelectedCategoryBar(
+                    title: selectedCategory.title,
+                    onBack: provider.clearPhraseCategory,
                   ),
                 ],
                 const SizedBox(height: 8),
-                Expanded(
-                  child: provider.searchPhrase.isNotEmpty &&
-                          provider.libraryPhrases.isEmpty
-                      ? Center(
-                          child: Text(
-                            'No phrases found matching "${provider.searchPhrase}"',
-                            style: const TextStyle(
-                              color: AppColors.navy,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        )
-                      : GridView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.62,
-                            // Web .my-album-wrap on mobile: gap 8px.
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                          ),
-                          itemCount: provider.libraryPhrases.length,
-                          itemBuilder: (context, index) {
-                            return PhraseCard(
-                              phrase: provider.libraryPhrases[index],
-                              index: index,
-                            );
-                          },
-                        ),
-                ),
+                Expanded(child: _content(provider, searching)),
               ],
             ),
-            // Left fixed stack: upload 5, settings 60, recorder 108,
-            // quiz 160, account 212 (48px buttons, 52px pitch — same
-            // fixed slots as the web tray; hidden manager buttons leave
-            // their slot empty instead of shifting the rest up).
-            if (canManage)
-              Positioned(
-                top: 5,
-                left: 5,
-                child: _TrayIconButton(
-                  icon: Icons.upload,
-                  onTap: () => _openCreator(context),
-                ),
-              ),
+            // Left fixed stack (learner only): settings/random, quiz,
+            // account. Square 48px buttons, 52px pitch, like the web.
             Positioned(
-              top: 60,
+              top: 188,
               left: 5,
               child: _TrayIconButton(
                 icon: Icons.menu,
                 onTap: () => _openRandomMenu(context, provider),
               ),
             ),
-            if (canManage)
-              Positioned(
-                top: 108,
-                left: 5,
-                child: _TrayIconButton(
-                  icon: Icons.mic,
-                  color: const Color(0xFFFFADE2),
-                  iconColor: Colors.white,
-                  onTap: () => _openQuickRecorder(context),
-                ),
-              ),
             Positioned(
-              top: 160,
+              top: 240,
               left: 5,
               child: _TrayIconButton(
                 icon: Icons.quiz,
@@ -197,7 +160,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
               ),
             ),
             Positioned(
-              top: 212,
+              top: 292,
               left: 5,
               child: _TrayIconButton(
                 icon: auth.isLoggedIn ? Icons.account_circle : Icons.login,
@@ -205,51 +168,45 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                 onTap: () => _openAccount(context, auth),
               ),
             ),
-            // Right fixed stack: close at top 8, playlist picker at top 64.
+            // Playlist picker under the close button (right stack).
             Positioned(
-              top: 8,
+              top: 64,
               right: 8,
-              child: Column(
-                children: [
-                  _TrayIconButton(
-                    icon: Icons.close,
-                    color: AppColors.closePink,
-                    onTap: widget.onClose,
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: widget.onOpenPlaylist,
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xB8FFFFFF), Color(0x73EBFFFC)],
-                        ),
-                        border: Border.all(
-                          color: selected != null
-                              ? const Color(0xA6C6FF50)
-                              : const Color(0x473988B6),
-                          width: 1.5,
-                        ),
-                        image: selected?.image != null
-                            ? DecorationImage(
-                                image: CachedNetworkImageProvider(
-                                    selected!.image!),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                      ),
-                      child: selected?.image == null
-                          ? const Icon(Icons.queue_music,
-                              color: Color(0xFF3988B6), size: 28)
-                          : null,
+              child: GestureDetector(
+                onTap: widget.onOpenPlaylist,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xB8FFFFFF), Color(0x73EBFFFC)],
                     ),
+                    border: Border.all(
+                      color: selected != null
+                          ? const Color(0xA6C6FF50)
+                          : const Color(0x473988B6),
+                      width: 1.5,
+                    ),
+                    image: selected?.image != null
+                        ? DecorationImage(
+                            image: CachedNetworkImageProvider(
+                              SupabaseService.getPublicUrl(selected!.image),
+                            ),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
                   ),
-                ],
+                  child: selected?.image == null
+                      ? const Icon(
+                          Icons.queue_music,
+                          color: Color(0xFF3988B6),
+                          size: 28,
+                        )
+                      : null,
+                ),
               ),
             ),
           ],
@@ -258,29 +215,82 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     );
   }
 
-  void _openCreator(BuildContext context, {File? initialVoiceFile}) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) =>
-          PhraseCreatorPanel(initialVoiceFile: initialVoiceFile),
-    );
+  Widget _content(AppProvider provider, bool searching) {
+    if (searching) {
+      final results = provider.libraryPhrases;
+      if (results.isEmpty) {
+        return Center(
+          child: Text(
+            'No phrases found matching "${provider.searchPhrase}"',
+            style: const TextStyle(
+              color: AppColors.navy,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      }
+      return _wordGrid(results);
+    }
+
+    if (provider.selectedPhraseCategory == null) {
+      // Category cards only; no word cards render before a click.
+      if (!provider.hasVisibleCategories) {
+        return _EmptyState(provider: provider);
+      }
+      final cards = <Widget>[
+        if (provider.hasVisibleNoCategoryPhrases)
+          _CategoryCard(
+            title: 'No Category',
+            icon: Icons.folder_outlined,
+            image: null,
+            active: false,
+            onTap: provider.selectNoCategory,
+          ),
+        ...provider.filteredCategories.map(
+          (c) => _CategoryCard(
+            title: c.title,
+            icon: categoryIcon(c.id),
+            image: c.image,
+            active: false,
+            onTap: () {
+              provider.setSearchPhrase('');
+              provider.selectPhraseCategory(c);
+            },
+          ),
+        ),
+      ];
+      return GridView.builder(
+        controller: _scrollController,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 1.25,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+        ),
+        itemCount: cards.length,
+        itemBuilder: (context, index) => cards[index],
+      );
+    }
+
+    return _wordGrid(provider.libraryPhrases);
   }
 
-  // The mic records directly (like the web VoiceRecorder): the sheet
-  // starts recording at once; on stop the take can be saved or used as
-  // a phrase voice.
-  Future<void> _openQuickRecorder(BuildContext context) async {
-    final file = await showModalBottomSheet<File>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const QuickRecorderSheet(),
+  Widget _wordGrid(List phrases) {
+    return GridView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.62,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+      ),
+      itemCount: phrases.length,
+      itemBuilder: (context, index) {
+        return PhraseCard(phrase: phrases[index], index: index);
+      },
     );
-    if (file != null && context.mounted) {
-      _openCreator(context, initialVoiceFile: file);
-    }
   }
 
   void _openQuiz(BuildContext context) {
@@ -291,8 +301,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           position: Tween<Offset>(
             begin: const Offset(1, 0),
             end: Offset.zero,
-          ).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
           child: child,
         ),
         transitionDuration: const Duration(milliseconds: 300),
@@ -302,9 +311,9 @@ class _CategoriesTrayState extends State<CategoriesTray> {
 
   void _openAccount(BuildContext context, AuthProvider auth) {
     if (!auth.isLoggedIn) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
       return;
     }
     showModalBottomSheet(
@@ -327,35 +336,29 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                     fontSize: 16,
                   ),
                 ),
-                Text(
-                  'Role: ${auth.role ?? 'client'}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFF5C6B8A)),
-                ),
                 const SizedBox(height: 16),
-                if (auth.isBoss)
-                  SizedBox(
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AdminUsersScreen(),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.loadingStart,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
+                SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ProfileScreen(),
                         ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.loadingStart,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(7),
                       ),
-                      child: const Text('Manage users'),
                     ),
+                    child: const Text('صفحه پروفایل کاربر'),
                   ),
-                if (auth.isBoss) const SizedBox(height: 12),
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   height: 52,
                   child: OutlinedButton(
@@ -367,10 +370,10 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                       foregroundColor: AppColors.navy,
                       side: const BorderSide(color: AppColors.navy),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(7),
                       ),
                     ),
-                    child: const Text('Sign out'),
+                    child: const Text('خروج'),
                   ),
                 ),
               ],
@@ -392,10 +395,13 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             Navigator.pop(ctx);
           },
           style: TextButton.styleFrom(
-            backgroundColor:
-                provider.isRandom ? AppColors.accent : Colors.transparent,
-            foregroundColor:
-                provider.isRandom ? Colors.white : AppColors.navy,
+            backgroundColor: provider.isRandom
+                ? AppColors.accent
+                : Colors.transparent,
+            foregroundColor: provider.isRandom ? Colors.white : AppColors.navy,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(7),
+            ),
           ),
           child: const Text('RANDOMLY'),
         ),
@@ -404,8 +410,232 @@ class _CategoriesTrayState extends State<CategoriesTray> {
   }
 }
 
-/// Web mobile constraint for the category select and the phrase/sentence
-/// switch: a narrow centered strip, max-width min(240px, 100vw - 130px).
+/// Level dropdown, mobile adaptation of the web HoverSelect: 48x48
+/// button showing only the selected option with a "Level" tooltip;
+/// tapping slides down a dark translucent panel (near-black, low
+/// opacity, mint options, selected option in the site teal).
+class _LevelButton extends StatelessWidget {
+  final AppProvider provider;
+  const _LevelButton({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Level',
+      child: PopupMenuButton<String>(
+        tooltip: 'Level',
+        color: const Color(0x73000000),
+        offset: const Offset(0, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        onSelected: provider.setSelectedLevel,
+        itemBuilder: (context) => AppProvider.levelOptions
+            .map(
+              (o) => PopupMenuItem<String>(
+                value: o.value,
+                child: Text(
+                  o.title,
+                  style: TextStyle(
+                    color: provider.selectedLevel == o.value
+                        ? AppColors.arrow
+                        : AppColors.primary,
+                    fontWeight: provider.selectedLevel == o.value
+                        ? FontWeight.w800
+                        : FontWeight.w500,
+                  ),
+                ),
+              ),
+            )
+            .toList(),
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: const Color(0x4CFFFFFF),
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: const Color(0x473988B6)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                provider.selectedLevelTitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navyDeep,
+                ),
+              ),
+              const Icon(
+                Icons.keyboard_arrow_down,
+                size: 14,
+                color: Color(0xFF3988B6),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final String? image;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _CategoryCard({
+    required this.title,
+    required this.icon,
+    required this.image,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0x4CFFFFFF),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: active ? AppColors.arrow : const Color(0x473988B6),
+            width: active ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: image != null && image!.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: SupabaseService.getPublicUrl(image),
+                      fit: BoxFit.cover,
+                      errorWidget: (_, _, _) => _placeholder(),
+                    )
+                  : _placeholder(),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              color: const Color(0x33081153),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _placeholder() {
+    return Container(
+      color: const Color(0x945AB3D0),
+      alignment: Alignment.center,
+      child: Icon(icon, size: 64, color: AppColors.text2),
+    );
+  }
+}
+
+class _SelectedCategoryBar extends StatelessWidget {
+  final String title;
+  final VoidCallback onBack;
+
+  const _SelectedCategoryBar({required this.title, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 56),
+      child: GestureDetector(
+        onTap: onBack,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0x4CFFFFFF),
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: const Color(0x473988B6)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.arrow_back, size: 18, color: Color(0xFF3988B6)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.navyDeep,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Empty state: the selected type has nothing at this level yet
+/// (web .categories-empty-state), so the toggle never looks dead.
+class _EmptyState extends StatelessWidget {
+  final AppProvider provider;
+  const _EmptyState({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 36),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                provider.selectedMainCategoryId == 2
+                    ? Icons.article_outlined
+                    : Icons.text_fields,
+                size: 64,
+                color: const Color(0xFF3988B6).withValues(alpha: 0.75),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                provider.categoriesEmptyText,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.text2,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Narrow centered strip for the phrase/sentence switch (web mobile:
+/// max-width min(240px, 100vw - 130px)).
 class _NarrowCenter extends StatelessWidget {
   final Widget child;
 
@@ -428,140 +658,28 @@ class _TrayIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final Color color;
-  final Color iconColor;
 
   const _TrayIconButton({
     required this.icon,
     required this.onTap,
     this.color = Colors.indigo,
-    this.iconColor = Colors.white,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: color,
-      // Web tray icon buttons are plain Vuetify icon buttons (4px radius),
-      // elevation 16 like the web upload/settings buttons.
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(7),
       elevation: 16,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(7),
         child: SizedBox(
           width: 48,
           height: 48,
-          child: Icon(icon, color: iconColor),
+          child: Icon(icon, color: Colors.white),
         ),
       ),
-    );
-  }
-}
-
-class _CategorySelect extends StatelessWidget {
-  final AppProvider provider;
-  const _CategorySelect({required this.provider});
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = provider.selectedPhraseCategory;
-    return GestureDetector(
-      onTap: () => _open(context),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(7, 7, 10, 7),
-        decoration: BoxDecoration(
-          color: const Color(0x4CFFFFFF),
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: const Color(0x473988B6)),
-        ),
-        child: Row(
-          children: [
-            _thumb(selected),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Category',
-                      style:
-                          TextStyle(fontSize: 10, color: Color(0xFF047AAE))),
-                  Text(
-                    selected == null
-                        ? 'Choose one…'
-                        : (selected.id == -1 ? 'None' : selected.title),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.navyDeep,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.keyboard_arrow_down, color: Color(0xFF3988B6)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _thumb(Category? selected) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: SizedBox(
-        width: 34,
-        height: 34,
-        child: selected?.image != null
-            ? CachedNetworkImage(imageUrl: selected!.image!, fit: BoxFit.cover)
-            : Container(
-                color: const Color(0x945AB3D0),
-                alignment: Alignment.center,
-                child: Text(selected?.id == -1 ? '📄' : '📁',
-                    style: const TextStyle(fontSize: 16)),
-              ),
-      ),
-    );
-  }
-
-  void _open(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.primary,
-      builder: (ctx) {
-        return ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              leading: const Text('📄', style: TextStyle(fontSize: 22)),
-              title: const Text('None'),
-              onTap: () {
-                provider.selectNoCategory();
-                Navigator.pop(ctx);
-              },
-            ),
-            ...provider.categories.map(
-              (c) => ListTile(
-                leading: c.image != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: CachedNetworkImage(
-                            imageUrl: c.image!,
-                            width: 34,
-                            height: 34,
-                            fit: BoxFit.cover),
-                      )
-                    : const Text('📁', style: TextStyle(fontSize: 22)),
-                title: Text(c.title),
-                selected: provider.selectedPhraseCategory?.id == c.id,
-                onTap: () {
-                  provider.selectPhraseCategory(c);
-                  Navigator.pop(ctx);
-                },
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }
@@ -576,23 +694,26 @@ class _PhraseSentenceSwitch extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: const Color(0x57F5F5F5),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
-        children: provider.mainCategories.map((mc) {
-          final active = provider.selectedMainCategory?.id == mc.id;
+        children: provider.displayMainCategories.map((mc) {
+          final active = provider.selectedMainCategoryId == mc.id;
           return Expanded(
             child: GestureDetector(
               onTap: () => provider.selectMainCategory(mc),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 alignment: Alignment.center,
-                padding:
-                    const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 10,
+                ),
                 decoration: BoxDecoration(
-                  // Web .toggle-btn.active: white text on #3988b6.
+                  // Web .toggle-btn.active: white text on #3988b6,
+                  // square buttons with ~7px curve.
                   color: active ? const Color(0xFF3988B6) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(7),
                   boxShadow: active
                       ? [
                           const BoxShadow(

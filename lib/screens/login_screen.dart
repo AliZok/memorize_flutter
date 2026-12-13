@@ -83,10 +83,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: double.infinity,
                     constraints: const BoxConstraints(maxWidth: 380),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 28, vertical: 36),
+                      horizontal: 28,
+                      vertical: 36,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(7),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x59000000),
@@ -130,11 +132,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             labelText: 'Password',
                             prefixIcon: const Icon(Icons.lock_outlined),
                             suffixIcon: IconButton(
-                              icon: Icon(_showPassword
-                                  ? Icons.visibility_off
-                                  : Icons.visibility),
+                              icon: Icon(
+                                _showPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
                               onPressed: () => setState(
-                                  () => _showPassword = !_showPassword),
+                                () => _showPassword = !_showPassword,
+                              ),
                             ),
                             border: const OutlineInputBorder(),
                           ),

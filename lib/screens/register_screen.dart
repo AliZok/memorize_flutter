@@ -47,8 +47,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
     if (password.length < 6) {
-      setState(
-          () => _errorMessage = 'Password must be at least 6 characters.');
+      setState(() => _errorMessage = 'Password must be at least 6 characters.');
       return;
     }
     setState(() => _loading = true);
@@ -61,8 +60,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Account created! Check your email to confirm, '
-                'then log in.'),
+            content: Text(
+              'Account created! Check your email to confirm, '
+              'then log in.',
+            ),
           ),
         );
         Navigator.of(context).pushReplacement(
@@ -78,8 +79,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   static String _friendlyError(Object e) {
     final msg = e.toString();
-    if (msg.contains('already registered') ||
-        msg.contains('already exists')) {
+    if (msg.contains('already registered') || msg.contains('already exists')) {
       return 'This email is already registered. Try logging in.';
     }
     if (msg.contains('Password should be')) {
@@ -113,10 +113,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     width: double.infinity,
                     constraints: const BoxConstraints(maxWidth: 380),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 28, vertical: 36),
+                      horizontal: 28,
+                      vertical: 36,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(7),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x59000000),
@@ -160,11 +162,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             labelText: 'Password',
                             prefixIcon: const Icon(Icons.lock_outlined),
                             suffixIcon: IconButton(
-                              icon: Icon(_showPassword
-                                  ? Icons.visibility_off
-                                  : Icons.visibility),
+                              icon: Icon(
+                                _showPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
                               onPressed: () => setState(
-                                  () => _showPassword = !_showPassword),
+                                () => _showPassword = !_showPassword,
+                              ),
                             ),
                             border: const OutlineInputBorder(),
                           ),
@@ -175,14 +180,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           obscureText: !_showRepeatPassword,
                           decoration: InputDecoration(
                             labelText: 'Repeat Password',
-                            prefixIcon:
-                                const Icon(Icons.lock_outline_rounded),
+                            prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
-                              icon: Icon(_showRepeatPassword
-                                  ? Icons.visibility_off
-                                  : Icons.visibility),
-                              onPressed: () => setState(() =>
-                                  _showRepeatPassword = !_showRepeatPassword),
+                              icon: Icon(
+                                _showRepeatPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                              onPressed: () => setState(
+                                () =>
+                                    _showRepeatPassword = !_showRepeatPassword,
+                              ),
                             ),
                             border: const OutlineInputBorder(),
                           ),

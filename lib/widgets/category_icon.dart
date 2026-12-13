@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+// Category icons, mirroring the web PlayView CATEGORY_ICONS map
+// (MDI names there, closest Material icons here), keyed by category
+// id. Unknown/future categories fall back to a folder, like the web.
+const Map<int, IconData> categoryIcons = {
+  1: Icons.apple, // Fruits (mdi-food-apple)
+  2: Icons.accessibility_new, // Body (mdi-human)
+  3: Icons.lightbulb_outline, // Consepts
+  4: Icons.folder_outlined, // No Category
+  5: Icons.mood, // Emotions (mdi-emoticon-outline)
+  6: Icons.shower, // Hygiene (mdi-shower-head)
+  7: Icons.waving_hand, // Greetings & Introductions (mdi-hand-wave)
+  8: Icons.family_restroom, // Family & Friends (mdi-home-heart)
+  9: Icons.schedule, // Numbers, Time & Dates (mdi-calendar-clock)
+  10: Icons.palette, // Colors & Descriptions
+  11: Icons.restaurant, // Food & Drink (mdi-silverware-fork-knife)
+  12: Icons.weekend, // Home & Furniture (mdi-sofa)
+  13: Icons.wb_sunny, // Daily Routine (mdi-white-balance-sunny)
+  14: Icons.checkroom, // Clothes (mdi-tshirt-crew)
+  15: Icons.pets, // Animals (mdi-paw)
+  16: Icons.public, // Countries & Nationalities (mdi-earth)
+  17: Icons.wb_cloudy, // Weather (mdi-weather-partly-cloudy)
+  18: Icons.shopping_cart, // Shopping & Money (mdi-cart)
+  19: Icons.flight, // Travel & Transport (mdi-airplane)
+  20: Icons.place, // Places in Town & Directions (mdi-map-marker)
+  21: Icons.monitor_heart, // Health & Body (mdi-heart-pulse)
+  22: Icons.work, // Work & Jobs (mdi-briefcase)
+  23: Icons.school, // School & Education
+  24: Icons.sports_soccer, // Hobbies & Sports (mdi-soccer)
+  25: Icons.park, // Nature (mdi-tree)
+  26: Icons.sentiment_very_satisfied, // Feelings & Personality
+  27: Icons.laptop, // Technology & Internet
+  28: Icons.favorite, // Relationships (mdi-heart-multiple)
+  29: Icons.recycling, // Environment (mdi-recycle)
+  30: Icons.newspaper, // News & Media
+  31: Icons.account_balance, // Money & Banking (mdi-bank)
+};
+
+IconData categoryIcon(int? categoryId) =>
+    categoryIcons[categoryId] ?? Icons.folder_outlined;
