@@ -59,6 +59,12 @@ const Map<int, IconData> categoryIcons = {
   53: Icons.psychology_alt, // Psychology & Human Nature
   54: Icons.eco, // Environment & Future
   55: Icons.translate, // Language & Expression
+  56: Icons.luggage, // Travel & Tourism (mdi-bag-suitcase)
+  57: Icons.corporate_fare, // Work & Business (mdi-office-building)
+  58: Icons.fitness_center, // Health & Lifestyle (mdi-dumbbell)
+  59: Icons.edit_note, // Study & Skills (mdi-notebook-edit-outline)
+  60: Icons.groups, // Daily Life & Society (mdi-account-group)
+  61: Icons.local_movies, // Entertainment & Movies (mdi-popcorn)
 };
 
 IconData categoryIcon(int? categoryId) =>
