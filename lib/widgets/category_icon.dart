@@ -35,6 +35,14 @@ const Map<int, IconData> categoryIcons = {
   29: Icons.recycling, // Environment (mdi-recycle)
   30: Icons.newspaper, // News & Media
   31: Icons.account_balance, // Money & Banking (mdi-bank)
+  32: Icons.business_center, // Work & Career
+  33: Icons.menu_book, // Education & Learning
+  34: Icons.self_improvement, // Health & Lifestyle
+  35: Icons.travel_explore, // Travel & Culture
+  36: Icons.location_city, // Society & Environment
+  37: Icons.smartphone, // Technology & Media
+  38: Icons.payments, // Money & Business
+  39: Icons.volunteer_activism, // Feelings & Relationships
 };
 
 IconData categoryIcon(int? categoryId) =>
