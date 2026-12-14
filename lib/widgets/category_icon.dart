@@ -73,6 +73,18 @@ const Map<int, IconData> categoryIcons = {
   67: Icons.chat_bubble_outline, // Communication & Language (mdi-message-text-outline)
   68: Icons.emoji_events, // Sport & Leisure (mdi-trophy-outline)
   69: Icons.soup_kitchen, // Food & Cooking (mdi-chef-hat)
+  70: Icons.bubble_chart_outlined, // Abstract Concepts & Thinking (mdi-thought-bubble-outline)
+  71: Icons.badge_outlined, // Character & Behaviour (mdi-account-star-outline)
+  72: Icons.favorite_border, // Emotions & Relationships (mdi-heart-flash)
+  73: Icons.supervisor_account_outlined, // Work, Career & Leadership (mdi-briefcase-variant-outline)
+  74: Icons.school_outlined, // Education & Knowledge (mdi-school-outline)
+  75: Icons.castle, // History, Culture & Heritage (mdi-castle)
+  76: Icons.shield_outlined, // Politics, Power & Conflict (mdi-sword-cross)
+  77: Icons.factory_outlined, // Economy, Trade & Industry (mdi-factory)
+  78: Icons.solar_power, // Environment, Climate & Energy (mdi-solar-power)
+  79: Icons.satellite_alt, // Science, Space & Nature (mdi-telescope)
+  80: Icons.smart_toy_outlined, // Technology, AI & Digital Life (mdi-robot-outline)
+  81: Icons.movie_outlined, // Arts, Film & Storytelling (mdi-movie-open-outline)
 };
 
 IconData categoryIcon(int? categoryId) =>
