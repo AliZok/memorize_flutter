@@ -65,6 +65,14 @@ const Map<int, IconData> categoryIcons = {
   59: Icons.edit_note, // Study & Skills (mdi-notebook-edit-outline)
   60: Icons.groups, // Daily Life & Society (mdi-account-group)
   61: Icons.local_movies, // Entertainment & Movies (mdi-popcorn)
+  62: Icons.local_police, // Law & Crime (mdi-gavel)
+  63: Icons.flag, // Politics & Government (mdi-flag)
+  64: Icons.biotech, // Science & Nature (mdi-microscope)
+  65: Icons.theater_comedy, // Arts & Entertainment (mdi-theater)
+  66: Icons.home_outlined, // Home & Daily Life (mdi-home-outline)
+  67: Icons.chat_bubble_outline, // Communication & Language (mdi-message-text-outline)
+  68: Icons.emoji_events, // Sport & Leisure (mdi-trophy-outline)
+  69: Icons.soup_kitchen, // Food & Cooking (mdi-chef-hat)
 };
 
 IconData categoryIcon(int? categoryId) =>
