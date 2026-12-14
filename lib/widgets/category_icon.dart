@@ -43,6 +43,14 @@ const Map<int, IconData> categoryIcons = {
   37: Icons.smartphone, // Technology & Media
   38: Icons.payments, // Money & Business
   39: Icons.volunteer_activism, // Feelings & Relationships
+  40: Icons.history_edu, // Academic & Research
+  41: Icons.trending_up, // Business & Finance
+  42: Icons.gavel, // Law & Politics
+  43: Icons.science, // Science & Technology
+  44: Icons.auto_stories, // Arts & Literature
+  45: Icons.psychology, // Health & Psychology
+  46: Icons.language, // Global Issues
+  47: Icons.forum, // Communication & Media
 };
 
 IconData categoryIcon(int? categoryId) =>
