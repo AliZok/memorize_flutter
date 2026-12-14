@@ -85,6 +85,22 @@ const Map<int, IconData> categoryIcons = {
   79: Icons.satellite_alt, // Science, Space & Nature (mdi-telescope)
   80: Icons.smart_toy_outlined, // Technology, AI & Digital Life (mdi-robot-outline)
   81: Icons.movie_outlined, // Arts, Film & Storytelling (mdi-movie-open-outline)
+  82: Icons.museum_outlined, // History & Civilisation (mdi-pillar)
+  83: Icons.policy_outlined, // Law, Justice & Society (mdi-scale-unbalanced)
+  84: Icons.library_music_outlined, // Arts, Music & Aesthetics (mdi-music-clef-treble)
+  85: Icons.movie_filter_outlined, // Film, Theatre & Storytelling (mdi-filmstrip)
+  86: Icons.diversity_1_outlined, // Emotions, Character & Relationships (mdi-heart-multiple-outline)
+  87: Icons.manage_accounts_outlined, // Work, Leadership & Organisations (mdi-account-tie-outline)
+  88: Icons.import_contacts_outlined, // Education, Academia & Research (mdi-book-search-outline)
+  89: Icons.developer_board_outlined, // Technology, AI & Digital Culture (mdi-chip)
+  90: Icons.medical_services_outlined, // Health, Medicine & the Body (mdi-stethoscope)
+  91: Icons.forest_outlined, // Nature, Animals & the Physical World (mdi-forest-outline)
+  92: Icons.dinner_dining_outlined, // Food, Home & Everyday Nuance (mdi-pot-steam-outline)
+  93: Icons.explore_outlined, // Travel, Places & Cultures (mdi-compass-outline)
+  94: Icons.military_tech_outlined, // Sport, Leisure & Competition (mdi-medal-outline)
+  95: Icons.currency_exchange_outlined, // Money, Trade & Global Economy (mdi-hand-coin-outline)
+  96: Icons.campaign_outlined, // Media, Communication & Public Discourse (mdi-bullhorn-outline)
+  97: Icons.format_quote_outlined, // Idioms, Proverbs & Figurative Language (mdi-format-quote-close-outline)
 };
 
 IconData categoryIcon(int? categoryId) =>
