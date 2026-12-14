@@ -51,6 +51,14 @@ const Map<int, IconData> categoryIcons = {
   45: Icons.psychology, // Health & Psychology
   46: Icons.language, // Global Issues
   47: Icons.forum, // Communication & Media
+  48: Icons.balance, // Philosophy & Ethics
+  49: Icons.library_books, // Literature & Rhetoric
+  50: Icons.query_stats, // Advanced Business & Economics
+  51: Icons.rocket_launch, // Science & Innovation
+  52: Icons.handshake, // Politics & Diplomacy
+  53: Icons.psychology_alt, // Psychology & Human Nature
+  54: Icons.eco, // Environment & Future
+  55: Icons.translate, // Language & Expression
 };
 
 IconData categoryIcon(int? categoryId) =>
