@@ -49,32 +49,66 @@ class SupabaseService {
     await client.from('playlists').delete().eq('id', playlistId);
   }
 
+  // PostgREST returns at most 1000 rows per request by default, and
+  // the phrases table now holds 16k+ rows (full CEFR A1-C2), so every
+  // unbounded fetch pages through .range() with a stable order until
+  // a short page comes back. Without this the app silently saw only
+  // the first 1000 phrases and most levels looked empty.
+  static const int _pageSize = 1000;
+
+  static Future<List<Map<String, dynamic>>> _fetchAllRows(
+    String table, {
+    String columns = '*',
+    required List<String> orderBy,
+    dynamic Function(dynamic query)? filter,
+  }) async {
+    final rows = <Map<String, dynamic>>[];
+    var from = 0;
+    while (true) {
+      // dynamic: .eq()/.order()/.range() each return a narrower
+      // builder type in supabase_flutter.
+      dynamic query = client.from(table).select(columns);
+      if (filter != null) query = filter(query);
+      for (final column in orderBy) {
+        query = query.order(column, ascending: true);
+      }
+      final page = await query.range(from, from + _pageSize - 1);
+      final list = List<Map<String, dynamic>>.from(page as List);
+      rows.addAll(list);
+      if (list.length < _pageSize) break;
+      from += _pageSize;
+    }
+    return rows;
+  }
+
   // Fetch Categories
   static Future<List<Category>> getAllCategories() async {
-    final response = await client.from('phrase_categories').select();
-    return (response as List).map((json) => Category.fromJson(json)).toList();
+    final rows = await _fetchAllRows('phrase_categories', orderBy: ['id']);
+    return rows.map((json) => Category.fromJson(json)).toList();
   }
 
   // Fetch Main Categories
   static Future<List<MainCategory>> getAllMainCategories() async {
-    final response = await client.from('main_categories').select();
-    return (response as List)
-        .map((json) => MainCategory.fromJson(json))
-        .toList();
+    final rows = await _fetchAllRows('main_categories', orderBy: ['id']);
+    return rows.map((json) => MainCategory.fromJson(json)).toList();
   }
 
-  // Fetch Phrases
+  // Fetch Phrases (all 16k+, paged; priority order like the web list)
   static Future<List<Phrase>> getAllPhrases() async {
-    final response = await client.from('phrases').select();
-    return (response as List).map((json) => Phrase.fromJson(json)).toList();
+    final rows = await _fetchAllRows(
+      'phrases',
+      orderBy: ['priority', 'id'],
+    );
+    return rows.map((json) => Phrase.fromJson(json)).toList();
   }
 
   // Playlist Phrase Links
   static Future<List<Map<String, dynamic>>> getAllPhrasePlaylistLinks() async {
-    final response = await client
-        .from('phrase_playlist')
-        .select('phrase_id, playlist_id');
-    return List<Map<String, dynamic>>.from(response);
+    return _fetchAllRows(
+      'phrase_playlist',
+      columns: 'phrase_id, playlist_id',
+      orderBy: ['playlist_id', 'phrase_id'],
+    );
   }
 
   static Future<void> addPhraseToPlaylist(int phraseId, int playlistId) async {
@@ -96,11 +130,19 @@ class SupabaseService {
   }
 
   static Future<List<int>> getPhraseIdsInPlaylist(int playlistId) async {
-    final response = await client
-        .from('phrase_playlist')
-        .select('phrase_id')
-        .eq('playlist_id', playlistId);
-    return (response as List).map((item) => item['phrase_id'] as int).toList();
+    final rows = await _fetchAllRows(
+      'phrase_playlist',
+      columns: 'phrase_id',
+      orderBy: ['phrase_id'],
+      filter: (query) => query.eq('playlist_id', playlistId),
+    );
+    return rows
+        .map(
+          (item) => item['phrase_id'] is int
+              ? item['phrase_id'] as int
+              : int.parse(item['phrase_id'].toString()),
+        )
+        .toList();
   }
 
   // File Upload (Images/Audio)

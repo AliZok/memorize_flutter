@@ -84,13 +84,19 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Categories that have at least one word of the selected type at
   /// the selected level (web filteredCategories).
-  List<Category> get filteredCategories => _categories
-      .where(
-        (c) => _phrases.any(
-          (p) => p.categoryId == c.id && _matchesLevel(p) && _matchesType(p),
-        ),
-      )
-      .toList();
+  List<Category> get filteredCategories {
+    // One pass over the phrases (16k+) instead of scanning all of
+    // them once per category (97 categories).
+    final visibleCategoryIds = <int>{};
+    for (final p in _phrases) {
+      if (p.categoryId != null && _matchesLevel(p) && _matchesType(p)) {
+        visibleCategoryIds.add(p.categoryId!);
+      }
+    }
+    return _categories
+        .where((c) => visibleCategoryIds.contains(c.id))
+        .toList();
+  }
 
   bool get hasVisibleNoCategoryPhrases => _phrases.any(
     (p) => p.categoryId == null && _matchesLevel(p) && _matchesType(p),
