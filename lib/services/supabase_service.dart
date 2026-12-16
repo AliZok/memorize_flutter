@@ -145,6 +145,40 @@ class SupabaseService {
         .toList();
   }
 
+  // Per-user phrase repeat loops (Ali, 16 Dec 2026): every
+  // logged-in learner keeps their OWN main/total loop per phrase
+  // in user_phrase_repeats (RLS: own rows only). The phrases
+  // table defaults (first_repeat/repeat, boss-set on the web)
+  // are never written from the app.
+  static Future<List<Map<String, dynamic>>> getUserPhraseRepeats(
+    String userId,
+  ) async {
+    return _fetchAllRows(
+      'user_phrase_repeats',
+      columns: 'phrase_id, main_loop, total_loop',
+      orderBy: ['phrase_id'],
+      filter: (query) => query.eq('user_id', userId),
+    );
+  }
+
+  static Future<void> upsertUserPhraseRepeat({
+    required String userId,
+    required int phraseId,
+    required int mainLoop,
+    required int totalLoop,
+  }) async {
+    await client.from('user_phrase_repeats').upsert(
+      {
+        'user_id': userId,
+        'phrase_id': phraseId,
+        'main_loop': mainLoop,
+        'total_loop': totalLoop,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'user_id,phrase_id',
+    );
+  }
+
   // File Upload (Images/Audio)
   // Returns the public Key (e.g., "files/filename.ext")
   static Future<String?> uploadFile(File file, String remoteName) async {

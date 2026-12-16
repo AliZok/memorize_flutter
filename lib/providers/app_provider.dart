@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart'
     show consolidateHttpClientResponseBytes;
 import 'package:flutter/widgets.dart';
@@ -10,9 +11,11 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import '../models/playlist.dart';
 import '../models/phrase.dart';
 import '../models/category.dart';
+import '../services/auth_service.dart';
 import '../services/supabase_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/meanings_service.dart';
@@ -134,6 +137,148 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get isLoading => _isLoading;
   bool get isBusy => _isBusy;
   String? get notice => _notice;
+
+  // --- Per-user phrase repeat loops (Ali, 16 Dec 2026) ---
+  // The two repeat inputs the boss sees on each web card (first
+  // repeat = main-language/English loop, Loop = total loop) are
+  // visible to every learner here. A logged-in user edits them
+  // FOR THEMSELVES: values live in user_phrase_repeats (own-row
+  // RLS), never in the phrases table. Logged out, the inputs
+  // show the phrase defaults, disabled. Playback (playlist
+  // autoplay + card) uses the effective values below.
+  static const int minRepeatLoop = 1;
+  static const int maxRepeatLoop = 20;
+  final Map<int, ({int mainLoop, int totalLoop})> _userRepeats = {};
+  String? _repeatsUserId;
+  bool _isLoggedIn = false;
+  int _repeatsLoadToken = 0;
+  StreamSubscription? _authSubscription;
+  // Serializes repeat saves per phrase so rapid stepper taps
+  // cannot land in the database out of order.
+  final Map<int, Future<void>> _repeatSaveChains = {};
+  final Map<int, int> _repeatEditSeq = {};
+
+  bool get isLoggedIn => _isLoggedIn;
+
+  static int clampRepeatLoop(int value) =>
+      value.clamp(minRepeatLoop, maxRepeatLoop);
+
+  /// English (main-language) loop for [phrase]: the logged-in
+  /// user's own saved value, else the phrase default
+  /// (first_repeat normalized to 1..20).
+  int effectiveMainLoop(Phrase phrase) =>
+      clampRepeatLoop(_userRepeats[phrase.id]?.mainLoop ?? phrase.firstRepeat);
+
+  /// Total loop for [phrase]: the user's own saved value, else
+  /// the phrase default (repeat normalized to 1..20).
+  int effectiveTotalLoop(Phrase phrase) =>
+      clampRepeatLoop(_userRepeats[phrase.id]?.totalLoop ?? phrase.repeat);
+
+  void _initUserRepeats() {
+    _onAuthUser(AuthService.currentUser?.id);
+    _authSubscription = AuthService.authStateChanges.listen((data) {
+      _onAuthUser(data.session?.user.id);
+    });
+  }
+
+  void _onAuthUser(String? userId) {
+    if (userId == _repeatsUserId) {
+      // Same user (e.g. token refresh): keep the loaded map.
+      if (_isLoggedIn != (userId != null)) {
+        _isLoggedIn = userId != null;
+        notifyListeners();
+      }
+      return;
+    }
+    _repeatsUserId = userId;
+    _isLoggedIn = userId != null;
+    _userRepeats.clear();
+    final token = ++_repeatsLoadToken;
+    notifyListeners();
+    if (userId == null) return; // Guest: no query, defaults only.
+    _loadUserRepeats(userId, token);
+  }
+
+  Future<void> _loadUserRepeats(String userId, int token) async {
+    // Edits made while this load is in flight win over it.
+    final editSeqAtStart = Map<int, int>.of(_repeatEditSeq);
+    try {
+      final rows = await SupabaseService.getUserPhraseRepeats(userId);
+      if (token != _repeatsLoadToken || _repeatsUserId != userId) return;
+      final editedDuringLoad = <int, ({int mainLoop, int totalLoop})>{
+        for (final e in _userRepeats.entries)
+          if (_repeatEditSeq[e.key] != editSeqAtStart[e.key]) e.key: e.value,
+      };
+      _userRepeats.clear();
+      for (final row in rows) {
+        final phraseId = row['phrase_id'] is int
+            ? row['phrase_id'] as int
+            : int.tryParse(row['phrase_id'].toString());
+        if (phraseId == null) continue;
+        int loopOf(Object? v) => clampRepeatLoop(
+          v is int ? v : int.tryParse(v.toString()) ?? minRepeatLoop,
+        );
+        _userRepeats[phraseId] = (
+          mainLoop: loopOf(row['main_loop']),
+          totalLoop: loopOf(row['total_loop']),
+        );
+      }
+      _userRepeats.addAll(editedDuringLoad);
+      notifyListeners();
+    } catch (e) {
+      // Defaults stay in effect; editing still tries to save.
+      debugPrint('Error loading user phrase repeats: $e');
+    }
+  }
+
+  /// Save the logged-in user's own loop values for [phrase]
+  /// (either side may be omitted to keep its current effective
+  /// value). Optimistic: the card updates at once; a failed
+  /// save reverts and shows a notice. Logged out: no-op, the
+  /// inputs are disabled and nothing is ever written.
+  Future<void> setUserPhraseRepeat(
+    Phrase phrase, {
+    int? mainLoop,
+    int? totalLoop,
+  }) async {
+    final userId = _repeatsUserId;
+    if (!_isLoggedIn || userId == null) return;
+    final next = (
+      mainLoop: clampRepeatLoop(mainLoop ?? effectiveMainLoop(phrase)),
+      totalLoop: clampRepeatLoop(totalLoop ?? effectiveTotalLoop(phrase)),
+    );
+    if (_userRepeats[phrase.id] == next) return;
+    final previous = _userRepeats[phrase.id];
+    _userRepeats[phrase.id] = next;
+    notifyListeners();
+    final seq = (_repeatEditSeq[phrase.id] ?? 0) + 1;
+    _repeatEditSeq[phrase.id] = seq;
+    final save = (_repeatSaveChains[phrase.id] ?? Future<void>.value()).then(
+      (_) => SupabaseService.upsertUserPhraseRepeat(
+        userId: userId,
+        phraseId: phrase.id,
+        mainLoop: next.mainLoop,
+        totalLoop: next.totalLoop,
+      ),
+    );
+    _repeatSaveChains[phrase.id] = save.catchError((_) {});
+    try {
+      await save;
+    } catch (e) {
+      debugPrint('Error saving user phrase repeat: $e');
+      // Revert only if no newer edit superseded this one and
+      // the same user is still logged in.
+      if (_repeatEditSeq[phrase.id] == seq && _repeatsUserId == userId) {
+        if (previous == null) {
+          _userRepeats.remove(phrase.id);
+        } else {
+          _userRepeats[phrase.id] = previous;
+        }
+        showNotice('Repeat not saved — check your connection');
+        notifyListeners();
+      }
+    }
+  }
 
   Phrase? get currentPhrase {
     if (_phraseCounter == null || _playlistPhrases.isEmpty) return null;
@@ -350,6 +495,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _initAudioPlayer();
     _bindMediaControls();
+    _initUserRepeats();
     _loadLocalData();
     refreshData();
   }
@@ -465,6 +611,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _keepAliveTimer?.cancel();
     _manualLoadingTimer?.cancel();
     _searchDebounce?.cancel();
+    _authSubscription?.cancel();
     _playerStateSubscription?.cancel();
     _currentIndexSubscription?.cancel();
     _playerErrorSubscription?.cancel();
@@ -1043,7 +1190,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     while (sources.length < targetSources) {
       final phrase = _playlistPhrases[phraseIndex];
-      if (phrase.repeat <= 0) {
+      // Effective total loop (user's own, else normalized
+      // default) is always >= 1, so no phrase is skipped here.
+      if (effectiveTotalLoop(phrase) <= 0) {
         if (!seenSkips.add(phraseIndex) &&
             seenSkips.length >= _playlistPhrases.length) {
           break;
@@ -1079,8 +1228,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     required bool skipSecondVoice,
   }) {
     final phrase = _playlistPhrases[phraseIndex];
-    final repeat = phrase.repeat > 0 ? phrase.repeat : 1;
-    final firstRepeat = phrase.firstRepeat > 0 ? phrase.firstRepeat : 1;
+    // Per-user loops: English main_loop times per cycle,
+    // Persian voice as before (once per cycle), whole cycle
+    // total_loop times. Guests get the phrase defaults.
+    final repeat = effectiveTotalLoop(phrase);
+    final firstRepeat = effectiveMainLoop(phrase);
     final hasSecond =
         phrase.voiceSecond != null && phrase.voiceSecond!.isNotEmpty;
     final hasMain = phrase.voice != null && phrase.voice!.isNotEmpty;
@@ -1246,7 +1398,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _playVoice({required bool playMainOnly}) async {
     if (_phraseCounter == null || _playlistPhrases.isEmpty) return;
     final currentPhrase = _playlistPhrases[_phraseCounter!];
-    if (currentPhrase.repeat <= 0) {
+    if (effectiveTotalLoop(currentPhrase) <= 0) {
       if (_isAutoplay) goToNext();
       return;
     }
@@ -1360,7 +1512,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     try {
       await _activateAudioSession();
-      await _setAndPlay(phrase, isSecond: isSecond);
+      // Card playback respects the effective loops: the English
+      // voice plays main_loop x total_loop times (the Persian
+      // button keeps playing its voice once, as before). A new
+      // tap, skip or stop rebuilds/clears the queue, so the
+      // counters always restart from the beginning.
+      final repeatCount = isSecond
+          ? 1
+          : effectiveMainLoop(phrase) * effectiveTotalLoop(phrase);
+      if (repeatCount > 1) await _ensureSilenceFiles();
+      await _setAndPlay(phrase, isSecond: isSecond, repeatCount: repeatCount);
       // _setAndPlay returns when playback ends/pauses; the
       // ready+playing event normally cleared the spinner long
       // before, this is the safety net.
@@ -1500,16 +1661,24 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _setAndPlay(Phrase phrase, {required bool isSecond}) async {
+  Future<void> _setAndPlay(
+    Phrase phrase, {
+    required bool isSecond,
+    int repeatCount = 1,
+  }) async {
     final key = isSecond ? phrase.voiceSecond : phrase.voice;
     if (key == null || key.isEmpty) return;
-    await _audioPlayer.setAudioSources([
-      _voiceSource(
-        phrase,
-        isSecond: isSecond,
-        tag: _mediaItemFor(phrase, isSecond: isSecond),
-      ),
-    ]);
+    final sources = <AudioSource>[];
+    for (var i = 0; i < repeatCount; i++) {
+      final tag = _mediaItemFor(phrase, isSecond: isSecond);
+      if (i > 0) {
+        // Same breathing gap as the autoplay queue between
+        // repeats (never after the last one).
+        sources.add(_gapSource(tag, long: false));
+      }
+      sources.add(_voiceSource(phrase, isSecond: isSecond, tag: tag));
+    }
+    await _audioPlayer.setAudioSources(sources);
     await _audioPlayer.play();
   }
 

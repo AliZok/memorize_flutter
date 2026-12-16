@@ -145,7 +145,8 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             physics: const NeverScrollableScrollPhysics(),
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              childAspectRatio: 0.62,
+                              // Taller since the repeat inputs joined the card.
+                              childAspectRatio: 0.50,
                               // Web .my-album-wrap on mobile: gap 8px.
                               crossAxisSpacing: 8,
                               mainAxisSpacing: 8,

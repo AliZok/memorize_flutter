@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+
 import '../models/phrase.dart';
 import '../providers/app_provider.dart';
 import '../services/meanings_service.dart';
@@ -10,10 +12,14 @@ import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 
 // Learner-facing phrase card, mirroring the web PhraseCard as a
-// client sees it, compact: title, picture and the play / Persian
-// voice buttons fill the card with no reserved badge/repeat rows
-// (level, type, category and repeat counts live on the flip
-// back). Title tap plays the voice; the Persian second-voice
+// client sees it: title, picture, the play / Persian voice
+// buttons and the two repeat inputs (First repeat = English
+// loop, Loop = total loop). Ali, 16 Dec 2026: the repeat inputs
+// the boss sees on the web are visible to every learner; a
+// logged-in user edits them for themselves only (saved per
+// user, never to the phrases table), logged out they show the
+// phrase defaults disabled. Level/type/category live on the
+// flip back. Title tap plays the voice; the Persian second-voice
 // button is always visible when the phrase has one. Content
 // editing (rename / type / category / repeat / delete) is admin
 // work and stays web-only. Each voice has ONE button only: while
@@ -118,7 +124,7 @@ class _PhraseCardState extends State<PhraseCard>
               ..setEntry(3, 2, 0.001)
               ..rotateY(angle),
             child: showBack
-                ? _buildBack(categoryTitle)
+                ? _buildBack(provider, categoryTitle)
                 : _buildFront(provider, checked, imageUrl),
           );
         },
@@ -188,6 +194,11 @@ class _PhraseCardState extends State<PhraseCard>
                   onToggleSecond: () => provider.toggleSecondVoice(phrase),
                 ),
               ),
+              const SizedBox(height: 6),
+              // The card grows by these two rows (Ali's wish);
+              // the grid aspect ratios grew with them, and the
+              // flip back keeps the exact same card size.
+              _RepeatInputs(phrase: phrase),
             ],
           ),
         ),
@@ -223,7 +234,7 @@ class _PhraseCardState extends State<PhraseCard>
     );
   }
 
-  Widget _buildBack(String categoryTitle) {
+  Widget _buildBack(AppProvider provider, String categoryTitle) {
     final phrase = widget.phrase;
     final level = phrase.normalizedLevel;
     final hasCategory = categoryTitle != 'None' && categoryTitle != 'Unknown';
@@ -351,7 +362,7 @@ class _PhraseCardState extends State<PhraseCard>
                       ],
                       const SizedBox(height: 8),
                       Text(
-                        'تکرار اول: ${phrase.firstRepeat} • حلقه: ${phrase.repeat}',
+                        'تکرار اول: ${provider.effectiveMainLoop(phrase)} • حلقه: ${provider.effectiveTotalLoop(phrase)}',
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
                         style: const TextStyle(
@@ -574,6 +585,239 @@ class _MiniPlayerState extends State<_MiniPlayer> {
             ),
           ),
       ],
+    );
+  }
+}
+
+// The two repeat inputs from the web card (First repeat /
+// Loop), stacked like the web .repeat-elements rows. Visible
+// to everyone; editable only when logged in, and then they
+// save the user's OWN values (provider.setUserPhraseRepeat).
+// Logged out they are disabled and show the phrase defaults.
+// The opaque empty onTap absorbs taps on the rows (including
+// on the disabled inputs) so they never flip the card, while
+// the steppers/field inside keep their own gestures.
+class _RepeatInputs extends StatelessWidget {
+  final Phrase phrase;
+
+  const _RepeatInputs({required this.phrase});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
+    final enabled = provider.isLoggedIn;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: Opacity(
+        opacity: enabled ? 1 : 0.55,
+        child: Column(
+          children: [
+            _RepeatStepperRow(
+              phraseId: phrase.id,
+              label: 'First repeat',
+              value: provider.effectiveMainLoop(phrase),
+              enabled: enabled,
+              background: AppColors.primary.withValues(alpha: 0.65),
+              onChanged: (v) =>
+                  provider.setUserPhraseRepeat(phrase, mainLoop: v),
+            ),
+            const SizedBox(height: 4),
+            _RepeatStepperRow(
+              phraseId: phrase.id,
+              label: 'Loop',
+              value: provider.effectiveTotalLoop(phrase),
+              enabled: enabled,
+              background: AppColors.secondary.withValues(alpha: 0.45),
+              onChanged: (v) =>
+                  provider.setUserPhraseRepeat(phrase, totalLoop: v),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RepeatStepperRow extends StatefulWidget {
+  final int phraseId;
+  final String label;
+  final int value;
+  final bool enabled;
+  final Color background;
+  final ValueChanged<int> onChanged;
+
+  const _RepeatStepperRow({
+    required this.phraseId,
+    required this.label,
+    required this.value,
+    required this.enabled,
+    required this.background,
+    required this.onChanged,
+  });
+
+  @override
+  State<_RepeatStepperRow> createState() => _RepeatStepperRowState();
+}
+
+class _RepeatStepperRowState extends State<_RepeatStepperRow> {
+  late final TextEditingController _controller;
+  final FocusNode _focusNode = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.value}');
+    _focusNode.addListener(() {
+      final focused = _focusNode.hasFocus;
+      if (_focused && !focused) _commit();
+      _focused = focused;
+    });
+  }
+
+  @override
+  void didUpdateWidget(_RepeatStepperRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Grid cells recycle by position: a new phrase (or a value
+    // changed elsewhere) must show its own number, without
+    // fighting the user while they are typing in this field.
+    if (oldWidget.phraseId != widget.phraseId) {
+      _focusNode.unfocus();
+      _controller.text = '${widget.value}';
+    } else if (!_focused && _controller.text != '${widget.value}') {
+      _controller.text = '${widget.value}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _commit() {
+    final parsed = int.tryParse(_controller.text.trim());
+    final clamped = AppProvider.clampRepeatLoop(parsed ?? widget.value);
+    _controller.text = '$clamped';
+    if (widget.enabled && clamped != widget.value) {
+      widget.onChanged(clamped);
+    }
+  }
+
+  Widget _stepButton(IconData icon, int delta) {
+    final target = widget.value + delta;
+    final active =
+        widget.enabled &&
+        target >= AppProvider.minRepeatLoop &&
+        target <= AppProvider.maxRepeatLoop;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: active ? () => widget.onChanged(target) : null,
+      child: Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: active
+              ? AppColors.secondary
+              : AppColors.grayIcon.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Icon(
+          icon,
+          size: 16,
+          color: active ? AppColors.navy : AppColors.grayIcon,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: widget.background,
+        border: Border.all(color: AppColors.arrow),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.repeat, size: 15, color: AppColors.text2),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              widget.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.navy,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          _stepButton(Icons.remove, -1),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 38,
+            height: 26,
+            child: TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              enabled: widget.enabled,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.text2,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
+              ],
+              decoration: InputDecoration(
+                isDense: true,
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: EdgeInsets.zero,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(7),
+                  borderSide: const BorderSide(color: AppColors.arrow),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(7),
+                  borderSide: const BorderSide(color: AppColors.arrow),
+                ),
+                disabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(7),
+                  borderSide: BorderSide(
+                    color: AppColors.grayIcon.withValues(alpha: 0.6),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(7),
+                  borderSide: const BorderSide(
+                    color: AppColors.text2,
+                    width: 1.5,
+                  ),
+                ),
+              ),
+              onSubmitted: (_) {
+                _commit();
+                _focusNode.unfocus();
+              },
+              onTapOutside: (_) => _focusNode.unfocus(),
+            ),
+          ),
+          const SizedBox(width: 4),
+          _stepButton(Icons.add, 1),
+        ],
+      ),
     );
   }
 }

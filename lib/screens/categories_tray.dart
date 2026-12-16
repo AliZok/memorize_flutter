@@ -332,7 +332,8 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        childAspectRatio: 0.85,
+        // Taller since the repeat inputs joined the card.
+        childAspectRatio: 0.64,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
