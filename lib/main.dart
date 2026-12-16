@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,7 @@ import 'package:audio_session/audio_session.dart';
 import 'providers/app_provider.dart';
 import 'providers/auth_provider.dart';
 import 'services/local_storage_service.dart';
+import 'services/meanings_service.dart';
 import 'services/memorize_audio_handler.dart';
 import 'services/supabase_service.dart';
 import 'screens/player_screen.dart';
@@ -44,6 +47,10 @@ Future<void> main() async {
   await session.setActive(true);
 
   await LocalStorageService.init();
+
+  // Persian meanings for card backs: parse the bundled asset once,
+  // in the background, so the first card flip is instant.
+  unawaited(MeaningsService.instance.load());
 
   await Supabase.initialize(
     url: SupabaseService.apiUrl,
