@@ -80,7 +80,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     final provider = context.watch<AppProvider>();
     final auth = context.watch<AuthProvider>();
     final selected = provider.selectedPlaylist;
-    final searching = provider.searchPhrase.trim().isNotEmpty;
+    final searching = provider.isSearching;
     final selectedCategory = provider.selectedPhraseCategory;
 
     return Material(
@@ -217,19 +217,64 @@ class _CategoriesTrayState extends State<CategoriesTray> {
 
   Widget _content(AppProvider provider, bool searching) {
     if (searching) {
-      final results = provider.libraryPhrases;
-      if (results.isEmpty) {
-        return Center(
-          child: Text(
-            'No phrases found matching "${provider.searchPhrase}"',
-            style: const TextStyle(
-              color: AppColors.navy,
-              fontWeight: FontWeight.w600,
+      // Global search: results from every level and both types
+      // replace the category area; the selected level, tab and
+      // category underneath are untouched, so clearing the box
+      // returns to exactly that state.
+      final results = provider.searchResults;
+      final shown = results.length > 200 ? 200 : results.length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(56, 2, 56, 6),
+              child: Column(
+                children: [
+                  Text(
+                    '${_persianDigits(results.length)} نتیجه برای '
+                    '"${provider.activeSearchQuery}"',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.navy,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (results.length > shown)
+                    const Text(
+                      '۲۰۰ تای اول نمایش داده شد',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.text2,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-        );
-      }
-      return _wordGrid(results);
+          Expanded(
+            child: results.isEmpty
+                ? const Center(
+                    child: Text(
+                      'چیزی پیدا نشد',
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        color: AppColors.navy,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                : _wordGrid(results, itemCount: shown),
+          ),
+        ],
+      );
     }
 
     if (provider.selectedPhraseCategory == null) {
@@ -276,7 +321,12 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     return _wordGrid(provider.libraryPhrases);
   }
 
-  Widget _wordGrid(List phrases) {
+  String _persianDigits(int value) {
+    const digits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+    return value.toString().split('').map((c) => digits[int.parse(c)]).join();
+  }
+
+  Widget _wordGrid(List phrases, {int? itemCount}) {
     return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
@@ -286,7 +336,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
-      itemCount: phrases.length,
+      itemCount: itemCount ?? phrases.length,
       itemBuilder: (context, index) {
         return PhraseCard(phrase: phrases[index], index: index);
       },
@@ -311,9 +361,8 @@ class _CategoriesTrayState extends State<CategoriesTray> {
 
   void _openAccount(BuildContext context, AuthProvider auth) {
     if (!auth.isLoggedIn) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
       return;
     }
     showModalBottomSheet(

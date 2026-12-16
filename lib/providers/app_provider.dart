@@ -15,7 +15,9 @@ import '../models/phrase.dart';
 import '../models/category.dart';
 import '../services/supabase_service.dart';
 import '../services/local_storage_service.dart';
+import '../services/meanings_service.dart';
 import '../services/memorize_audio_handler.dart';
+import '../utils/global_search.dart';
 
 class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<Playlist> _playlists = [];
@@ -27,6 +29,17 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   Map<int, List<int>> _playlistLinks = {};
   Map<int, bool> _phraseCheckStates = {};
   String _searchPhrase = '';
+  // Global search (Ali, 16 Dec 2026): searching ignores the selected
+  // level, the Phrase/Sentence tab and the selected category, and
+  // finds words and sentences at every level. The raw box text is
+  // _searchPhrase; _activeSearchQuery is the debounced query whose
+  // results are showing, so clearing the box restores the exact
+  // previous tray state (level/tab/category are never touched).
+  String _activeSearchQuery = '';
+  List<Phrase> _searchResults = const [];
+  Timer? _searchDebounce;
+  PhraseSearchIndex _searchIndex = PhraseSearchIndex(const []);
+  Map<String, String>? _normalizedMeanings;
   Category? _selectedPhraseCategory;
   MainCategory? _selectedMainCategory;
   // CEFR level filter (web: LEVEL_OPTIONS + localStorage
@@ -54,6 +67,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<Phrase> get playlistPhrases => _playlistPhrases;
   Map<int, bool> get phraseCheckStates => _phraseCheckStates;
   String get searchPhrase => _searchPhrase;
+
+  /// True while global search results replace the category area.
+  bool get isSearching => _activeSearchQuery.trim().isNotEmpty;
+
+  /// The debounced query behind [searchResults] (for the header).
+  String get activeSearchQuery => _activeSearchQuery.trim();
+
+  /// Ranked global results for [activeSearchQuery], all levels and
+  /// both types. The tray caps how many cards it renders.
+  List<Phrase> get searchResults => _searchResults;
   Category? get selectedPhraseCategory => _selectedPhraseCategory;
   MainCategory? get selectedMainCategory => _selectedMainCategory;
   String get selectedLevel => _selectedLevel;
@@ -335,6 +358,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _keepAliveTimer?.cancel();
+    _searchDebounce?.cancel();
     _playerStateSubscription?.cancel();
     _currentIndexSubscription?.cancel();
     _playerErrorSubscription?.cancel();
@@ -356,6 +380,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _loadLocalData() {
     _playlists = LocalStorageService.getPlaylists();
     _phrases = LocalStorageService.getPhrases();
+    _rebuildSearchIndex();
     _categories = LocalStorageService.getCategories();
     _mainCategories = LocalStorageService.getMainCategories();
     _playlistLinks = LocalStorageService.getPlaylistLinks();
@@ -414,6 +439,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
       _playlists = fetchedPlaylists;
       _phrases = fetchedPhrases;
+      _rebuildSearchIndex();
       _categories = fetchedCategories;
       _mainCategories = fetchedMainCategories;
 
@@ -489,9 +515,61 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Updates the search box text. Results follow after a ~200ms
+  /// debounce; clearing applies immediately and returns to the
+  /// previous tray state. Never changes the selected level, the
+  /// Phrase/Sentence tab or the selected category.
   void setSearchPhrase(String query) {
     _searchPhrase = query;
+    _searchDebounce?.cancel();
+    if (query.trim().isEmpty) {
+      _activeSearchQuery = '';
+      _searchResults = const [];
+      notifyListeners();
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 200), () {
+      _activeSearchQuery = _searchPhrase;
+      _runSearch();
+      notifyListeners();
+    });
     notifyListeners();
+  }
+
+  void _rebuildSearchIndex() {
+    _searchIndex = PhraseSearchIndex(_phrases);
+    if (isSearching) _runSearch();
+  }
+
+  void _runSearch() {
+    final query = _activeSearchQuery;
+    if (query.trim().isEmpty) {
+      _searchResults = const [];
+      return;
+    }
+    Map<String, String>? meanings;
+    if (containsPersianOrArabic(query)) {
+      // Persian meaning search: reuse the card-flip meanings cache,
+      // loading it lazily on this first Persian query. English
+      // search never waits on the asset.
+      final service = MeaningsService.instance;
+      if (service.isLoaded) {
+        meanings = _normalizedMeanings ??= normalizeMeanings(service.meanings!);
+      } else {
+        service.load().then((_) {
+          // Re-run only if this query is still the active one.
+          if (_activeSearchQuery == query && service.isLoaded) {
+            _runSearch();
+            notifyListeners();
+          }
+        });
+      }
+    }
+    _searchResults = searchPhrases(
+      _searchIndex,
+      query,
+      normalizedMeanings: meanings,
+    );
   }
 
   void selectPhraseCategory(Category? category) {
@@ -538,18 +616,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (!has) _selectedPhraseCategory = null;
   }
 
-  /// Words shown in the categories tray. STRICT level filtering
-  /// (category area only, like the web): search inside the tray is
-  /// level-filtered across categories/types; a selected category
-  /// shows only its words at the selected level + type. No category
-  /// selected -> no word cards (category cards only).
+  /// Words of the selected category in the categories tray when NOT
+  /// searching. STRICT level filtering (category area only, like
+  /// the web): a selected category shows only its words at the
+  /// selected level + type. No category selected -> no word cards
+  /// (category cards only). Searching is global instead and lives
+  /// in [searchResults]; it never goes through this filter.
   List<Phrase> get libraryPhrases {
-    final query = _searchPhrase.trim().toLowerCase();
     return _phrases.where((p) {
       if (!_matchesLevel(p)) return false;
-      if (query.isNotEmpty) {
-        return p.phrase.toLowerCase().contains(query);
-      }
       if (_selectedPhraseCategory == null) return false;
       if (!_matchesType(p)) return false;
       if (_selectedPhraseCategory!.id == -1) {

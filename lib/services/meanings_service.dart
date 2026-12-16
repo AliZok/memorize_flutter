@@ -22,6 +22,11 @@ class MeaningsService {
 
   bool get isLoaded => _meanings != null;
 
+  /// The parsed meanings (phrase text -> Persian meaning), or null
+  /// until [load] finishes. Global search reuses this same cache
+  /// instead of re-reading the asset.
+  Map<String, String>? get meanings => _meanings;
+
   /// Meaning for [phrase], or null when unknown / not loaded yet.
   /// Lookup mirrors the voice script (MEANINGS[p.phrase]): exact,
   /// case-sensitive phrase text, with a trimmed retry so a stray
