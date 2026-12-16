@@ -257,14 +257,6 @@ class _PhraseCardState extends State<PhraseCard>
             ),
           ),
         ),
-        // Hint that the empty area flips the card.
-        const Positioned(
-          left: 8,
-          bottom: 4,
-          child: IgnorePointer(
-            child: Icon(Icons.flip, size: 16, color: AppColors.arrow),
-          ),
-        ),
         Positioned(
           right: 8,
           bottom: 4,
@@ -413,26 +405,6 @@ class _PhraseCardState extends State<PhraseCard>
                         style: const TextStyle(
                           color: AppColors.navy,
                           fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.flip, size: 14, color: AppColors.text2),
-                      SizedBox(width: 4),
-                      Text(
-                        'برای برگشت روی کارت بزن',
-                        textDirection: TextDirection.rtl,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: AppColors.text2,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
