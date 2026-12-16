@@ -167,6 +167,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool _manualIsSecond = false;
   int? _secondVoicePhraseId;
   bool _secondVoicePaused = false;
+  // English (main) manual voice paused mid-playback, so the
+  // card's single English button shows play again (not pause).
+  bool _englishVoicePaused = false;
   // Card voice loading spinner: which phrase/voice a manual (card)
   // tap is currently loading, so only that card's button spins.
   // Cleared when playback actually starts (ready + playing), on
@@ -246,6 +249,48 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         _isSecondVoicePlaying &&
         _secondVoicePaused &&
         _secondVoicePhraseId == phrase.id;
+  }
+
+  /// True when this phrase's English voice is playing standalone
+  /// (manual playback, not autoplay) and not paused: the card's
+  /// single English button shows a pause icon then.
+  bool isEnglishVoicePlayingFor(Phrase phrase) {
+    return !_isAutoplay &&
+        _isPlaying &&
+        !_englishVoicePaused &&
+        _manualPhraseId == phrase.id &&
+        !_manualIsSecond;
+  }
+
+  /// Toggle the English voice of [phrase] from its one card
+  /// button: play it, or pause/resume it while it is playing
+  /// standalone (the same button swaps play/spinner/pause; there
+  /// is never a separate play and pause button side by side).
+  Future<void> toggleEnglishVoice(Phrase phrase) async {
+    final manualEnglish =
+        !_isAutoplay && _manualPhraseId == phrase.id && !_manualIsSecond;
+    if (manualEnglish && _isPlaying && !_englishVoicePaused) {
+      _englishVoicePaused = true;
+      // Pausing (even mid-load) ends the loading spinner.
+      _clearManualLoading();
+      notifyListeners();
+      await _audioPlayer.pause();
+      notifyListeners();
+      return;
+    }
+    if (manualEnglish && _englishVoicePaused) {
+      _englishVoicePaused = false;
+      _beginManualLoading(phrase, isSecond: false);
+      notifyListeners();
+      await _audioPlayer.play();
+      // Playback resumed (ready + playing already cleared it via
+      // the player-state listener); this covers a resume that
+      // completed without a fresh state event.
+      _clearManualLoading();
+      notifyListeners();
+      return;
+    }
+    await playPhraseVoiceManually(phrase);
   }
 
   /// Toggle the second voice of [phrase]: play it, or pause/resume it
@@ -878,6 +923,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _manualIsSecond = false;
     _secondVoicePhraseId = null;
     _secondVoicePaused = false;
+    _englishVoicePaused = false;
     _clearManualLoading();
     _playToken++;
     _keepAliveTimer?.cancel();
@@ -1215,6 +1261,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         currentPhrase.voiceSecond!.isNotEmpty;
     _secondVoicePhraseId = _manualIsSecond ? currentPhrase.id : null;
     _secondVoicePaused = false;
+    _englishVoicePaused = false;
     notifyListeners();
 
     try {
@@ -1254,6 +1301,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _manualIsSecond = false;
       _secondVoicePhraseId = null;
       _secondVoicePaused = false;
+      _englishVoicePaused = false;
       notifyListeners();
       return;
     }
@@ -1291,6 +1339,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _manualIsSecond = isSecond;
     _secondVoicePhraseId = isSecond ? phrase.id : null;
     _secondVoicePaused = false;
+    _englishVoicePaused = false;
     _isPlaying = true;
     // Spinner on this card's tapped button until sound starts.
     // A newer tap bumps the token, so this attempt can no longer

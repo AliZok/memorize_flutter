@@ -16,8 +16,10 @@ import '../theme/app_colors.dart';
 // back). Title tap plays the voice; the Persian second-voice
 // button is always visible when the phrase has one. Content
 // editing (rename / type / category / repeat / delete) is admin
-// work and stays web-only. While a tapped voice loads, that
-// button shows a spinner until playback starts.
+// work and stays web-only. Each voice has ONE button only: while
+// a tapped voice loads it shows a spinner until playback starts,
+// then the same button shows pause while playing and play again
+// when paused/ended (never play and pause side by side).
 //
 // Tapping the card's non-clickable empty area flips it (3D
 // rotationY) to a detail back: phrase, Persian meaning, level,
@@ -182,7 +184,7 @@ class _PhraseCardState extends State<PhraseCard>
                   hasSecond:
                       phrase.voiceSecond != null &&
                       phrase.voiceSecond!.isNotEmpty,
-                  onPlay: () => provider.playPhraseVoiceManually(phrase),
+                  onPlay: () => provider.toggleEnglishVoice(phrase),
                   onToggleSecond: () => provider.toggleSecondVoice(phrase),
                 ),
               ),
@@ -398,6 +400,7 @@ class _MiniPlayerState extends State<_MiniPlayer> {
     final provider = context.watch<AppProvider>();
     final phrase = widget.phrase;
     final secondPlaying = provider.isSecondVoicePlayingFor(phrase);
+    final englishPlaying = provider.isEnglishVoicePlayingFor(phrase);
     final englishLoading = provider.isManualVoiceLoadingFor(
       phrase,
       isSecond: false,
@@ -437,8 +440,10 @@ class _MiniPlayerState extends State<_MiniPlayer> {
                   color: const Color(0x6917171B),
                   borderRadius: BorderRadius.circular(7),
                 ),
-                // Same 64px square: spinner while this card's
-                // English voice loads, play icon otherwise.
+                // Same single 64px square in every state: spinner
+                // while this card's English voice loads, pause
+                // icon while it is playing (tap pauses), play
+                // icon otherwise (idle/paused/ended/error).
                 child: englishLoading
                     ? const Center(
                         child: SizedBox(
@@ -450,10 +455,13 @@ class _MiniPlayerState extends State<_MiniPlayer> {
                           ),
                         ),
                       )
-                    : const Icon(
-                        Icons.play_arrow,
-                        // Web play icon is 60px inside the 64px circle.
-                        color: Color(0xFFACEDEd),
+                    : Icon(
+                        englishPlaying ? Icons.pause : Icons.play_arrow,
+                        // Web play icon is 60px inside the 64px circle;
+                        // amber (#ffc107) pause, like the Persian one.
+                        color: englishPlaying
+                            ? const Color(0xFFFFC107)
+                            : const Color(0xFFACEDEd),
                         size: 60,
                       ),
               ),
