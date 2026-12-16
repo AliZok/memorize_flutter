@@ -10,10 +10,14 @@ import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 
 // Learner-facing phrase card, mirroring the web PhraseCard as a
-// client sees it: title tap plays the voice, Persian second-voice
-// button always visible when the phrase has one, read-only badges
-// and repeat counts. Content editing (rename / type / category /
-// repeat / delete) is admin work and stays web-only.
+// client sees it, compact: title, picture and the play / Persian
+// voice buttons fill the card with no reserved badge/repeat rows
+// (level, type, category and repeat counts live on the flip
+// back). Title tap plays the voice; the Persian second-voice
+// button is always visible when the phrase has one. Content
+// editing (rename / type / category / repeat / delete) is admin
+// work and stays web-only. While a tapped voice loads, that
+// button shows a spinner until playback starts.
 //
 // Tapping the card's non-clickable empty area flips it (3D
 // rotationY) to a detail back: phrase, Persian meaning, level,
@@ -113,19 +117,14 @@ class _PhraseCardState extends State<PhraseCard>
               ..rotateY(angle),
             child: showBack
                 ? _buildBack(categoryTitle)
-                : _buildFront(provider, checked, imageUrl, categoryTitle),
+                : _buildFront(provider, checked, imageUrl),
           );
         },
       ),
     );
   }
 
-  Widget _buildFront(
-    AppProvider provider,
-    bool checked,
-    String? imageUrl,
-    String categoryTitle,
-  ) {
+  Widget _buildFront(AppProvider provider, bool checked, String? imageUrl) {
     final phrase = widget.phrase;
     return Stack(
       children: [
@@ -172,70 +171,19 @@ class _PhraseCardState extends State<PhraseCard>
               ),
               // Web .player-wrap has mb-2 (8px) below the title.
               const SizedBox(height: 8),
-              _MiniPlayer(
-                phrase: phrase,
-                imageUrl: imageUrl,
-                hasVoice: phrase.voice != null && phrase.voice!.isNotEmpty,
-                hasSecond:
-                    phrase.voiceSecond != null &&
-                    phrase.voiceSecond!.isNotEmpty,
-                onPlay: () => provider.playPhraseVoiceManually(phrase),
-                onToggleSecond: () => provider.toggleSecondVoice(phrase),
-              ),
-              // Web .upload-type-switch has 8px margin above the badges.
-              const SizedBox(height: 8),
-              // Badges + repeat rows shrink to fit short cards
-              // (long category titles wrap) instead of overflowing.
+              // The picture fills the rest of the compact card:
+              // no fixed height, no dead space under it, and the
+              // flip back keeps the exact same card size.
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => Align(
-                    alignment: Alignment.topLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.topLeft,
-                      child: SizedBox(
-                        width: constraints.maxWidth,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            IgnorePointer(
-                              child: Wrap(
-                                // Web .category-badge sits 8px after the type badge.
-                                spacing: 8,
-                                runSpacing: 4,
-                                children: [
-                                  _Badge(
-                                    text: phrase.mainCategoryId == 2
-                                        ? 'Sentence'
-                                        : 'Phrase',
-                                  ),
-                                  _Badge(text: categoryTitle),
-                                  if (phrase.normalizedLevel != 'none')
-                                    _Badge(text: phrase.normalizedLevel),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            IgnorePointer(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _RepeatRow(
-                                    label: '',
-                                    value: phrase.firstRepeat,
-                                  ),
-                                  _RepeatRow(
-                                    label: 'Loop',
-                                    value: phrase.repeat,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                child: _MiniPlayer(
+                  phrase: phrase,
+                  imageUrl: imageUrl,
+                  hasVoice: phrase.voice != null && phrase.voice!.isNotEmpty,
+                  hasSecond:
+                      phrase.voiceSecond != null &&
+                      phrase.voiceSecond!.isNotEmpty,
+                  onPlay: () => provider.playPhraseVoiceManually(phrase),
+                  onToggleSecond: () => provider.toggleSecondVoice(phrase),
                 ),
               ),
             ],
@@ -257,9 +205,11 @@ class _PhraseCardState extends State<PhraseCard>
             ),
           ),
         ),
+        // Card number top-left (the picture now fills the card,
+        // so the old bottom-right spot would sit on the slider).
         Positioned(
-          right: 8,
-          bottom: 4,
+          left: 6,
+          top: 4,
           child: IgnorePointer(
             child: Text(
               '${widget.index + 1}',
@@ -448,147 +398,174 @@ class _MiniPlayerState extends State<_MiniPlayer> {
     final provider = context.watch<AppProvider>();
     final phrase = widget.phrase;
     final secondPlaying = provider.isSecondVoicePlayingFor(phrase);
+    final englishLoading = provider.isManualVoiceLoadingFor(
+      phrase,
+      isSecond: false,
+    );
+    final secondLoading = provider.isManualVoiceLoadingFor(
+      phrase,
+      isSecond: true,
+    );
     final isCurrent = provider.manualPhraseId == phrase.id;
 
-    return SizedBox(
-      height: 140,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // The picture itself is empty area: taps on it fall
-          // through to the card's flip surface behind.
-          IgnorePointer(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: widget.imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: widget.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) =>
-                          Container(color: AppColors.stageBg),
-                    )
-                  : Container(color: const Color(0xFF2A3A42)),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // The picture itself is empty area: taps on it fall
+        // through to the card's flip surface behind.
+        IgnorePointer(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: widget.imageUrl != null
+                ? CachedNetworkImage(
+                    imageUrl: widget.imageUrl!,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, _, _) =>
+                        Container(color: AppColors.stageBg),
+                  )
+                : Container(color: const Color(0xFF2A3A42)),
+          ),
+        ),
+        if (widget.hasVoice)
+          Center(
+            child: GestureDetector(
+              onTap: widget.onPlay,
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: const Color(0x6917171B),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                // Same 64px square: spinner while this card's
+                // English voice loads, play icon otherwise.
+                child: englishLoading
+                    ? const Center(
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 4,
+                            color: AppColors.arrow,
+                          ),
+                        ),
+                      )
+                    : const Icon(
+                        Icons.play_arrow,
+                        // Web play icon is 60px inside the 64px circle.
+                        color: Color(0xFFACEDEd),
+                        size: 60,
+                      ),
+              ),
             ),
           ),
-          if (widget.hasVoice)
-            Center(
-              child: GestureDetector(
-                onTap: widget.onPlay,
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: const Color(0x6917171B),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: const Icon(
-                    Icons.play_arrow,
-                    // Web play icon is 60px inside the 64px circle.
-                    color: Color(0xFFACEDEd),
-                    size: 60,
-                  ),
+        if (widget.hasSecond)
+          Positioned(
+            left: 6,
+            bottom: 18,
+            child: GestureDetector(
+              onTap: widget.onToggleSecond,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: const Color(0x6917171B),
+                  borderRadius: BorderRadius.circular(7),
                 ),
-              ),
-            ),
-          if (widget.hasSecond)
-            Positioned(
-              left: 6,
-              bottom: 18,
-              child: GestureDetector(
-                onTap: widget.onToggleSecond,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0x6917171B),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  // Web: amber (#ffc107) pause icon while the second
-                  // voice is playing, play icon otherwise.
-                  child: Icon(
-                    secondPlaying ? Icons.pause : Icons.play_arrow,
-                    color: secondPlaying
-                        ? const Color(0xFFFFC107)
-                        : const Color(0xFFACEDEd),
-                    size: 22,
-                  ),
-                ),
-              ),
-            ),
-          // Seek slider, like the web Player.vue timeline under the
-          // image: shows the shared player's position for this phrase's
-          // voice; dragging seeks (and starts the voice when needed).
-          if (widget.hasVoice)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 24,
-              child: StreamBuilder<Duration>(
-                stream: provider.positionStream,
-                builder: (context, posSnap) {
-                  return StreamBuilder<Duration?>(
-                    stream: provider.durationStream,
-                    builder: (context, durSnap) {
-                      final duration = isCurrent
-                          ? (durSnap.data ?? Duration.zero)
-                          : Duration.zero;
-                      final position = isCurrent
-                          ? (posSnap.data ?? Duration.zero)
-                          : Duration.zero;
-                      final maxMs = duration.inMilliseconds.toDouble();
-                      final value =
-                          _dragValue ??
-                          (maxMs > 0
-                              ? position.inMilliseconds.toDouble().clamp(
-                                  0,
-                                  maxMs,
-                                )
-                              : 0.0);
-                      return SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 4,
-                          thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 6,
-                          ),
-                          overlayShape: const RoundSliderOverlayShape(
-                            overlayRadius: 12,
-                          ),
-                          activeTrackColor: const Color(0xFF6AADFF),
-                          inactiveTrackColor: Colors.white.withValues(
-                            alpha: 0.45,
-                          ),
-                          thumbColor: const Color(0xFF6AADFF),
-                        ),
-                        // The empty onTap absorbs taps on the slider
-                        // strip so they seek instead of flipping.
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {},
-                          child: Slider(
-                            value: value,
-                            max: maxMs > 0 ? maxMs : 1,
-                            onChanged: (v) => setState(() => _dragValue = v),
-                            onChangeEnd: (v) {
-                              setState(() => _dragValue = null);
-                              provider.seekManual(
-                                phrase,
-                                Duration(milliseconds: v.round()),
-                                isSecond:
-                                    provider.manualIsSecond &&
-                                    provider.manualPhraseId == phrase.id,
-                              );
-                            },
+                // Same 34px square: spinner while this card's
+                // Persian voice loads; web amber (#ffc107) pause
+                // icon while it is playing, play icon otherwise.
+                child: secondLoading
+                    ? const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppColors.arrow,
                           ),
                         ),
-                      );
-                    },
-                  );
-                },
+                      )
+                    : Icon(
+                        secondPlaying ? Icons.pause : Icons.play_arrow,
+                        color: secondPlaying
+                            ? const Color(0xFFFFC107)
+                            : const Color(0xFFACEDEd),
+                        size: 22,
+                      ),
               ),
             ),
-        ],
-      ),
+          ),
+        // Seek slider, like the web Player.vue timeline under the
+        // image: shows the shared player's position for this phrase's
+        // voice; dragging seeks (and starts the voice when needed).
+        if (widget.hasVoice)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 24,
+            child: StreamBuilder<Duration>(
+              stream: provider.positionStream,
+              builder: (context, posSnap) {
+                return StreamBuilder<Duration?>(
+                  stream: provider.durationStream,
+                  builder: (context, durSnap) {
+                    final duration = isCurrent
+                        ? (durSnap.data ?? Duration.zero)
+                        : Duration.zero;
+                    final position = isCurrent
+                        ? (posSnap.data ?? Duration.zero)
+                        : Duration.zero;
+                    final maxMs = duration.inMilliseconds.toDouble();
+                    final value =
+                        _dragValue ??
+                        (maxMs > 0
+                            ? position.inMilliseconds.toDouble().clamp(0, maxMs)
+                            : 0.0);
+                    return SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 6,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 12,
+                        ),
+                        activeTrackColor: const Color(0xFF6AADFF),
+                        inactiveTrackColor: Colors.white.withValues(
+                          alpha: 0.45,
+                        ),
+                        thumbColor: const Color(0xFF6AADFF),
+                      ),
+                      // The empty onTap absorbs taps on the slider
+                      // strip so they seek instead of flipping.
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {},
+                        child: Slider(
+                          value: value,
+                          max: maxMs > 0 ? maxMs : 1,
+                          onChanged: (v) => setState(() => _dragValue = v),
+                          onChangeEnd: (v) {
+                            setState(() => _dragValue = null);
+                            provider.seekManual(
+                              phrase,
+                              Duration(milliseconds: v.round()),
+                              isSecond:
+                                  provider.manualIsSecond &&
+                                  provider.manualPhraseId == phrase.id,
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
 }
@@ -620,34 +597,6 @@ class _Badge extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-    );
-  }
-}
-
-class _RepeatRow extends StatelessWidget {
-  final String label;
-  final int value;
-
-  const _RepeatRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Icon(Icons.repeat, size: 14, color: Color(0xFF666666)),
-        if (label.isNotEmpty) ...[
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(color: Color(0xFF666666), fontSize: 12),
-          ),
-        ],
-        const SizedBox(width: 4),
-        Text(
-          '$value',
-          style: const TextStyle(fontSize: 12, color: AppColors.navy),
-        ),
-      ],
     );
   }
 }

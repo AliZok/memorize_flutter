@@ -167,6 +167,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool _manualIsSecond = false;
   int? _secondVoicePhraseId;
   bool _secondVoicePaused = false;
+  // Card voice loading spinner: which phrase/voice a manual (card)
+  // tap is currently loading, so only that card's button spins.
+  // Cleared when playback actually starts (ready + playing), on
+  // error/completion, when superseded by another tap, or by the
+  // timeout below so it can never spin forever.
+  int? _manualLoadingPhraseId;
+  bool _manualLoadingIsSecond = false;
+  int _manualLoadToken = 0;
+  Timer? _manualLoadingTimer;
   int _playToken = 0;
   int _mediaSeq = 0;
   bool _isRefillingQueue = false;
@@ -194,6 +203,34 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get manualIsSecond => _manualIsSecond;
   bool get isManualPlaying => _isPlaying && _manualPhraseId != null;
 
+  /// True while [phrase]'s voice (English, or Persian when
+  /// [isSecond]) is loading after a card tap and has not started
+  /// playing yet: that card's button shows a spinner.
+  bool isManualVoiceLoadingFor(Phrase phrase, {required bool isSecond}) {
+    return _manualLoadingPhraseId == phrase.id &&
+        _manualLoadingIsSecond == isSecond;
+  }
+
+  void _beginManualLoading(Phrase phrase, {required bool isSecond}) {
+    final token = ++_manualLoadToken;
+    _manualLoadingPhraseId = phrase.id;
+    _manualLoadingIsSecond = isSecond;
+    _manualLoadingTimer?.cancel();
+    // Never spin forever: a stalled load gives the button back.
+    _manualLoadingTimer = Timer(const Duration(seconds: 15), () {
+      if (token != _manualLoadToken) return;
+      _manualLoadingPhraseId = null;
+      notifyListeners();
+    });
+  }
+
+  void _clearManualLoading({int? token}) {
+    if (token != null && token != _manualLoadToken) return;
+    _manualLoadingTimer?.cancel();
+    _manualLoadingTimer = null;
+    _manualLoadingPhraseId = null;
+  }
+
   /// True when this phrase's second voice is playing standalone
   /// (manual playback, not autoplay) and not paused.
   bool isSecondVoicePlayingFor(Phrase phrase) {
@@ -220,13 +257,22 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         _secondVoicePhraseId == phrase.id;
     if (manualSecond && !_secondVoicePaused) {
       _secondVoicePaused = true;
+      // Pausing (even mid-load) ends the loading spinner.
+      _clearManualLoading();
+      notifyListeners();
       await _audioPlayer.pause();
       notifyListeners();
       return;
     }
     if (manualSecond && _secondVoicePaused) {
       _secondVoicePaused = false;
+      _beginManualLoading(phrase, isSecond: true);
+      notifyListeners();
       await _audioPlayer.play();
+      // Playback resumed (ready + playing already cleared it via
+      // the player-state listener); this covers a resume that
+      // completed without a fresh state event.
+      _clearManualLoading();
       notifyListeners();
       return;
     }
@@ -300,6 +346,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _initAudioPlayer() {
     _audioPlayer.setSkipSilenceEnabled(false);
     _playerStateSubscription = _audioPlayer.playerStateStream.listen((state) {
+      // Card spinner: loading/buffering keeps it spinning; it
+      // stops the moment playback actually starts, and on
+      // completion/idle (error or end) it resets to play.
+      if (_manualLoadingPhraseId != null &&
+          ((state.processingState == ProcessingState.ready && state.playing) ||
+              state.processingState == ProcessingState.completed ||
+              state.processingState == ProcessingState.idle)) {
+        _clearManualLoading();
+        notifyListeners();
+      }
       if (state.processingState == ProcessingState.completed) {
         _handleAudioCompleted();
       }
@@ -309,6 +365,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
     _playerErrorSubscription = _audioPlayer.errorStream.listen((error) {
       debugPrint('Audio player error: $error');
+      if (_manualLoadingPhraseId != null) {
+        _clearManualLoading();
+        notifyListeners();
+      }
       if (_isAutoplay) {
         _audioPlayer.seekToNext();
       }
@@ -358,6 +418,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _keepAliveTimer?.cancel();
+    _manualLoadingTimer?.cancel();
     _searchDebounce?.cancel();
     _playerStateSubscription?.cancel();
     _currentIndexSubscription?.cancel();
@@ -798,6 +859,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _isPlaying = true;
     _pausedForCall = false;
     _userPaused = false;
+    _clearManualLoading();
     _playToken++;
     _phraseCounter ??= 0;
     _publishCurrentMediaItem();
@@ -816,6 +878,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _manualIsSecond = false;
     _secondVoicePhraseId = null;
     _secondVoicePaused = false;
+    _clearManualLoading();
     _playToken++;
     _keepAliveTimer?.cancel();
     _queueClips.clear();
@@ -1144,6 +1207,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     final currentToken = _playToken;
     _isPlaying = true;
+    _clearManualLoading();
     _manualPhraseId = currentPhrase.id;
     _manualIsSecond =
         !playMainOnly &&
@@ -1185,6 +1249,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (!_isAutoplay) {
       _isPlaying = false;
       _isSecondVoicePlaying = false;
+      _clearManualLoading();
       _manualPhraseId = null;
       _manualIsSecond = false;
       _secondVoicePhraseId = null;
@@ -1227,9 +1292,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _secondVoicePhraseId = isSecond ? phrase.id : null;
     _secondVoicePaused = false;
     _isPlaying = true;
+    // Spinner on this card's tapped button until sound starts.
+    // A newer tap bumps the token, so this attempt can no longer
+    // clear (or keep) another card's spinner.
+    _beginManualLoading(phrase, isSecond: isSecond);
+    final loadToken = _manualLoadToken;
     notifyListeners();
     final audioUrl = isSecond ? phrase.voiceSecond : phrase.voice;
     if (audioUrl == null || audioUrl.isEmpty) {
+      _clearManualLoading(token: loadToken);
       showNotice('No Voice available');
       _isPlaying = false;
       _isSecondVoicePlaying = false;
@@ -1241,8 +1312,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _activateAudioSession();
       await _setAndPlay(phrase, isSecond: isSecond);
+      // _setAndPlay returns when playback ends/pauses; the
+      // ready+playing event normally cleared the spinner long
+      // before, this is the safety net.
+      _clearManualLoading(token: loadToken);
     } catch (e) {
       debugPrint('Error playing manual voice: $e');
+      _clearManualLoading(token: loadToken);
+      if (loadToken != _manualLoadToken) return;
       showNotice('No Voice available');
       _isPlaying = false;
       _isSecondVoicePlaying = false;

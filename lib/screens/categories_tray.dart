@@ -332,7 +332,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        childAspectRatio: 0.62,
+        childAspectRatio: 0.85,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
