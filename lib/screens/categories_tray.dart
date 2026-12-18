@@ -95,9 +95,21 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _LevelButton(provider: provider),
+                      const SizedBox(width: 8),
+                      // Item 3 (Ali, 18 Dec 2026): the old left-side
+                      // button stack covered the words, so random /
+                      // quiz / account all live in this ONE dropdown
+                      // button now. Same actions, same visibility.
+                      _ControlsButton(
+                        isRandom: provider.isRandom,
+                        isLoggedIn: auth.isLoggedIn,
+                        onRandom: provider.toggleRandom,
+                        onQuiz: () => _openQuiz(context),
+                        onAccount: () => _openAccount(context, auth),
+                      ),
+                      const Spacer(),
                       _TrayIconButton(
                         icon: Icons.close,
                         color: Colors.indigo,
@@ -139,34 +151,6 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                 const SizedBox(height: 8),
                 Expanded(child: _content(provider, searching)),
               ],
-            ),
-            // Left fixed stack (learner only): settings/random, quiz,
-            // account. Square 48px buttons, 52px pitch, like the web.
-            Positioned(
-              top: 188,
-              left: 5,
-              child: _TrayIconButton(
-                icon: Icons.menu,
-                onTap: () => _openRandomMenu(context, provider),
-              ),
-            ),
-            Positioned(
-              top: 240,
-              left: 5,
-              child: _TrayIconButton(
-                icon: Icons.quiz,
-                color: AppColors.loadingStart,
-                onTap: () => _openQuiz(context),
-              ),
-            ),
-            Positioned(
-              top: 292,
-              left: 5,
-              child: _TrayIconButton(
-                icon: auth.isLoggedIn ? Icons.account_circle : Icons.login,
-                color: AppColors.navyDeep,
-                onTap: () => _openAccount(context, auth),
-              ),
             ),
             // Playlist picker under the close button (right stack).
             Positioned(
@@ -434,26 +418,99 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     );
   }
 
-  void _openRandomMenu(BuildContext context, AppProvider provider) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.primary,
-        content: TextButton(
-          onPressed: () {
-            provider.toggleRandom();
-            Navigator.pop(ctx);
-          },
-          style: TextButton.styleFrom(
-            backgroundColor: provider.isRandom
-                ? AppColors.accent
-                : Colors.transparent,
-            foregroundColor: provider.isRandom ? Colors.white : AppColors.navy,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(7),
+}
+
+
+/// Item 3 (Ali, 18 Dec 2026): ONE dropdown button holding the
+/// controls that used to sit in a left-side stack over the words
+/// (random, quiz, account). The tune/menu icon with a small arrow
+/// signals that controls live inside. Square 48x48, ~7px radius,
+/// same translucent style and dark menu as the level button.
+class _ControlsButton extends StatelessWidget {
+  final bool isRandom;
+  final bool isLoggedIn;
+  final VoidCallback onRandom;
+  final VoidCallback onQuiz;
+  final VoidCallback onAccount;
+
+  const _ControlsButton({
+    required this.isRandom,
+    required this.isLoggedIn,
+    required this.onRandom,
+    required this.onQuiz,
+    required this.onAccount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    PopupMenuItem<String> item(
+      String value,
+      IconData icon,
+      String label, {
+      bool checked = false,
+    }) {
+      return PopupMenuItem<String>(
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppColors.primary),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: TextStyle(
+                color: checked ? AppColors.arrow : AppColors.primary,
+                fontWeight: checked ? FontWeight.w800 : FontWeight.w500,
+              ),
             ),
+            if (checked) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.check, size: 16, color: AppColors.arrow),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Tooltip(
+      message: 'Controls',
+      child: PopupMenuButton<String>(
+        tooltip: 'Controls',
+        color: const Color(0x73000000),
+        offset: const Offset(0, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        onSelected: (value) {
+          if (value == 'random') onRandom();
+          if (value == 'quiz') onQuiz();
+          if (value == 'account') onAccount();
+        },
+        itemBuilder: (context) => [
+          item('random', Icons.shuffle, 'Randomly', checked: isRandom),
+          item('quiz', Icons.quiz, 'Quiz'),
+          item(
+            'account',
+            isLoggedIn ? Icons.account_circle : Icons.login,
+            isLoggedIn ? 'Account' : 'Login',
           ),
-          child: const Text('RANDOMLY'),
+        ],
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: const Color(0x4CFFFFFF),
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: const Color(0x473988B6)),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.tune, size: 22, color: AppColors.navyDeep),
+              Icon(
+                Icons.keyboard_arrow_down,
+                size: 14,
+                color: Color(0xFF3988B6),
+              ),
+            ],
+          ),
         ),
       ),
     );
