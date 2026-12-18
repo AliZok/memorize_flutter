@@ -5,6 +5,7 @@ import '../providers/app_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/loading_layer.dart';
+import '../widgets/playlist_dropdown.dart';
 import '../widgets/playlist_thumb.dart';
 import 'categories_tray.dart';
 import 'playlist_tray.dart';
@@ -237,24 +238,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ],
               ),
             ),
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 10,
-            right: 5,
-            child: GestureDetector(
-              onTap: () => setState(() => _playlistOpen = true),
-              child: provider.selectedPlaylist?.image != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: CachedNetworkImage(
-                        imageUrl: provider.selectedPlaylist!.image!,
-                        width: 50,
-                        height: 50,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : const Icon(Icons.queue_music, color: Color(0xB3FFFFFF), size: 50),
+          // Item 4: the playlist button is a dropdown (playlists
+          // with their pictures + «نمای کلی پلی‌لیست»).
+          if (!_playlistOpen)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 10,
+              right: 5,
+              child: PlaylistDropdownButton(
+                onOpenOverview: () => setState(() => _playlistOpen = true),
+              ),
             ),
-          ),
           AnimatedPositioned(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOut,
@@ -265,20 +258,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
             height: _categoriesOpen ? null : MediaQuery.of(context).size.height,
             child: CategoriesTray(
               onClose: () => setState(() => _categoriesOpen = false),
-              onOpenPlaylist: () => setState(() {
-                _categoriesOpen = false;
-                _playlistOpen = true;
-              }),
+              // The categories tray stays open underneath, so the
+              // playlist tray's back button returns to it (the
+              // previous place), not just to the word display.
+              onOpenPlaylist: () => setState(() => _playlistOpen = true),
             ),
           ),
+          // Item 4: the overall playlist tray slides in from the
+          // RIGHT; its back button slides it out again.
           AnimatedPositioned(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOut,
-            top: _playlistOpen ? 0 : -MediaQuery.of(context).size.height,
-            left: 0,
-            right: 0,
-            bottom: _playlistOpen ? 0 : null,
-            height: _playlistOpen ? null : MediaQuery.of(context).size.height,
+            top: 0,
+            bottom: 0,
+            left: _playlistOpen ? 0 : MediaQuery.of(context).size.width,
+            width: MediaQuery.of(context).size.width,
             child: PlaylistTray(
               onClose: () => setState(() => _playlistOpen = false),
             ),

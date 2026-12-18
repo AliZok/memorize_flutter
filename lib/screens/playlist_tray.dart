@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../models/playlist.dart';
 import '../providers/app_provider.dart';
 import '../theme/app_colors.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/phrase_card.dart';
 
 class PlaylistTray extends StatefulWidget {
@@ -38,20 +39,23 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       child: SafeArea(
         child: Column(
           children: [
+            // Item 4 (Ali, 18 Dec 2026): back button — the tray
+            // slides back out to the right, returning to the
+            // previous place (word display or categories tray).
             Align(
-              alignment: Alignment.topRight,
+              alignment: Alignment.topLeft,
               child: Padding(
-                padding: const EdgeInsets.only(top: 8, right: 8),
+                padding: const EdgeInsets.only(top: 8, left: 8),
                 child: Material(
                   color: AppColors.closePink,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(7),
                   child: InkWell(
                     onTap: widget.onClose,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(7),
                     child: const SizedBox(
                       width: 48,
                       height: 48,
-                      child: Icon(Icons.close, color: Colors.white),
+                      child: Icon(Icons.arrow_back, color: Colors.white),
                     ),
                   ),
                 ),
@@ -254,6 +258,18 @@ class _PlaylistTrayState extends State<PlaylistTray> {
     );
   }
 
+  // A playlist made from a category (same name) shows that
+  // category's icon until it has a picture of its own.
+  Widget _placeholderIcon(AppProvider provider, Playlist playlist) {
+    for (final c in provider.categories) {
+      if (c.title.trim().toLowerCase() ==
+          playlist.title.trim().toLowerCase()) {
+        return Icon(categoryIcon(c.id), size: 48, color: AppColors.text2);
+      }
+    }
+    return const Text('🎵', style: TextStyle(fontSize: 32));
+  }
+
   Widget _playlistCard(AppProvider provider, Playlist playlist) {
     final active = provider.selectedPlaylist?.id == playlist.id;
     final empty = provider.isPlaylistEmpty(playlist);
@@ -288,7 +304,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                     : Container(
                         color: const Color(0x945AB3D0),
                         alignment: Alignment.center,
-                        child: const Text('🎵', style: TextStyle(fontSize: 32)),
+                        child: _placeholderIcon(provider, playlist),
                       ),
                 Positioned(
                   top: 10,

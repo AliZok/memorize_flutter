@@ -9,6 +9,7 @@ import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/phrase_card.dart';
+import '../widgets/playlist_dropdown.dart';
 import '../widgets/search_box.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
@@ -67,7 +68,6 @@ class _CategoriesTrayState extends State<CategoriesTray> {
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     final auth = context.watch<AuthProvider>();
-    final selected = provider.selectedPlaylist;
     final searching = provider.isSearching;
     final selectedCategory = provider.selectedPhraseCategory;
 
@@ -102,6 +102,12 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                         onRandom: provider.toggleRandom,
                         onQuiz: () => _openQuiz(context),
                         onAccount: () => _openAccount(context, auth),
+                      ),
+                      const SizedBox(width: 8),
+                      // Item 4: playlist dropdown (playlists with
+                      // their pictures + «نمای کلی پلی‌لیست»).
+                      PlaylistDropdownButton(
+                        onOpenOverview: widget.onOpenPlaylist,
                       ),
                       const Spacer(),
                       _TrayIconButton(
@@ -142,47 +148,6 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                 const SizedBox(height: 8),
                 Expanded(child: _content(provider, searching)),
               ],
-            ),
-            // Playlist picker under the close button (right stack).
-            Positioned(
-              top: 64,
-              right: 8,
-              child: GestureDetector(
-                onTap: widget.onOpenPlaylist,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(7),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xB8FFFFFF), Color(0x73EBFFFC)],
-                    ),
-                    border: Border.all(
-                      color: selected != null
-                          ? const Color(0xA6C6FF50)
-                          : const Color(0x473988B6),
-                      width: 1.5,
-                    ),
-                    image: selected?.image != null
-                        ? DecorationImage(
-                            image: CachedNetworkImageProvider(
-                              SupabaseService.getPublicUrl(selected!.image),
-                            ),
-                            fit: BoxFit.cover,
-                          )
-                        : null,
-                  ),
-                  child: selected?.image == null
-                      ? const Icon(
-                          Icons.queue_music,
-                          color: Color(0xFF3988B6),
-                          size: 28,
-                        )
-                      : null,
-                ),
-              ),
             ),
           ],
         ),

@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/app_provider.dart';
+import '../theme/app_colors.dart';
+import 'playlist_thumb.dart';
+
+// Item 4 (Ali, 18 Dec 2026): the playlist button is a dropdown
+// showing only the playlists, each with its picture/icon. One
+// option, «نمای کلی پلی‌لیست», opens the overall playlist tray
+// (which slides in from the right). Picking a playlist makes it
+// the active playlist, exactly like tapping it in the tray did.
+// Square 48x48 button, ~7px radius, dark menu like the level and
+// controls dropdowns.
+class PlaylistDropdownButton extends StatelessWidget {
+  final VoidCallback onOpenOverview;
+
+  const PlaylistDropdownButton({super.key, required this.onOpenOverview});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
+    final selected = provider.selectedPlaylist;
+
+    return Tooltip(
+      message: 'Playlists',
+      child: PopupMenuButton<int>(
+        tooltip: 'Playlists',
+        color: const Color(0x73000000),
+        offset: const Offset(0, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        // -1 is the overall-playlist-tray option; any other value
+        // is a playlist id to make active.
+        onSelected: (value) {
+          if (value == -1) {
+            onOpenOverview();
+            return;
+          }
+          for (final p in provider.playlists) {
+            if (p.id == value) {
+              provider.selectPlaylist(p);
+              break;
+            }
+          }
+        },
+        itemBuilder: (context) => [
+          const PopupMenuItem<int>(
+            value: -1,
+            child: Row(
+              children: [
+                Icon(Icons.grid_view, size: 20, color: AppColors.primary),
+                SizedBox(width: 10),
+                Text(
+                  'نمای کلی پلی‌لیست',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(),
+          if (provider.playlists.isEmpty)
+            const PopupMenuItem<int>(
+              enabled: false,
+              child: Text(
+                'No playlists yet',
+                style: TextStyle(color: AppColors.primary),
+              ),
+            ),
+          ...provider.playlists.map((p) {
+            final active = selected?.id == p.id;
+            return PopupMenuItem<int>(
+              value: p.id,
+              child: Row(
+                children: [
+                  PlaylistThumb(playlist: p, size: 32),
+                  const SizedBox(width: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(
+                      p.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: active
+                            ? AppColors.arrow
+                            : AppColors.primary,
+                        fontWeight:
+                            active ? FontWeight.w800 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (active) ...[
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.check,
+                      size: 16,
+                      color: AppColors.arrow,
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }),
+        ],
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(
+              color: selected != null
+                  ? const Color(0xA6C6FF50)
+                  : const Color(0x473988B6),
+              width: 1.5,
+            ),
+          ),
+          child: selected != null
+              ? PlaylistThumb(playlist: selected, size: 48)
+              : Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0x4CFFFFFF),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: const Icon(
+                    Icons.queue_music,
+                    color: Color(0xFF3988B6),
+                    size: 28,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
