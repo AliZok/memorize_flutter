@@ -122,9 +122,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         visibleCategoryIds.add(p.categoryId!);
       }
     }
-    return _categories
-        .where((c) => visibleCategoryIds.contains(c.id))
-        .toList();
+    return _categories.where((c) => visibleCategoryIds.contains(c.id)).toList();
   }
 
   bool get hasVisibleNoCategoryPhrases => _phrases.any(
@@ -945,12 +943,62 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
       await selectPlaylist(newPlaylist, notify: false);
-      showNotice('Playlist created: "${newPlaylist.title}"',
-          playlist: newPlaylist);
+      showNotice(
+        'Playlist created: "${newPlaylist.title}"',
+        playlist: newPlaylist,
+      );
       return newPlaylist;
     } catch (e) {
       debugPrint('Error creating playlist: $e');
       rethrow;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Item 6 (Ali, 18 Dec 2026): the tick beside a category
+  /// creates a playlist with the same name and the same
+  /// picture/icon as the category. Category icons become
+  /// pictures, so the category image is stored on the playlist
+  /// when it has one; without an image the playlist shows the
+  /// category icon (matched by name at display time, since the
+  /// playlist model only stores an image). No silent duplicates:
+  /// if a playlist with that name already exists it is selected
+  /// instead and the toast says so. The new playlist starts
+  /// empty and becomes the active playlist.
+  Future<void> createPlaylistFromCategory(Category category) async {
+    if (_isBusy) return;
+    final title = category.title.trim();
+    for (final existing in _playlists) {
+      if (existing.title.trim().toLowerCase() == title.toLowerCase()) {
+        await selectPlaylist(existing, notify: false);
+        showNotice(
+          'Playlist "$title" already exists — selected',
+          playlist: existing,
+        );
+        return;
+      }
+    }
+    _isBusy = true;
+    notifyListeners();
+    try {
+      final image = category.image;
+      final newPlaylist = await SupabaseService.createPlaylist(
+        title,
+        image != null && image.isNotEmpty
+            ? SupabaseService.getPublicUrl(image)
+            : null,
+      );
+      _playlists.insert(0, newPlaylist);
+      _playlistLinks[newPlaylist.id] = [];
+      await LocalStorageService.savePlaylists(_playlists);
+      await LocalStorageService.savePlaylistLinks(_playlistLinks);
+      await selectPlaylist(newPlaylist, notify: false);
+      showNotice('Playlist created: "$title"', playlist: newPlaylist);
+    } catch (e) {
+      debugPrint('Error creating playlist from category: $e');
+      showNotice('Could not create playlist "$title"');
     } finally {
       _isBusy = false;
       notifyListeners();
@@ -994,10 +1042,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final isChecked = _phraseCheckStates[phrase.id] ?? false;
     try {
       if (isChecked) {
-        await SupabaseService.removePhraseFromPlaylist(
-          phrase.id,
-          playlist.id,
-        );
+        await SupabaseService.removePhraseFromPlaylist(phrase.id, playlist.id);
         _playlistLinks[playlist.id]?.remove(phrase.id);
       } else {
         await SupabaseService.addPhraseToPlaylist(phrase.id, playlist.id);

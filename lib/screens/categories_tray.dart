@@ -237,6 +237,13 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             icon: categoryIcon(c.id),
             image: c.image,
             active: false,
+            // Item 6: tick creates/selects the same-name playlist;
+            // lit when that playlist already exists.
+            hasPlaylist: provider.playlists.any(
+              (pl) =>
+                  pl.title.trim().toLowerCase() == c.title.trim().toLowerCase(),
+            ),
+            onTick: () => provider.createPlaylistFromCategory(c),
             onTap: () {
               provider.setSearchPhrase('');
               provider.selectPhraseCategory(c);
@@ -302,8 +309,9 @@ class _CategoriesTrayState extends State<CategoriesTray> {
 
   void _openAccount(BuildContext context, AuthProvider auth) {
     if (!auth.isLoggedIn) {
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
       return;
     }
     showModalBottomSheet(
@@ -373,10 +381,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       },
     );
   }
-
 }
-
-
 
 /// Item 7 (Ali, 18 Dec 2026): search as a square 48x48 button,
 /// same size/style as the other header buttons. Highlighted
@@ -398,9 +403,7 @@ class _SearchButton extends StatelessWidget {
     return Tooltip(
       message: 'Search',
       child: Material(
-        color: highlighted
-            ? const Color(0x8CFFFFFF)
-            : const Color(0x4CFFFFFF),
+        color: highlighted ? const Color(0x8CFFFFFF) : const Color(0x4CFFFFFF),
         borderRadius: BorderRadius.circular(7),
         child: InkWell(
           onTap: onTap,
@@ -411,9 +414,7 @@ class _SearchButton extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(7),
               border: Border.all(
-                color: highlighted
-                    ? AppColors.lime
-                    : const Color(0x473988B6),
+                color: highlighted ? AppColors.lime : const Color(0x473988B6),
                 width: highlighted ? 1.5 : 1,
               ),
             ),
@@ -599,6 +600,11 @@ class _CategoryCard extends StatelessWidget {
   final String? image;
   final bool active;
   final VoidCallback onTap;
+  // Item 6 tick (null on the pseudo "No Category" card, which is
+  // not a real category): creates a playlist with this category's
+  // name and picture/icon, without opening the category.
+  final bool hasPlaylist;
+  final VoidCallback? onTick;
 
   const _CategoryCard({
     required this.title,
@@ -606,6 +612,8 @@ class _CategoryCard extends StatelessWidget {
     required this.image,
     required this.active,
     required this.onTap,
+    this.hasPlaylist = false,
+    this.onTick,
   });
 
   @override
@@ -622,33 +630,72 @@ class _CategoryCard extends StatelessWidget {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
-            Expanded(
-              child: image != null && image!.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: SupabaseService.getPublicUrl(image),
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => _placeholder(),
-                    )
-                  : _placeholder(),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: image != null && image!.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: SupabaseService.getPublicUrl(image),
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) => _placeholder(),
+                        )
+                      : _placeholder(),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  color: const Color(0x33081153),
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.navy,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              color: const Color(0x33081153),
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.navy,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+            if (onTick != null)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Tooltip(
+                  message: 'Create playlist "$title"',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    // Inner gesture wins: the tick never opens
+                    // the category.
+                    onTap: onTick,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: const Color(0x66000000),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: hasPlaylist
+                              ? AppColors.checkOn
+                              : const Color(0x66FFFFFF),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.check,
+                        size: 20,
+                        color: hasPlaylist ? AppColors.checkOn : Colors.white70,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

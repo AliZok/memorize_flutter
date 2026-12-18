@@ -863,7 +863,6 @@ class _Badge extends StatelessWidget {
   }
 }
 
-
 // Repeat icons approved by Ali (18 Dec 2026), mirroring the web
 // Repeat.vue variants and using the theme colour the old
 // Icons.repeat used (AppColors.text2):

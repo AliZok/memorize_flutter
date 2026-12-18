@@ -84,7 +84,11 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             child: const SizedBox(
                               width: 48,
                               height: 48,
-                              child: Icon(Icons.add, color: Color(0xFF122382), size: 28),
+                              child: Icon(
+                                Icons.add,
+                                color: Color(0xFF122382),
+                                size: 28,
+                              ),
                             ),
                           ),
                         ),
@@ -95,7 +99,9 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         runSpacing: 8,
                         children: [
                           if (_creating) _draftCard(provider),
-                          ...provider.playlists.map((p) => _playlistCard(provider, p)),
+                          ...provider.playlists.map(
+                            (p) => _playlistCard(provider, p),
+                          ),
                         ],
                       ),
                       if (provider.playlists.isEmpty && !_creating)
@@ -141,20 +147,24 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         if (provider.playlistPhrases.isEmpty)
                           const Padding(
                             padding: EdgeInsets.all(16),
-                            child: Text('This playlist is empty', style: TextStyle(color: AppColors.navy)),
+                            child: Text(
+                              'This playlist is empty',
+                              style: TextStyle(color: AppColors.navy),
+                            ),
                           )
                         else
                           GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              // Taller since the repeat inputs joined the card.
-                              childAspectRatio: 0.50,
-                              // Web .my-album-wrap on mobile: gap 8px.
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 8,
-                            ),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  // Taller since the repeat inputs joined the card.
+                                  childAspectRatio: 0.50,
+                                  // Web .my-album-wrap on mobile: gap 8px.
+                                  crossAxisSpacing: 8,
+                                  mainAxisSpacing: 8,
+                                ),
                             itemCount: provider.playlistPhrases.length,
                             itemBuilder: (context, index) {
                               return PhraseCard(
@@ -180,7 +190,10 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       width: (MediaQuery.of(context).size.width / 2) - 20,
       child: GestureDetector(
         onTap: () async {
-          final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70);
+          final file = await ImagePicker().pickImage(
+            source: ImageSource.gallery,
+            imageQuality: 70,
+          );
           if (file != null) setState(() => _cover = File(file.path));
         },
         child: Container(
@@ -189,14 +202,23 @@ class _PlaylistTrayState extends State<PlaylistTray> {
             color: const Color(0xCC5AB3D0),
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: AppColors.lime, width: 2),
-            image: _cover != null ? DecorationImage(image: FileImage(_cover!), fit: BoxFit.cover) : null,
+            image: _cover != null
+                ? DecorationImage(image: FileImage(_cover!), fit: BoxFit.cover)
+                : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (_cover == null) ...[
-                const Icon(Icons.add_photo_alternate, color: Colors.white, size: 40),
-                const Text('Click to upload', style: TextStyle(color: Colors.white, fontSize: 13)),
+                const Icon(
+                  Icons.add_photo_alternate,
+                  color: Colors.white,
+                  size: 40,
+                ),
+                const Text(
+                  'Click to upload',
+                  style: TextStyle(color: Colors.white, fontSize: 13),
+                ),
               ],
               Padding(
                 padding: const EdgeInsets.all(6),
@@ -205,17 +227,27 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                     Expanded(
                       child: TextField(
                         controller: _titleController,
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
                         decoration: const InputDecoration(
                           hintText: 'Playlist name',
-                          hintStyle: TextStyle(color: Colors.white70, fontSize: 13),
+                          hintStyle: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
                           isDense: true,
                           border: InputBorder.none,
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.check, color: Colors.white, size: 18),
+                      icon: const Icon(
+                        Icons.check,
+                        color: Colors.white,
+                        size: 18,
+                      ),
                       onPressed: provider.isBusy
                           ? null
                           : () async {
@@ -228,7 +260,8 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
-                                        'Could not create the playlist.'),
+                                      'Could not create the playlist.',
+                                    ),
                                   ),
                                 );
                                 return;
@@ -241,7 +274,11 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             },
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 18,
+                      ),
                       onPressed: () => setState(() {
                         _creating = false;
                         _cover = null;
@@ -262,8 +299,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
   // category's icon until it has a picture of its own.
   Widget _placeholderIcon(AppProvider provider, Playlist playlist) {
     for (final c in provider.categories) {
-      if (c.title.trim().toLowerCase() ==
-          playlist.title.trim().toLowerCase()) {
+      if (c.title.trim().toLowerCase() == playlist.title.trim().toLowerCase()) {
         return Icon(categoryIcon(c.id), size: 48, color: AppColors.text2);
       }
     }
@@ -287,7 +323,13 @@ class _PlaylistTrayState extends State<PlaylistTray> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(4),
               boxShadow: active
-                  ? [const BoxShadow(color: AppColors.lime, blurRadius: 0, spreadRadius: 3)]
+                  ? [
+                      const BoxShadow(
+                        color: AppColors.lime,
+                        blurRadius: 0,
+                        spreadRadius: 3,
+                      ),
+                    ]
                   : null,
             ),
             clipBehavior: Clip.antiAlias,
@@ -311,8 +353,13 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                   left: 0,
                   right: 0,
                   child: Container(
-                    color: active ? const Color(0x80000000) : const Color(0x66000000),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    color: active
+                        ? const Color(0x80000000)
+                        : const Color(0x66000000),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     child: Text(
                       playlist.title,
                       textAlign: TextAlign.center,
@@ -333,23 +380,43 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                     child: asking
                         ? Row(
                             children: [
-                              const Text('Delete?', style: TextStyle(color: Colors.white, fontSize: 11)),
+                              const Text(
+                                'Delete?',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
                               IconButton(
-                                icon: const Icon(Icons.check, color: Colors.white, size: 16),
+                                icon: const Icon(
+                                  Icons.check,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
                                 onPressed: () {
                                   provider.deletePlaylist(playlist);
                                   setState(() => _pendingDelete = null);
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(Icons.close, color: Colors.white, size: 16),
-                                onPressed: () => setState(() => _pendingDelete = null),
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _pendingDelete = null),
                               ),
                             ],
                           )
                         : IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.white, size: 16),
-                            onPressed: () => setState(() => _pendingDelete = playlist),
+                            icon: const Icon(
+                              Icons.delete,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            onPressed: () =>
+                                setState(() => _pendingDelete = playlist),
                           ),
                   ),
               ],

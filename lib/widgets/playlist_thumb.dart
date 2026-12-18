@@ -43,8 +43,7 @@ class PlaylistThumb extends StatelessWidget {
     final categories = context.watch<AppProvider>().categories;
     IconData icon = Icons.queue_music;
     for (final c in categories) {
-      if (c.title.trim().toLowerCase() ==
-          playlist.title.trim().toLowerCase()) {
+      if (c.title.trim().toLowerCase() == playlist.title.trim().toLowerCase()) {
         icon = categoryIcon(c.id);
         break;
       }

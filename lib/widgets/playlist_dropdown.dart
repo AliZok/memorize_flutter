@@ -85,21 +85,14 @@ class PlaylistDropdownButton extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: active
-                            ? AppColors.arrow
-                            : AppColors.primary,
-                        fontWeight:
-                            active ? FontWeight.w800 : FontWeight.w500,
+                        color: active ? AppColors.arrow : AppColors.primary,
+                        fontWeight: active ? FontWeight.w800 : FontWeight.w500,
                       ),
                     ),
                   ),
                   if (active) ...[
                     const SizedBox(width: 8),
-                    const Icon(
-                      Icons.check,
-                      size: 16,
-                      color: AppColors.arrow,
-                    ),
+                    const Icon(Icons.check, size: 16, color: AppColors.arrow),
                   ],
                 ],
               ),
