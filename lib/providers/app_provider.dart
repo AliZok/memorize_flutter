@@ -64,6 +64,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // Playlist the current notice is about, so the toast can show
   // its picture small inside it (Ali, 18 Dec 2026, item 5).
   Playlist? _noticePlaylist;
+  // Playlist active before a category playlist was switched on,
+  // so unchecking the category returns to it (item 6).
+  int? _playlistBeforeCategory;
 
   List<Playlist> get playlists => _playlists;
   List<Phrase> get phrases => _phrases;
@@ -957,48 +960,103 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Item 6 (Ali, 18 Dec 2026): the tick beside a category
-  /// creates a playlist with the same name and the same
-  /// picture/icon as the category. Category icons become
-  /// pictures, so the category image is stored on the playlist
-  /// when it has one; without an image the playlist shows the
-  /// category icon (matched by name at display time, since the
-  /// playlist model only stores an image). No silent duplicates:
-  /// if a playlist with that name already exists it is selected
-  /// instead and the toast says so. The new playlist starts
-  /// empty and becomes the active playlist.
-  Future<void> createPlaylistFromCategory(Category category) async {
+  /// Item 6 (Ali, 18 Dec 2026, fixed same evening): every
+  /// category inherently has a playlist (same name, same
+  /// picture/icon); the checkbox beside the category switches
+  /// that playlist on/off. Checked = the category playlist
+  /// exists AND is the active playlist. Checking creates it if
+  /// needed and populates it with the category phrases the user
+  /// is looking at (selected level + Phrase/Sentence type, the
+  /// same filter that shows the category card), syncing in only
+  /// missing phrases so re-checking never duplicates. Unchecking
+  /// deactivates it and returns to the playlist that was active
+  /// before, without deleting the playlist or its phrases.
+  Playlist? categoryPlaylist(Category category) {
+    final title = category.title.trim().toLowerCase();
+    for (final pl in _playlists) {
+      if (pl.title.trim().toLowerCase() == title) return pl;
+    }
+    return null;
+  }
+
+  bool isCategoryPlaylistActive(Category category) {
+    final pl = categoryPlaylist(category);
+    return pl != null && _selectedPlaylist?.id == pl.id;
+  }
+
+  Future<void> toggleCategoryPlaylist(Category category) async {
     if (_isBusy) return;
     final title = category.title.trim();
-    for (final existing in _playlists) {
-      if (existing.title.trim().toLowerCase() == title.toLowerCase()) {
-        await selectPlaylist(existing, notify: false);
-        showNotice(
-          'Playlist "$title" already exists — selected',
-          playlist: existing,
-        );
-        return;
+    final existing = categoryPlaylist(category);
+
+    // Uncheck: deactivate only, keep playlist + phrases.
+    if (existing != null && _selectedPlaylist?.id == existing.id) {
+      Playlist? fallback;
+      for (final pl in _playlists) {
+        if (pl.id == _playlistBeforeCategory && pl.id != existing.id) {
+          fallback = pl;
+          break;
+        }
       }
+      if (fallback == null) {
+        for (final pl in _playlists) {
+          if (pl.id != existing.id) {
+            fallback = pl;
+            break;
+          }
+        }
+      }
+      if (fallback != null) {
+        await selectPlaylist(fallback, notify: false);
+      } else {
+        stopPlaying();
+        _selectedPlaylist = null;
+        _applyPlaylistPhrasesFromCache();
+        notifyListeners();
+      }
+      showNotice('Playlist "$title" off', playlist: existing);
+      return;
+    }
+
+    // Check: remember where to return on uncheck, create if
+    // needed, populate/sync, then activate.
+    if (_selectedPlaylist != null && _selectedPlaylist!.id != existing?.id) {
+      _playlistBeforeCategory = _selectedPlaylist!.id;
     }
     _isBusy = true;
     notifyListeners();
     try {
-      final image = category.image;
-      final newPlaylist = await SupabaseService.createPlaylist(
-        title,
-        image != null && image.isNotEmpty
-            ? SupabaseService.getPublicUrl(image)
-            : null,
-      );
-      _playlists.insert(0, newPlaylist);
-      _playlistLinks[newPlaylist.id] = [];
+      var playlist = existing;
+      if (playlist == null) {
+        final image = category.image;
+        playlist = await SupabaseService.createPlaylist(
+          title,
+          image != null && image.isNotEmpty
+              ? SupabaseService.getPublicUrl(image)
+              : null,
+        );
+        _playlists.insert(0, playlist);
+        _playlistLinks[playlist.id] = [];
+      }
+      final phraseIds = _phrases
+          .where(
+            (ph) =>
+                ph.categoryId == category.id &&
+                _matchesLevel(ph) &&
+                _matchesType(ph),
+          )
+          .map((ph) => ph.id)
+          .toList();
+      await addPhrasesToPlaylist(phraseIds, playlist.id);
       await LocalStorageService.savePlaylists(_playlists);
-      await LocalStorageService.savePlaylistLinks(_playlistLinks);
-      await selectPlaylist(newPlaylist, notify: false);
-      showNotice('Playlist created: "$title"', playlist: newPlaylist);
+      await selectPlaylist(playlist, notify: false);
+      showNotice(
+        'Playlist "$title" on — ${phraseIds.length} phrases',
+        playlist: playlist,
+      );
     } catch (e) {
-      debugPrint('Error creating playlist from category: $e');
-      showNotice('Could not create playlist "$title"');
+      debugPrint('Error toggling category playlist: $e');
+      showNotice('Could not switch playlist "$title"');
     } finally {
       _isBusy = false;
       notifyListeners();

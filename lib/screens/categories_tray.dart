@@ -237,13 +237,11 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             icon: categoryIcon(c.id),
             image: c.image,
             active: false,
-            // Item 6: tick creates/selects the same-name playlist;
-            // lit when that playlist already exists.
-            hasPlaylist: provider.playlists.any(
-              (pl) =>
-                  pl.title.trim().toLowerCase() == c.title.trim().toLowerCase(),
-            ),
-            onTick: () => provider.createPlaylistFromCategory(c),
+            // Item 6: checkbox switches the category playlist
+            // on/off; checked only while it is the active,
+            // populated playlist.
+            hasPlaylist: provider.isCategoryPlaylistActive(c),
+            onTick: () => provider.toggleCategoryPlaylist(c),
             onTap: () {
               provider.setSearchPhrase('');
               provider.selectPhraseCategory(c);
@@ -600,9 +598,10 @@ class _CategoryCard extends StatelessWidget {
   final String? image;
   final bool active;
   final VoidCallback onTap;
-  // Item 6 tick (null on the pseudo "No Category" card, which is
-  // not a real category): creates a playlist with this category's
-  // name and picture/icon, without opening the category.
+  // Item 6 checkbox (null on the pseudo "No Category" card,
+  // which is not a real category): switches this category's
+  // playlist on/off without opening the category. Checked
+  // (hasPlaylist) only while that playlist is active.
   final bool hasPlaylist;
   final VoidCallback? onTick;
 
@@ -669,7 +668,9 @@ class _CategoryCard extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: Tooltip(
-                  message: 'Create playlist "$title"',
+                  message: hasPlaylist
+                      ? 'Playlist "$title" on — tap to switch off'
+                      : 'Use "$title" as playlist',
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     // Inner gesture wins: the tick never opens
