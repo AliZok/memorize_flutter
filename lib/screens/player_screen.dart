@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/app_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
@@ -8,6 +9,7 @@ import '../widgets/loading_layer.dart';
 import '../widgets/playlist_dropdown.dart';
 import '../widgets/playlist_thumb.dart';
 import 'categories_tray.dart';
+import 'login_screen.dart';
 import 'playlist_tray.dart';
 
 class PlayerScreen extends StatefulWidget {
@@ -37,6 +39,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final message = provider.notice;
     if (message == null || !mounted) return;
     final playlist = provider.noticePlaylist;
+    final needsLogin = provider.noticeNeedsLogin;
     provider.clearNotice();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -62,7 +65,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        duration: const Duration(seconds: 3),
+        // Guest login prompt stays longer so the button is
+        // tappable; ordinary notices keep 3 seconds.
+        duration: Duration(seconds: needsLogin ? 6 : 3),
+        action: needsLogin
+            ? SnackBarAction(
+                label: 'ورود',
+                textColor: AppColors.navy,
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  );
+                },
+              )
+            : null,
       ),
     );
   }

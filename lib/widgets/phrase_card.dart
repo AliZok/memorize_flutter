@@ -614,7 +614,10 @@ class _RepeatInputs extends StatelessWidget {
     final enabled = provider.isLoggedIn;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {},
+      // Guest tapping the locked repeat inputs gets the login
+      // notice with a Login button; logged in, taps are absorbed
+      // here so they never flip the card.
+      onTap: enabled ? () {} : provider.showLoginNotice,
       child: Opacity(
         opacity: enabled ? 1 : 0.55,
         child: Column(

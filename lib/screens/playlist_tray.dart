@@ -1,8 +1,10 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+
 import '../models/playlist.dart';
 import '../providers/app_provider.dart';
 import '../theme/app_colors.dart';
@@ -79,7 +81,13 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                           borderRadius: BorderRadius.circular(4),
                           elevation: 6,
                           child: InkWell(
-                            onTap: () => setState(() => _creating = true),
+                            onTap: () {
+                              if (!provider.isLoggedIn) {
+                                provider.showLoginNotice();
+                                return;
+                              }
+                              setState(() => _creating = true);
+                            },
                             borderRadius: BorderRadius.circular(4),
                             child: const SizedBox(
                               width: 48,

@@ -13,10 +13,12 @@
 // Quiz audio uses its own player so it never disturbs the main player.
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
+
 import '../models/phrase.dart';
 import '../providers/app_provider.dart';
 import '../services/quiz_progress_service.dart';
@@ -128,8 +130,7 @@ class _QuizScreenState extends State<QuizScreen>
     }
   }
 
-  QuizQuestion? get _currentQuestion =>
-      _quiz.isEmpty ? null : _quiz[_index];
+  QuizQuestion? get _currentQuestion => _quiz.isEmpty ? null : _quiz[_index];
 
   bool get _isLast => _index >= _quiz.length - 1;
 
@@ -141,9 +142,8 @@ class _QuizScreenState extends State<QuizScreen>
 
   int get _score => _correctCount - _skippedCount;
 
-  int get _correctPercent => _quiz.isEmpty
-      ? 0
-      : ((_correctCount / _quiz.length) * 100).round();
+  int get _correctPercent =>
+      _quiz.isEmpty ? 0 : ((_correctCount / _quiz.length) * 100).round();
 
   List<int> get _wrongPhraseIds => _answers
       .whereType<_QuizAnswer>()
@@ -171,8 +171,7 @@ class _QuizScreenState extends State<QuizScreen>
     final provider = context.read<AppProvider>();
     final pool = _scopePool(provider);
     if (countWithPicture(pool) < minPool) {
-      setState(
-          () => _error = 'At least 4 phrases with pictures are needed.');
+      setState(() => _error = 'At least 4 phrases with pictures are needed.');
       return;
     }
     setState(() {
@@ -191,7 +190,10 @@ class _QuizScreenState extends State<QuizScreen>
     if (q == null || _answers[_index] != null) return;
     final isCorrect = option.phraseId == q.phraseId;
     setState(() {
-      _feedback = _Feedback(isCorrect: isCorrect, chosenPhraseId: option.phraseId);
+      _feedback = _Feedback(
+        isCorrect: isCorrect,
+        chosenPhraseId: option.phraseId,
+      );
       _answers[_index] = _QuizAnswer(
         phraseId: q.phraseId,
         isCorrect: isCorrect,
@@ -267,11 +269,18 @@ class _QuizScreenState extends State<QuizScreen>
 
   Future<void> _createWrongPlaylist() async {
     if (_wrongPhraseIds.isEmpty || _creatingPlaylist) return;
+    // Creating a playlist writes user data: guests get the
+    // login notice with a Login button instead.
+    if (!context.read<AppProvider>().isLoggedIn) {
+      context.read<AppProvider>().showLoginNotice();
+      return;
+    }
     setState(() => _creatingPlaylist = true);
     try {
       final provider = context.read<AppProvider>();
       final now = DateTime.now();
-      final title = 'Quiz mistakes — ${now.year}-${now.month.toString().padLeft(2, '0')}-'
+      final title =
+          'Quiz mistakes — ${now.year}-${now.month.toString().padLeft(2, '0')}-'
           '${now.day.toString().padLeft(2, '0')}';
       final playlist = await provider.createNewPlaylist(title, null);
       await provider.addPhrasesToPlaylist(_wrongPhraseIds, playlist.id);
@@ -326,8 +335,10 @@ class _QuizScreenState extends State<QuizScreen>
             ),
             Expanded(
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: switch (_phase) {
                   _QuizPhase.setup => _buildSetup(provider),
                   _QuizPhase.quiz => _buildQuizStage(),
@@ -425,8 +436,9 @@ class _QuizScreenState extends State<QuizScreen>
         SizedBox(
           height: 80,
           child: ElevatedButton(
-            onPressed:
-                _loadingSetup || _poolWithPicture < minPool ? null : _startQuiz,
+            onPressed: _loadingSetup || _poolWithPicture < minPool
+                ? null
+                : _startQuiz,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.loadingStart,
               foregroundColor: const Color(0xFFD5FBFE),
@@ -471,8 +483,7 @@ class _QuizScreenState extends State<QuizScreen>
         ),
         const SizedBox(height: 10),
         Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
           decoration: BoxDecoration(
             color: const Color(0xAD111B1F),
             borderRadius: BorderRadius.circular(10),
@@ -518,7 +529,8 @@ class _QuizScreenState extends State<QuizScreen>
             itemBuilder: (context, i) => _QuizOptionTile(
               option: q.options[i],
               state: _optionState(q.options[i], q),
-              shake: _feedback != null &&
+              shake:
+                  _feedback != null &&
                   !_feedback!.isCorrect &&
                   _feedback!.chosenPhraseId == q.options[i].phraseId,
               shakeController: _shakeController,
@@ -688,7 +700,9 @@ class _QuizScreenState extends State<QuizScreen>
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.loadingStart,
                     side: const BorderSide(
-                        color: Color(0x990B307B), width: 1.5),
+                      color: Color(0x990B307B),
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4),
                     ),
@@ -703,12 +717,15 @@ class _QuizScreenState extends State<QuizScreen>
                 child: SizedBox(
                   height: 76,
                   child: OutlinedButton(
-                    onPressed:
-                        _creatingPlaylist || _playlistCreated ? null : _createWrongPlaylist,
+                    onPressed: _creatingPlaylist || _playlistCreated
+                        ? null
+                        : _createWrongPlaylist,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.loadingStart,
                       side: const BorderSide(
-                          color: Color(0x990B307B), width: 1.5),
+                        color: Color(0x990B307B),
+                        width: 1.5,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -853,8 +870,7 @@ class _QuizOptionTile extends StatelessWidget {
     return AnimatedBuilder(
       animation: shakeController,
       builder: (context, child) {
-        final offset =
-            math.sin(shakeController.value * math.pi * 4) * 6;
+        final offset = math.sin(shakeController.value * math.pi * 4) * 6;
         return Transform.translate(offset: Offset(offset, 0), child: child);
       },
       child: tile,

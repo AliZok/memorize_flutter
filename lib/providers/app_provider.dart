@@ -64,6 +64,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // Playlist the current notice is about, so the toast can show
   // its picture small inside it (Ali, 18 Dec 2026, item 5).
   Playlist? _noticePlaylist;
+  // True when the current notice is the guest login prompt, so
+  // the toast carries a Login button (Ali, 18 Dec 2026).
+  bool _noticeNeedsLogin = false;
   // Playlist active before a category playlist was switched on,
   // so unchecking the category returns to it (item 6).
   int? _playlistBeforeCategory;
@@ -142,6 +145,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get isBusy => _isBusy;
   String? get notice => _notice;
   Playlist? get noticePlaylist => _noticePlaylist;
+  bool get noticeNeedsLogin => _noticeNeedsLogin;
 
   // --- Per-user phrase repeat loops (Ali, 16 Dec 2026) ---
   // The two repeat inputs the boss sees on each web card (first
@@ -247,7 +251,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     int? totalLoop,
   }) async {
     final userId = _repeatsUserId;
-    if (!_isLoggedIn || userId == null) return;
+    if (!_isLoggedIn || userId == null) {
+      showLoginNotice();
+      return;
+    }
     final next = (
       mainLoop: clampRepeatLoop(mainLoop ?? effectiveMainLoop(phrase)),
       totalLoop: clampRepeatLoop(totalLoop ?? effectiveTotalLoop(phrase)),
@@ -629,12 +636,25 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void showNotice(String message, {Playlist? playlist}) {
     _notice = message;
     _noticePlaylist = playlist;
+    _noticeNeedsLogin = false;
+    notifyListeners();
+  }
+
+  /// Guest tried a change that writes user data (Ali, 18 Dec
+  /// 2026): inform them and offer a Login button in the toast,
+  /// instead of silently failing or silently allowing it.
+  /// Dismissing it changes nothing; learning stays open.
+  void showLoginNotice() {
+    _notice = 'برای این کار باید وارد حسابت بشی';
+    _noticePlaylist = null;
+    _noticeNeedsLogin = true;
     notifyListeners();
   }
 
   void clearNotice() {
     _notice = null;
     _noticePlaylist = null;
+    _noticeNeedsLogin = false;
   }
 
   void _loadLocalData() {
@@ -911,6 +931,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Add phrases to a playlist (used by the quiz for the wrong-answers
   /// playlist). No-ops for phrases already in the playlist.
   Future<void> addPhrasesToPlaylist(List<int> phraseIds, int playlistId) async {
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      return;
+    }
     final ids = _playlistLinks.putIfAbsent(playlistId, () => []);
     var changed = false;
     for (final phraseId in phraseIds) {
@@ -926,6 +950,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<Playlist> createNewPlaylist(String title, File? coverFile) async {
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      throw StateError('login-required');
+    }
     _isBusy = true;
     notifyListeners();
     try {
@@ -1018,6 +1046,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
 
+    // Checking creates/populates a playlist: guests must log in.
+    // (Unchecking above is just switching selection, stays open.)
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      return;
+    }
+
     // Check: remember where to return on uncheck, create if
     // needed, populate/sync, then activate.
     if (_selectedPlaylist != null && _selectedPlaylist!.id != existing?.id) {
@@ -1064,6 +1099,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> deletePlaylist(Playlist playlist) async {
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      return;
+    }
     _isBusy = true;
     notifyListeners();
     try {
@@ -1092,6 +1131,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> togglePhraseInPlaylist(Phrase phrase) async {
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      return;
+    }
     final playlist = _selectedPlaylist;
     if (playlist == null) {
       showNotice('Select a playlist first');
