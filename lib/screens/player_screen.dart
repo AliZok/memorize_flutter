@@ -5,6 +5,7 @@ import '../providers/app_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/loading_layer.dart';
+import '../widgets/playlist_thumb.dart';
 import 'categories_tray.dart';
 import 'playlist_tray.dart';
 
@@ -27,18 +28,40 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
   }
 
+  // Action toast (Ali, 18 Dec 2026, item 5): short message, the
+  // playlist's picture small inside it when the action is about a
+  // playlist, and NO progress bar.
   void _onNotice() {
     final provider = context.read<AppProvider>();
     final message = provider.notice;
     if (message == null || !mounted) return;
+    final playlist = provider.noticePlaylist;
     provider.clearNotice();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: const TextStyle(color: AppColors.navy)),
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (playlist != null) ...[
+              PlaylistThumb(playlist: playlist, size: 36),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.only(top: 16, right: 16, left: 80),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        duration: const Duration(seconds: 3),
       ),
     );
   }

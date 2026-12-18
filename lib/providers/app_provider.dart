@@ -61,6 +61,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool _isLoading = true;
   bool _isBusy = false;
   String? _notice;
+  // Playlist the current notice is about, so the toast can show
+  // its picture small inside it (Ali, 18 Dec 2026, item 5).
+  Playlist? _noticePlaylist;
 
   List<Playlist> get playlists => _playlists;
   List<Phrase> get phrases => _phrases;
@@ -137,6 +140,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get isLoading => _isLoading;
   bool get isBusy => _isBusy;
   String? get notice => _notice;
+  Playlist? get noticePlaylist => _noticePlaylist;
 
   // --- Per-user phrase repeat loops (Ali, 16 Dec 2026) ---
   // The two repeat inputs the boss sees on each web card (first
@@ -621,13 +625,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void showNotice(String message) {
+  void showNotice(String message, {Playlist? playlist}) {
     _notice = message;
+    _noticePlaylist = playlist;
     notifyListeners();
   }
 
   void clearNotice() {
     _notice = null;
+    _noticePlaylist = null;
   }
 
   void _loadLocalData() {
@@ -750,8 +756,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> selectPlaylist(Playlist playlist) async {
+  Future<void> selectPlaylist(Playlist playlist, {bool notify = true}) async {
+    final switched = _selectedPlaylist?.id != playlist.id;
     _selectedPlaylist = playlist;
+    if (notify && switched) {
+      showNotice('Active playlist: "${playlist.title}"', playlist: playlist);
+    }
     LocalStorageService.saveSetting('selectedPlaylistId', playlist.id);
     stopPlaying();
     _applyPlaylistPhrasesFromCache();
@@ -934,7 +944,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _playlistLinks[newPlaylist.id] = [];
       await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
-      await selectPlaylist(newPlaylist);
+      await selectPlaylist(newPlaylist, notify: false);
+      showNotice('Playlist created: "${newPlaylist.title}"',
+          playlist: newPlaylist);
       return newPlaylist;
     } catch (e) {
       debugPrint('Error creating playlist: $e');
@@ -964,7 +976,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         }
       }
       _applyPlaylistPhrasesFromCache();
-      showNotice('your Playlist deleted');
+      showNotice('your Playlist deleted', playlist: playlist);
     } catch (e) {
       debugPrint('Error deleting playlist: $e');
     } finally {
@@ -974,37 +986,44 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> togglePhraseInPlaylist(Phrase phrase) async {
-    if (_selectedPlaylist == null) return;
+    final playlist = _selectedPlaylist;
+    if (playlist == null) {
+      showNotice('Select a playlist first');
+      return;
+    }
     final isChecked = _phraseCheckStates[phrase.id] ?? false;
     try {
       if (isChecked) {
         await SupabaseService.removePhraseFromPlaylist(
           phrase.id,
-          _selectedPlaylist!.id,
+          playlist.id,
         );
-        _playlistLinks[_selectedPlaylist!.id]?.remove(phrase.id);
+        _playlistLinks[playlist.id]?.remove(phrase.id);
       } else {
-        await SupabaseService.addPhraseToPlaylist(
-          phrase.id,
-          _selectedPlaylist!.id,
-        );
-        _playlistLinks.putIfAbsent(_selectedPlaylist!.id, () => []);
-        if (!_playlistLinks[_selectedPlaylist!.id]!.contains(phrase.id)) {
-          _playlistLinks[_selectedPlaylist!.id]!.add(phrase.id);
+        await SupabaseService.addPhraseToPlaylist(phrase.id, playlist.id);
+        _playlistLinks.putIfAbsent(playlist.id, () => []);
+        if (!_playlistLinks[playlist.id]!.contains(phrase.id)) {
+          _playlistLinks[playlist.id]!.add(phrase.id);
         }
       }
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
       _applyPlaylistPhrasesFromCache();
-      notifyListeners();
+      showNotice(
+        isChecked
+            ? 'Removed from "${playlist.title}"'
+            : 'Added to "${playlist.title}"',
+        playlist: playlist,
+      );
     } catch (e) {
       debugPrint('Error toggling phrase in playlist: $e');
+      showNotice('Could not update "${playlist.title}"', playlist: playlist);
     }
   }
 
   void toggleRandom() {
     _isRandom = !_isRandom;
     LocalStorageService.saveSetting('isRandom', _isRandom);
-    notifyListeners();
+    showNotice(_isRandom ? 'Random: on' : 'Random: off');
   }
 
   void togglePlay() {
