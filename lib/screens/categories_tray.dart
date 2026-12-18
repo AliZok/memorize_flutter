@@ -701,9 +701,7 @@ class _CategoryCard extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: Tooltip(
-                  message: hasPlaylist
-                      ? 'Playlist "$title" on — tap to switch off'
-                      : 'Use "$title" as playlist',
+                  message: 'برو به پلی‌لیست',
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     // Inner gesture wins: the tick never opens
