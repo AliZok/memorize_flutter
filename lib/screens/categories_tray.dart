@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
@@ -40,18 +39,11 @@ class CategoriesTray extends StatefulWidget {
 class _CategoriesTrayState extends State<CategoriesTray> {
   final ScrollController _scrollController = ScrollController();
   final FocusNode _searchFocusNode = FocusNode();
-  bool _searchHidden = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-    _searchFocusNode.addListener(() {
-      if (_searchFocusNode.hasFocus && _searchHidden) {
-        setState(() => _searchHidden = false);
-      }
-    });
-  }
+  // Item 7 (Ali, 18 Dec 2026): search is a same-size button in
+  // the header; tapping it expands the input to its old size,
+  // tapping again collapses it. The query (and global results)
+  // stay while collapsed; the button stays highlighted.
+  bool _searchOpen = false;
 
   @override
   void dispose() {
@@ -60,18 +52,14 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     super.dispose();
   }
 
-  // Like the web: search slides up when the list scrolls down and
-  // comes back when scrolling up.
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    final direction = _scrollController.position.userScrollDirection;
-    if (direction == ScrollDirection.reverse &&
-        _scrollController.offset > 60 &&
-        !_searchHidden &&
-        !_searchFocusNode.hasFocus) {
-      setState(() => _searchHidden = true);
-    } else if (direction == ScrollDirection.forward && _searchHidden) {
-      setState(() => _searchHidden = false);
+  void _toggleSearch() {
+    setState(() => _searchOpen = !_searchOpen);
+    if (_searchOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocusNode.requestFocus();
+      });
+    } else {
+      _searchFocusNode.unfocus();
     }
   }
 
@@ -98,6 +86,12 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                     children: [
                       _LevelButton(provider: provider),
                       const SizedBox(width: 8),
+                      _SearchButton(
+                        open: _searchOpen,
+                        active: provider.searchPhrase.trim().isNotEmpty,
+                        onTap: _toggleSearch,
+                      ),
+                      const SizedBox(width: 8),
                       // Item 3 (Ali, 18 Dec 2026): the old left-side
                       // button stack covered the words, so random /
                       // quiz / account all live in this ONE dropdown
@@ -118,25 +112,22 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                     ],
                   ),
                 ),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                // Expanded search input (old size, max 300 wide);
+                // global search behaviour is unchanged.
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
                   curve: Curves.easeOut,
-                  height: _searchHidden ? 0 : 68,
-                  child: ClipRect(
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(56, 8, 58, 0),
+                  alignment: Alignment.topCenter,
+                  child: _searchOpen
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
                           child: SearchBox(
                             value: provider.searchPhrase,
                             onChanged: provider.setSearchPhrase,
                             focusNode: _searchFocusNode,
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                    ),
-                  ),
+                        )
+                      : const SizedBox(width: double.infinity, height: 4),
                 ),
                 // Phrase/Sentence toggle: always visible and clickable
                 // in every level (it filters the category cards).
@@ -213,7 +204,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           Directionality(
             textDirection: TextDirection.rtl,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(56, 2, 56, 6),
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
               child: Column(
                 children: [
                   Text(
@@ -420,6 +411,58 @@ class _CategoriesTrayState extends State<CategoriesTray> {
 
 }
 
+
+
+/// Item 7 (Ali, 18 Dec 2026): search as a square 48x48 button,
+/// same size/style as the other header buttons. Highlighted
+/// while the input is open or a query is active.
+class _SearchButton extends StatelessWidget {
+  final bool open;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _SearchButton({
+    required this.open,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final highlighted = open || active;
+    return Tooltip(
+      message: 'Search',
+      child: Material(
+        color: highlighted
+            ? const Color(0x8CFFFFFF)
+            : const Color(0x4CFFFFFF),
+        borderRadius: BorderRadius.circular(7),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(7),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(
+                color: highlighted
+                    ? AppColors.lime
+                    : const Color(0x473988B6),
+                width: highlighted ? 1.5 : 1,
+              ),
+            ),
+            child: const Icon(
+              Icons.search,
+              size: 24,
+              color: AppColors.navyDeep,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Item 3 (Ali, 18 Dec 2026): ONE dropdown button holding the
 /// controls that used to sit in a left-side stack over the words
@@ -665,7 +708,7 @@ class _SelectedCategoryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: GestureDetector(
         onTap: onBack,
         child: Container(
