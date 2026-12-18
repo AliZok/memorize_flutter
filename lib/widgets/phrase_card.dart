@@ -616,6 +616,7 @@ class _RepeatInputs extends StatelessWidget {
             _RepeatStepperRow(
               phraseId: phrase.id,
               label: 'First repeat',
+              isLoop: false,
               value: provider.effectiveMainLoop(phrase),
               enabled: enabled,
               background: AppColors.primary.withValues(alpha: 0.65),
@@ -626,6 +627,7 @@ class _RepeatInputs extends StatelessWidget {
             _RepeatStepperRow(
               phraseId: phrase.id,
               label: 'Loop',
+              isLoop: true,
               value: provider.effectiveTotalLoop(phrase),
               enabled: enabled,
               background: AppColors.secondary.withValues(alpha: 0.45),
@@ -642,6 +644,7 @@ class _RepeatInputs extends StatelessWidget {
 class _RepeatStepperRow extends StatefulWidget {
   final int phraseId;
   final String label;
+  final bool isLoop;
   final int value;
   final bool enabled;
   final Color background;
@@ -650,6 +653,7 @@ class _RepeatStepperRow extends StatefulWidget {
   const _RepeatStepperRow({
     required this.phraseId,
     required this.label,
+    required this.isLoop,
     required this.value,
     required this.enabled,
     required this.background,
@@ -745,7 +749,7 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.repeat, size: 15, color: AppColors.text2),
+          _RepeatIcon(isLoop: widget.isLoop),
           const SizedBox(width: 4),
           Expanded(
             child: Text(
@@ -851,4 +855,104 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
+}
+
+
+// Repeat icons approved by Ali (18 Dec 2026), mirroring the web
+// Repeat.vue variants and using the theme colour the old
+// Icons.repeat used (AppColors.text2):
+// - word repeat: "Aa" with a circular arrow around it.
+// - overall loop (design 1): playlist lines with a circular
+//   arrow around them.
+class _RepeatIcon extends StatelessWidget {
+  final bool isLoop;
+
+  const _RepeatIcon({required this.isLoop});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 18,
+      height: 18,
+      child: CustomPaint(painter: _RepeatIconPainter(isLoop: isLoop)),
+    );
+  }
+}
+
+class _RepeatIconPainter extends CustomPainter {
+  final bool isLoop;
+
+  const _RepeatIconPainter({required this.isLoop});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Reference designs use a 100x100 viewBox.
+    final scale = size.width / 100;
+    canvas.scale(scale);
+    final paint = Paint()
+      ..color = AppColors.text2
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    if (isLoop) {
+      // Circular arrow: M80 34a32 32 0 1 0 5 20
+      canvas.drawArc(
+        Rect.fromCircle(center: const Offset(50, 50), radius: 32),
+        math.atan2(34 - 50, 80 - 50),
+        -(2 * math.pi - 0.6),
+        false,
+        paint,
+      );
+      // Arrowhead: M87 18v18H69
+      canvas.drawPath(
+        Path()
+          ..moveTo(87, 18)
+          ..lineTo(87, 36)
+          ..lineTo(69, 36),
+        paint,
+      );
+      // Playlist lines.
+      canvas.drawLine(const Offset(38, 42), const Offset(62, 42), paint);
+      canvas.drawLine(const Offset(38, 54), const Offset(62, 54), paint);
+      canvas.drawLine(const Offset(38, 66), const Offset(52, 66), paint);
+    } else {
+      // Circular arrow: M78 38a30 30 0 1 0 4 18
+      canvas.drawArc(
+        Rect.fromCircle(center: const Offset(50, 50), radius: 30),
+        math.atan2(38 - 50, 78 - 50),
+        -(2 * math.pi - 0.59),
+        false,
+        paint,
+      );
+      // Arrowhead: M84 22v18H66
+      canvas.drawPath(
+        Path()
+          ..moveTo(84, 22)
+          ..lineTo(84, 40)
+          ..lineTo(66, 40),
+        paint,
+      );
+      final textPainter = TextPainter(
+        text: const TextSpan(
+          text: 'Aa',
+          style: TextStyle(
+            color: AppColors.text2,
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      textPainter.paint(
+        canvas,
+        Offset(50 - textPainter.width / 2, 50 - textPainter.height / 2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RepeatIconPainter oldDelegate) =>
+      oldDelegate.isLoop != isLoop;
 }
