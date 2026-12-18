@@ -19,7 +19,8 @@ import '../theme/app_colors.dart';
 // logged-in user edits them for themselves only (saved per
 // user, never to the phrases table), logged out they show the
 // phrase defaults disabled. Level/type/category live on the
-// flip back. Title tap plays the voice; the Persian second-voice
+// flip back. Tapping the word itself flips the card (Ali,
+// 18 Dec 2026); the Persian second-voice
 // button is always visible when the phrase has one. Content
 // editing (rename / type / category / repeat / delete) is admin
 // work and stays web-only. Each voice has ONE button only: while
@@ -27,13 +28,15 @@ import '../theme/app_colors.dart';
 // then the same button shows pause while playing and play again
 // when paused/ended (never play and pause side by side).
 //
-// Tapping the card's non-clickable empty area flips it (3D
-// rotationY) to a detail back: phrase, Persian meaning, level,
-// category and type. The clickable parts (title, play, Persian
-// voice, seek slider, playlist check) keep their own gestures and
-// never flip the card: the flip detector sits behind the content
-// and only receives taps that fall through the non-clickable
-// areas, which are wrapped in IgnorePointer.
+// Tapping the word itself, or the card's non-clickable empty
+// area, flips it (3D rotationY) to a detail back: phrase,
+// Persian meaning, level, category and type; tapping again
+// flips it back. The other clickable parts (play, Persian
+// voice, seek slider, playlist check, repeat inputs) keep
+// their own gestures and never flip the card: the flip
+// detector sits behind the content and only receives taps
+// that fall through the non-clickable areas, which are
+// wrapped in IgnorePointer.
 class PhraseCard extends StatefulWidget {
   final Phrase phrase;
   final int index;
@@ -162,7 +165,10 @@ class _PhraseCardState extends State<PhraseCard>
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => provider.playPhraseVoiceManually(phrase),
+                  // Ali, 18 Dec 2026: tapping the word itself
+                  // shows its own card, flip-animated (toggle).
+                  // Playback stays on the one play button.
+                  onTap: _toggleFlip,
                   child: Text(
                     phrase.phrase,
                     textAlign: TextAlign.center,
