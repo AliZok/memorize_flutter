@@ -60,6 +60,62 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   String _selectedLevel = 'none';
   bool _isLoading = true;
   bool _isBusy = false;
+
+  // In-place loading spinners (Ali, 18 Dec 2026): every learner
+  // action that takes noticeable time shows a spinner ON the
+  // exact control that was tapped (e.g. instead of the tick
+  // inside the category checkbox) from the tap until it succeeds
+  // or fails, and that control ignores repeat taps meanwhile.
+  // These pending sets are that state, keyed by the id of the
+  // thing being acted on. They are only entered AFTER the guest
+  // check, so guests still get the login notice immediately and
+  // never see a spinner-then-fail. On error the pending entry is
+  // removed in a finally and the previous state (which the
+  // actions below only change on success, or revert) shows again.
+  final Set<int> _categoryTogglePending = {};
+  final Set<int> _phraseTogglePending = {};
+  final Set<int> _playlistDeletePending = {};
+  // Counted, not a set: selectPlaylist is also called internally
+  // (category toggle, playlist creation), so two overlapping
+  // selects of the same playlist must not clear each other's
+  // spinner early, and re-selecting must never be blocked.
+  final Map<int, int> _playlistSelectPending = {};
+  // Repeat saves, keyed 'phraseId:main' / 'phraseId:total' so
+  // only the row that was edited spins.
+  final Set<String> _repeatSavePending = {};
+  bool _creatingPlaylist = false;
+
+  bool isCategoryTogglePending(int categoryId) =>
+      _categoryTogglePending.contains(categoryId);
+  bool isPhraseTogglePending(int phraseId) =>
+      _phraseTogglePending.contains(phraseId);
+  bool isPlaylistDeletePending(int playlistId) =>
+      _playlistDeletePending.contains(playlistId);
+  bool isPlaylistSelectPending(int playlistId) =>
+      (_playlistSelectPending[playlistId] ?? 0) > 0;
+  bool get isAnyPlaylistSelectPending => _playlistSelectPending.isNotEmpty;
+  bool isRepeatSavePending(int phraseId, {required bool isLoop}) =>
+      _repeatSavePending.contains('$phraseId:${isLoop ? 'total' : 'main'}');
+  bool get isCreatingPlaylist => _creatingPlaylist;
+
+  /// Runs [action] with [id] marked pending in [pending] (the UI
+  /// spins that control), always clearing the mark afterwards,
+  /// success or error alike.
+  Future<T> _withPending<T>(
+    Set<int> pending,
+    int id,
+    Future<T> Function() action,
+  ) async {
+    pending.add(id);
+    notifyListeners();
+    try {
+      return await action();
+    } finally {
+      pending.remove(id);
+      notifyListeners();
+    }
+  }
+
   String? _notice;
   // Playlist the current notice is about, so the toast can show
   // its picture small inside it (Ali, 18 Dec 2026, item 5).
@@ -262,6 +318,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_userRepeats[phrase.id] == next) return;
     final previous = _userRepeats[phrase.id];
     _userRepeats[phrase.id] = next;
+    // Spinner on the edited row (main/total) until the save
+    // lands or fails; the row's steppers/field disable meanwhile.
+    final pendingKeys = <String>[
+      if (mainLoop != null) '${phrase.id}:main',
+      if (totalLoop != null) '${phrase.id}:total',
+    ];
+    _repeatSavePending.addAll(pendingKeys);
     notifyListeners();
     final seq = (_repeatEditSeq[phrase.id] ?? 0) + 1;
     _repeatEditSeq[phrase.id] = seq;
@@ -277,6 +340,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await save;
     } catch (e) {
+      // (spinner cleared in the finally below)
       debugPrint('Error saving user phrase repeat: $e');
       // Revert only if no newer edit superseded this one and
       // the same user is still logged in.
@@ -289,6 +353,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         showNotice('Repeat not saved — check your connection');
         notifyListeners();
       }
+    } finally {
+      _repeatSavePending.removeAll(pendingKeys);
+      notifyListeners();
     }
   }
 
@@ -778,6 +845,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> selectPlaylist(Playlist playlist, {bool notify = true}) async {
+    // The switch itself applies from cache at once; the spinner
+    // (on the tapped playlist card / dropdown button) covers the
+    // phrase-id fetch that follows, until it lands or fails.
+    _playlistSelectPending[playlist.id] =
+        (_playlistSelectPending[playlist.id] ?? 0) + 1;
     final switched = _selectedPlaylist?.id != playlist.id;
     _selectedPlaylist = playlist;
     if (notify && switched) {
@@ -796,6 +868,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading playlist phrases: $e');
+    } finally {
+      final left = (_playlistSelectPending[playlist.id] ?? 1) - 1;
+      if (left <= 0) {
+        _playlistSelectPending.remove(playlist.id);
+      } else {
+        _playlistSelectPending[playlist.id] = left;
+      }
+      notifyListeners();
     }
   }
 
@@ -955,6 +1035,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       throw StateError('login-required');
     }
     _isBusy = true;
+    _creatingPlaylist = true;
     notifyListeners();
     try {
       String? remoteImagePath;
@@ -984,6 +1065,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       rethrow;
     } finally {
       _isBusy = false;
+      _creatingPlaylist = false;
       notifyListeners();
     }
   }
@@ -1013,36 +1095,41 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> toggleCategoryPlaylist(Category category) async {
-    if (_isBusy) return;
+    // Repeat taps on this checkbox while it spins do nothing.
+    if (_isBusy || _categoryTogglePending.contains(category.id)) return;
     final title = category.title.trim();
     final existing = categoryPlaylist(category);
 
-    // Uncheck: deactivate only, keep playlist + phrases.
+    // Uncheck: deactivate only, keep playlist + phrases. The
+    // spinner replaces the tick until the fallback playlist is
+    // selected (its phrase fetch included) or that fails.
     if (existing != null && _selectedPlaylist?.id == existing.id) {
-      Playlist? fallback;
-      for (final pl in _playlists) {
-        if (pl.id == _playlistBeforeCategory && pl.id != existing.id) {
-          fallback = pl;
-          break;
-        }
-      }
-      if (fallback == null) {
+      await _withPending(_categoryTogglePending, category.id, () async {
+        Playlist? fallback;
         for (final pl in _playlists) {
-          if (pl.id != existing.id) {
+          if (pl.id == _playlistBeforeCategory && pl.id != existing.id) {
             fallback = pl;
             break;
           }
         }
-      }
-      if (fallback != null) {
-        await selectPlaylist(fallback, notify: false);
-      } else {
-        stopPlaying();
-        _selectedPlaylist = null;
-        _applyPlaylistPhrasesFromCache();
-        notifyListeners();
-      }
-      showNotice('Playlist "$title" off', playlist: existing);
+        if (fallback == null) {
+          for (final pl in _playlists) {
+            if (pl.id != existing.id) {
+              fallback = pl;
+              break;
+            }
+          }
+        }
+        if (fallback != null) {
+          await selectPlaylist(fallback, notify: false);
+        } else {
+          stopPlaying();
+          _selectedPlaylist = null;
+          _applyPlaylistPhrasesFromCache();
+          notifyListeners();
+        }
+        showNotice('Playlist "$title" off', playlist: existing);
+      });
       return;
     }
 
@@ -1059,6 +1146,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _playlistBeforeCategory = _selectedPlaylist!.id;
     }
     _isBusy = true;
+    // Spinner instead of the tick until the playlist is created,
+    // populated and active — or the error notice shows and the
+    // box returns to unchecked.
+    _categoryTogglePending.add(category.id);
     notifyListeners();
     try {
       var playlist = existing;
@@ -1094,6 +1185,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       showNotice('Could not switch playlist "$title"');
     } finally {
       _isBusy = false;
+      _categoryTogglePending.remove(category.id);
       notifyListeners();
     }
   }
@@ -1103,6 +1195,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       showLoginNotice();
       return;
     }
+    if (_playlistDeletePending.contains(playlist.id)) return;
+    _playlistDeletePending.add(playlist.id);
     _isBusy = true;
     notifyListeners();
     try {
@@ -1126,6 +1220,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       debugPrint('Error deleting playlist: $e');
     } finally {
       _isBusy = false;
+      _playlistDeletePending.remove(playlist.id);
       notifyListeners();
     }
   }
@@ -1140,7 +1235,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       showNotice('Select a playlist first');
       return;
     }
+    // Repeat taps on this card's check while it spins do nothing.
+    if (_phraseTogglePending.contains(phrase.id)) return;
     final isChecked = _phraseCheckStates[phrase.id] ?? false;
+    _phraseTogglePending.add(phrase.id);
+    notifyListeners();
     try {
       if (isChecked) {
         await SupabaseService.removePhraseFromPlaylist(phrase.id, playlist.id);
@@ -1163,6 +1262,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('Error toggling phrase in playlist: $e');
       showNotice('Could not update "${playlist.title}"', playlist: playlist);
+    } finally {
+      // Success: the check now shows its new state. Error: the
+      // link was never changed locally, so the old state returns.
+      _phraseTogglePending.remove(phrase.id);
+      notifyListeners();
     }
   }
 

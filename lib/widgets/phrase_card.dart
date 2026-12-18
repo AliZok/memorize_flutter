@@ -213,14 +213,33 @@ class _PhraseCardState extends State<PhraseCard>
           right: 0,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => provider.togglePhraseInPlaylist(phrase),
+            // While this check spins, taps are absorbed here:
+            // no repeat toggle, and no fall-through to the flip.
+            onTap: provider.isPhraseTogglePending(phrase.id)
+                ? () {}
+                : () => provider.togglePhraseInPlaylist(phrase),
             child: Padding(
               padding: const EdgeInsets.all(6),
-              child: Icon(
-                Icons.check,
-                size: 16,
-                color: checked ? AppColors.checkOn : const Color(0xFF666666),
-              ),
+              // Spinner instead of the tick while the add/remove
+              // runs (Ali, 18 Dec 2026), same 16px footprint.
+              // Guests never reach pending: they get the login
+              // notice immediately.
+              child: provider.isPhraseTogglePending(phrase.id)
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.text2,
+                      ),
+                    )
+                  : Icon(
+                      Icons.check,
+                      size: 16,
+                      color: checked
+                          ? AppColors.checkOn
+                          : const Color(0xFF666666),
+                    ),
             ),
           ),
         ),
@@ -628,6 +647,7 @@ class _RepeatInputs extends StatelessWidget {
               isLoop: false,
               value: provider.effectiveMainLoop(phrase),
               enabled: enabled,
+              saving: provider.isRepeatSavePending(phrase.id, isLoop: false),
               background: AppColors.primary.withValues(alpha: 0.65),
               onChanged: (v) =>
                   provider.setUserPhraseRepeat(phrase, mainLoop: v),
@@ -639,6 +659,7 @@ class _RepeatInputs extends StatelessWidget {
               isLoop: true,
               value: provider.effectiveTotalLoop(phrase),
               enabled: enabled,
+              saving: provider.isRepeatSavePending(phrase.id, isLoop: true),
               background: AppColors.secondary.withValues(alpha: 0.45),
               onChanged: (v) =>
                   provider.setUserPhraseRepeat(phrase, totalLoop: v),
@@ -656,6 +677,9 @@ class _RepeatStepperRow extends StatefulWidget {
   final bool isLoop;
   final int value;
   final bool enabled;
+  // This row's save is in flight: spinner instead of the repeat
+  // icon, steppers and field disabled (Ali, 18 Dec 2026).
+  final bool saving;
   final Color background;
   final ValueChanged<int> onChanged;
 
@@ -665,6 +689,7 @@ class _RepeatStepperRow extends StatefulWidget {
     required this.isLoop,
     required this.value,
     required this.enabled,
+    required this.saving,
     required this.background,
     required this.onChanged,
   });
@@ -714,7 +739,7 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
     final parsed = int.tryParse(_controller.text.trim());
     final clamped = AppProvider.clampRepeatLoop(parsed ?? widget.value);
     _controller.text = '$clamped';
-    if (widget.enabled && clamped != widget.value) {
+    if (widget.enabled && !widget.saving && clamped != widget.value) {
       widget.onChanged(clamped);
     }
   }
@@ -723,6 +748,7 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
     final target = widget.value + delta;
     final active =
         widget.enabled &&
+        !widget.saving &&
         target >= AppProvider.minRepeatLoop &&
         target <= AppProvider.maxRepeatLoop;
     return GestureDetector(
@@ -758,7 +784,19 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
       ),
       child: Row(
         children: [
-          _RepeatIcon(isLoop: widget.isLoop),
+          // Spinner in the repeat icon's exact 18px spot while
+          // this row saves; the new number stays visible.
+          if (widget.saving)
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.text2,
+              ),
+            )
+          else
+            _RepeatIcon(isLoop: widget.isLoop),
           const SizedBox(width: 4),
           Expanded(
             child: Text(
@@ -780,7 +818,7 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
             child: TextField(
               controller: _controller,
               focusNode: _focusNode,
-              enabled: widget.enabled,
+              enabled: widget.enabled && !widget.saving,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
               textAlign: TextAlign.center,

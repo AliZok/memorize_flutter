@@ -241,6 +241,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             // on/off; checked only while it is the active,
             // populated playlist.
             hasPlaylist: provider.isCategoryPlaylistActive(c),
+            tickPending: provider.isCategoryTogglePending(c.id),
             onTick: () => provider.toggleCategoryPlaylist(c),
             onTap: () {
               provider.setSearchPhrase('');
@@ -316,63 +317,90 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       context: context,
       backgroundColor: AppColors.primary,
       builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  auth.user?.email ?? '',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.navy,
-                    fontSize: 16,
+        // Spinner on the خروج button itself while sign-out runs
+        // (Ali, 18 Dec 2026); the sheet closes when it finishes,
+        // and stays (button restored) if it fails.
+        var signingOut = false;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    auth.user?.email ?? '',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.navy,
+                      fontSize: 16,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ProfileScreen(),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: signingOut
+                          ? null
+                          : () {
+                              Navigator.pop(ctx);
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ProfileScreen(),
+                                ),
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.loadingStart,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(7),
                         ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.loadingStart,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(7),
                       ),
+                      child: const Text('صفحه پروفایل کاربر'),
                     ),
-                    child: const Text('صفحه پروفایل کاربر'),
                   ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 52,
-                  child: OutlinedButton(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      await auth.signOut();
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.navy,
-                      side: const BorderSide(color: AppColors.navy),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(7),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 52,
+                    child: OutlinedButton(
+                      onPressed: signingOut
+                          ? null
+                          : () async {
+                              setSheetState(() => signingOut = true);
+                              try {
+                                await auth.signOut();
+                                if (ctx.mounted) Navigator.pop(ctx);
+                              } catch (_) {
+                                // Failed: spinner stops, the sheet
+                                // and its buttons come back as they
+                                // were.
+                                setSheetState(() => signingOut = false);
+                              }
+                            },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.navy,
+                        side: const BorderSide(color: AppColors.navy),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(7),
+                        ),
                       ),
+                      child: signingOut
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppColors.navy,
+                              ),
+                            )
+                          : const Text('خروج'),
                     ),
-                    child: const Text('خروج'),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -604,6 +632,10 @@ class _CategoryCard extends StatelessWidget {
   // (hasPlaylist) only while that playlist is active.
   final bool hasPlaylist;
   final VoidCallback? onTick;
+  // Ali, 18 Dec 2026: while the tick action runs, a spinner
+  // shows instead of the tick, inside this same box, and the
+  // box ignores repeat taps until it succeeds or fails.
+  final bool tickPending;
 
   const _CategoryCard({
     required this.title,
@@ -613,6 +645,7 @@ class _CategoryCard extends StatelessWidget {
     required this.onTap,
     this.hasPlaylist = false,
     this.onTick,
+    this.tickPending = false,
   });
 
   @override
@@ -674,8 +707,10 @@ class _CategoryCard extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     // Inner gesture wins: the tick never opens
-                    // the category.
-                    onTap: onTick,
+                    // the category. While pending it also absorbs
+                    // the tap, so repeat taps do nothing (and
+                    // never fall through to the card).
+                    onTap: tickPending ? () {} : onTick,
                     child: Container(
                       width: 34,
                       height: 34,
@@ -683,16 +718,32 @@ class _CategoryCard extends StatelessWidget {
                         color: const Color(0x66000000),
                         borderRadius: BorderRadius.circular(7),
                         border: Border.all(
-                          color: hasPlaylist
+                          color: hasPlaylist || tickPending
                               ? AppColors.checkOn
                               : const Color(0x66FFFFFF),
                         ),
                       ),
-                      child: Icon(
-                        Icons.check,
-                        size: 20,
-                        color: hasPlaylist ? AppColors.checkOn : Colors.white70,
-                      ),
+                      // Spinner instead of the tick while the
+                      // action runs (Ali, 18 Dec 2026), same
+                      // box, tick-sized, in the tick's colour.
+                      child: tickPending
+                          ? const Center(
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppColors.checkOn,
+                                ),
+                              ),
+                            )
+                          : Icon(
+                              Icons.check,
+                              size: 20,
+                              color: hasPlaylist
+                                  ? AppColors.checkOn
+                                  : Colors.white70,
+                            ),
                     ),
                   ),
                 ),

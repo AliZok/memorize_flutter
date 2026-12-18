@@ -251,11 +251,23 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(
-                        Icons.check,
-                        color: Colors.white,
-                        size: 18,
-                      ),
+                      // Spinner instead of the tick while the
+                      // playlist is being created (Ali, 18 Dec
+                      // 2026); the button stays disabled meanwhile.
+                      icon: provider.isCreatingPlaylist
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.check,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                       onPressed: provider.isBusy
                           ? null
                           : () async {
@@ -287,11 +299,14 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         color: Colors.white,
                         size: 18,
                       ),
-                      onPressed: () => setState(() {
-                        _creating = false;
-                        _cover = null;
-                        _titleController.clear();
-                      }),
+                      // No cancelling the draft mid-creation.
+                      onPressed: provider.isCreatingPlaylist
+                          ? null
+                          : () => setState(() {
+                              _creating = false;
+                              _cover = null;
+                              _titleController.clear();
+                            }),
                     ),
                   ],
                 ),
@@ -318,9 +333,16 @@ class _PlaylistTrayState extends State<PlaylistTray> {
     final active = provider.selectedPlaylist?.id == playlist.id;
     final empty = provider.isPlaylistEmpty(playlist);
     final asking = _pendingDelete?.id == playlist.id;
+    // In-place spinners (Ali, 18 Dec 2026): switching to this
+    // playlist spins on its card; deleting it spins on the
+    // confirm tick. The card ignores taps while either runs.
+    final selecting = provider.isPlaylistSelectPending(playlist.id);
+    final deleting = provider.isPlaylistDeletePending(playlist.id);
 
     return GestureDetector(
-      onTap: () => provider.selectPlaylist(playlist),
+      onTap: selecting || deleting
+          ? null
+          : () => provider.selectPlaylist(playlist),
       child: AnimatedScale(
         scale: active ? 1 : 0.6,
         duration: const Duration(milliseconds: 200),
@@ -381,6 +403,30 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                     ),
                   ),
                 ),
+                if (selecting)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: const Color(0x66000000),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(color: AppColors.checkOn),
+                      ),
+                      child: const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppColors.checkOn,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (empty)
                   Positioned(
                     bottom: 4,
@@ -396,15 +442,34 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(
-                                  Icons.check,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
-                                onPressed: () {
-                                  provider.deletePlaylist(playlist);
-                                  setState(() => _pendingDelete = null);
-                                },
+                                // Spinner instead of the confirm
+                                // tick while deleting (Ali, 18 Dec
+                                // 2026). Guests never reach pending:
+                                // deletePlaylist shows the login
+                                // notice immediately and this row
+                                // closes as before.
+                                icon: deleting
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.check,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
+                                onPressed: deleting
+                                    ? null
+                                    : () async {
+                                        await provider.deletePlaylist(playlist);
+                                        if (mounted) {
+                                          setState(() => _pendingDelete = null);
+                                        }
+                                      },
                               ),
                               IconButton(
                                 icon: const Icon(
@@ -412,8 +477,10 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                   color: Colors.white,
                                   size: 16,
                                 ),
-                                onPressed: () =>
-                                    setState(() => _pendingDelete = null),
+                                onPressed: deleting
+                                    ? null
+                                    : () =>
+                                          setState(() => _pendingDelete = null),
                               ),
                             ],
                           )

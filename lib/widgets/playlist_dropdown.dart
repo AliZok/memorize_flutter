@@ -21,11 +21,17 @@ class PlaylistDropdownButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     final selected = provider.selectedPlaylist;
+    // While a playlist switch is loading its phrases, this
+    // button spins in place and ignores repeat taps (Ali,
+    // 18 Dec 2026). The menu item itself is gone by then, so
+    // the button is the control that carries the spinner.
+    final switching = provider.isAnyPlaylistSelectPending;
 
     return Tooltip(
       message: 'Playlists',
       child: PopupMenuButton<int>(
         tooltip: 'Playlists',
+        enabled: !switching,
         color: const Color(0x73000000),
         offset: const Offset(0, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
@@ -111,9 +117,13 @@ class PlaylistDropdownButton extends StatelessWidget {
               width: 1.5,
             ),
           ),
-          child: selected != null
-              ? PlaylistThumb(playlist: selected, size: 48)
-              : Container(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (selected != null)
+                PlaylistThumb(playlist: selected, size: 48)
+              else
+                Container(
                   decoration: BoxDecoration(
                     color: const Color(0x4CFFFFFF),
                     borderRadius: BorderRadius.circular(7),
@@ -124,6 +134,25 @@ class PlaylistDropdownButton extends StatelessWidget {
                     size: 28,
                   ),
                 ),
+              if (switching)
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0x66000000),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: const Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.checkOn,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
