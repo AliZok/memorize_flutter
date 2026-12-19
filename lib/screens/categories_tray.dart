@@ -572,20 +572,42 @@ class _LevelButton extends StatelessWidget {
         onSelected: provider.setSelectedLevel,
         itemBuilder: (context) => AppProvider.levelOptions
             .map(
-              (o) => PopupMenuItem<String>(
-                value: o.value,
-                child: Text(
-                  o.title,
-                  style: TextStyle(
-                    color: provider.selectedLevel == o.value
-                        ? AppColors.arrow
-                        : AppColors.primary,
-                    fontWeight: provider.selectedLevel == o.value
-                        ? FontWeight.w800
-                        : FontWeight.w500,
+              (o) {
+                final selectable = AppProvider.isLevelSelectable(o.value);
+                return PopupMenuItem<String>(
+                  value: o.value,
+                  enabled: selectable,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        o.title,
+                        style: TextStyle(
+                          color: !selectable
+                              ? AppColors.primary.withValues(alpha: 0.45)
+                              : provider.selectedLevel == o.value
+                                  ? AppColors.arrow
+                                  : AppColors.primary,
+                          fontWeight: provider.selectedLevel == o.value
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      if (!selectable) ...[
+                        const SizedBox(width: 8),
+                        const Text(
+                          'در حال تکمیل',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFFFD166),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-              ),
+                );
+              },
             )
             .toList(),
         child: Container(

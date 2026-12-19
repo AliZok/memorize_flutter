@@ -48,6 +48,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // CEFR level filter (web: LEVEL_OPTIONS + localStorage
   // 'memorize-level-filter'). STRICT filtering, category area only:
   // a phrase shows only at its own level; playlists/player unaffected.
+  // Learner curtain (Ali, 19 Dec 2026): C1/C2 voices and pictures
+  // are still incomplete, so they stay visible in the level selector
+  // but cannot be selected, labelled «در حال تکمیل». Content is
+  // untouched; this only gates the learner level filter.
+  static const Set<String> comingSoonLevels = {'C1', 'C2'};
+  static bool isLevelSelectable(String level) =>
+      !comingSoonLevels.contains(level);
   static const List<({String value, String title})> levelOptions = [
     (value: 'none', title: 'None'),
     (value: 'A1', title: 'A1'),
@@ -734,7 +741,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final storedLevel = LocalStorageService.getSetting('memorize-level-filter');
     if (storedLevel is String &&
         levelOptions.any((o) => o.value == storedLevel)) {
-      _selectedLevel = storedLevel;
+      // A saved C1/C2 from before the curtain falls back to B2, the
+      // highest selectable level, so nobody is stuck behind it.
+      _selectedLevel = isLevelSelectable(storedLevel) ? storedLevel : 'B2';
     }
 
     if (_mainCategories.isNotEmpty) {
@@ -959,6 +968,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void setSelectedLevel(String level) {
     if (!levelOptions.any((o) => o.value == level)) return;
+    if (!isLevelSelectable(level)) return;
     _selectedLevel = level;
     LocalStorageService.saveSetting('memorize-level-filter', level);
     _validateSelectedCategory();
