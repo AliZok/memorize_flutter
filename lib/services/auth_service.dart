@@ -28,6 +28,22 @@ class AuthService {
     return res;
   }
 
+  /// Google (Gmail) sign-in via Supabase Auth OAuth. Opens the system
+  /// browser; Google/Supabase redirect back into the app through the
+  /// deep link below (Android intent-filter + iOS URL scheme), and
+  /// supabase_flutter turns that into a session, which arrives on
+  /// [authStateChanges]. Requires the Google provider enabled in the
+  /// Supabase dashboard and this redirect URL in its allow list.
+  static const googleRedirectUrl = 'io.supabase.memorize://login-callback/';
+
+  static Future<bool> signInWithGoogle() {
+    return _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: googleRedirectUrl,
+      authScreenLaunchMode: LaunchMode.externalApplication,
+    );
+  }
+
   static Future<void> signOut() async {
     await _client.auth.signOut();
   }

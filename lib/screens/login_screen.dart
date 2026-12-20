@@ -1,6 +1,10 @@
 // Log In screen, ported from the web auth branch
 // (AliZok/Memorize, branch `auth`: src/views/LoginView.vue).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import 'register_screen.dart';
@@ -17,10 +21,28 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _showPassword = false;
   bool _loading = false;
+  bool _googleLoading = false;
   String? _errorMessage;
+  StreamSubscription<AuthState>? _authSub;
+
+  @override
+  void initState() {
+    super.initState();
+    // Google sign-in finishes in the browser and returns via deep link;
+    // when the session lands, leave the login screen like email login.
+    _authSub = AuthService.authStateChanges.listen((state) {
+      if (state.event == AuthChangeEvent.signedIn &&
+          _googleLoading &&
+          mounted &&
+          Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -43,6 +65,31 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _errorMessage = _friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    setState(() {
+      _errorMessage = null;
+      _googleLoading = true;
+    });
+    try {
+      final launched = await AuthService.signInWithGoogle();
+      if (!launched && mounted) {
+        setState(() {
+          _googleLoading = false;
+          _errorMessage = 'ورود با گوگل انجام نشد.';
+        });
+      }
+      // On success the browser takes over; initState's listener pops
+      // this screen when the deep link brings the session back.
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _googleLoading = false;
+          _errorMessage = 'ورود با گوگل انجام نشد.';
+        });
+      }
     }
   }
 
@@ -187,6 +234,75 @@ class _LoginScreenState extends State<LoginScreen> {
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                     ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            const Expanded(child: Divider()),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Text(
+                                'یا',
+                                style: TextStyle(
+                                  color: Color(0xFF5C6B8A),
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            const Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: OutlinedButton(
+                            onPressed: (_loading || _googleLoading)
+                                ? null
+                                : _handleGoogleLogin,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.loadingStart,
+                              side: BorderSide(
+                                color: AppColors.loadingStart.withValues(
+                                  alpha: 0.5,
+                                ),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            child: _googleLoading
+                                ? const SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'G',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFFEA4335),
+                                        ),
+                                      ),
+                                      SizedBox(width: 10),
+                                      Text(
+                                        'ورود با گوگل',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                           ),
                         ),
