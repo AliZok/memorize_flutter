@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_notice.dart';
 import '../widgets/loading_layer.dart';
 import '../widgets/playlist_dropdown.dart';
 import '../widgets/playlist_thumb.dart';
@@ -41,45 +42,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final playlist = provider.noticePlaylist;
     final needsLogin = provider.noticeNeedsLogin;
     provider.clearNotice();
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (playlist != null) ...[
-              PlaylistThumb(playlist: playlist, size: 36),
-              const SizedBox(width: 10),
-            ],
-            Flexible(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: AppColors.navy,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        // Guest login prompt stays longer so the button is
-        // tappable; ordinary notices keep 3 seconds.
-        duration: Duration(seconds: needsLogin ? 6 : 3),
-        action: needsLogin
-            ? SnackBarAction(
-                label: 'ورود',
-                textColor: AppColors.navy,
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  );
-                },
-              )
-            : null,
-      ),
+    // Themed notification (Ali, 21 Dec 2026): teal/green-blue
+    // with the #86d4f8 sky, matching the web; no progress bar.
+    // Guest login prompt stays longer so the button is tappable;
+    // ordinary notices keep 3 seconds.
+    showAppNotice(
+      context,
+      message: message,
+      leading: playlist != null
+          ? PlaylistThumb(playlist: playlist, size: 36)
+          : null,
+      duration: Duration(seconds: needsLogin ? 6 : 3),
+      actionLabel: needsLogin ? 'ورود' : null,
+      onAction: needsLogin
+          ? () {
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+            }
+          : null,
     );
   }
 

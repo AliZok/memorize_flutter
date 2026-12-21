@@ -8,7 +8,9 @@ import 'package:provider/provider.dart';
 import '../models/playlist.dart';
 import '../providers/app_provider.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_notice.dart';
 import '../widgets/category_icon.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/phrase_card.dart';
 
 class PlaylistTray extends StatefulWidget {
@@ -24,7 +26,6 @@ class _PlaylistTrayState extends State<PlaylistTray> {
   bool _creating = false;
   final _titleController = TextEditingController();
   File? _cover;
-  Playlist? _pendingDelete;
 
   @override
   void dispose() {
@@ -277,12 +278,10 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                 await provider.createNewPlaylist(title, _cover);
                               } catch (_) {
                                 if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Could not create the playlist.',
-                                    ),
-                                  ),
+                                showAppNotice(
+                                  context,
+                                  message: 'Could not create the playlist.',
+                                  icon: Icons.error_outline,
                                 );
                                 return;
                               }
@@ -331,11 +330,9 @@ class _PlaylistTrayState extends State<PlaylistTray> {
 
   Widget _playlistCard(AppProvider provider, Playlist playlist) {
     final active = provider.selectedPlaylist?.id == playlist.id;
-    final empty = provider.isPlaylistEmpty(playlist);
-    final asking = _pendingDelete?.id == playlist.id;
     // In-place spinners (Ali, 18 Dec 2026): switching to this
-    // playlist spins on its card; deleting it spins on the
-    // confirm tick. The card ignores taps while either runs.
+    // playlist spins on its card; deleting it spins on its
+    // delete button (and on the dialog's confirm button). The card ignores taps while either runs.
     final selecting = provider.isPlaylistSelectPending(playlist.id);
     final deleting = provider.isPlaylistDeletePending(playlist.id);
 
@@ -427,78 +424,80 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                       ),
                     ),
                   ),
-                if (empty)
-                  Positioned(
-                    bottom: 4,
-                    right: 4,
-                    child: asking
-                        ? Row(
-                            children: [
-                              const Text(
-                                'Delete?',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
+                // Delete is always available, even when the
+                // playlist has words (Ali, 21 Dec 2026, mirroring
+                // the web): tapping it opens the beautiful confirm
+                // dialog with the exact word count, and only a
+                // confirm deletes the links, then the playlist.
+                Positioned(
+                  bottom: 4,
+                  right: 4,
+                  child: Material(
+                    color: const Color(0x66000000),
+                    borderRadius: BorderRadius.circular(7),
+                    child: InkWell(
+                      onTap: deleting
+                          ? null
+                          : () => _confirmDeletePlaylist(provider, playlist),
+                      borderRadius: BorderRadius.circular(7),
+                      child: SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: deleting
+                            ? const Center(
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
                                 ),
+                              )
+                            : const Icon(
+                                Icons.delete,
+                                color: Colors.white,
+                                size: 18,
                               ),
-                              IconButton(
-                                // Spinner instead of the confirm
-                                // tick while deleting (Ali, 18 Dec
-                                // 2026). Guests never reach pending:
-                                // deletePlaylist shows the login
-                                // notice immediately and this row
-                                // closes as before.
-                                icon: deleting
-                                    ? const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : const Icon(
-                                        Icons.check,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                onPressed: deleting
-                                    ? null
-                                    : () async {
-                                        await provider.deletePlaylist(playlist);
-                                        if (mounted) {
-                                          setState(() => _pendingDelete = null);
-                                        }
-                                      },
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.close,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
-                                onPressed: deleting
-                                    ? null
-                                    : () =>
-                                          setState(() => _pendingDelete = null),
-                              ),
-                            ],
-                          )
-                        : IconButton(
-                            icon: const Icon(
-                              Icons.delete,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                            onPressed: () =>
-                                setState(() => _pendingDelete = playlist),
-                          ),
+                      ),
+                    ),
                   ),
+                ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _confirmDeletePlaylist(
+    AppProvider provider,
+    Playlist playlist,
+  ) async {
+    // Guests get the login notice at once, never a dialog whose
+    // confirm would only fail (same as the + button above).
+    if (!provider.isLoggedIn) {
+      provider.showLoginNotice();
+      return;
+    }
+    final wordCount = provider.playlistWordCount(playlist);
+    await showBeautifulConfirmDialog(
+      context,
+      title: 'حذف پلی‌لیست؟',
+      message: wordCount == 0
+          ? 'پلی‌لیست «${playlist.title}» خالی است و حذف می‌شود. مطمئنی؟'
+          : 'پلی‌لیست «${playlist.title}» شامل $wordCount کلمه است. '
+                'با حذف آن، هر $wordCount کلمه از این پلی‌لیست جدا '
+                'می‌شوند. مطمئنی؟',
+      confirmLabel: 'حذف کن',
+      cancelLabel: 'انصراف',
+      loadingLabel: 'در حال حذف…',
+      icon: Icons.delete_outline,
+      // SupabaseService.deletePlaylist removes the phrase links
+      // first, then the playlist row; the dialog's spinner is
+      // already painted before this runs.
+      onConfirm: () => provider.deletePlaylist(playlist),
     );
   }
 }

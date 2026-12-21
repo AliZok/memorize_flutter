@@ -1002,6 +1002,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     return (_playlistLinks[playlist.id] ?? []).isEmpty;
   }
 
+  /// Exact number of words currently in [playlist], for the
+  /// delete confirmation (Ali, 21 Dec 2026). Links for every
+  /// playlist are loaded in refreshData, so this is the real
+  /// count even for a playlist that is not selected.
+  int playlistWordCount(Playlist playlist) {
+    return (_playlistLinks[playlist.id] ?? []).length;
+  }
+
   /// Phrases of any playlist (used by the quiz scope picker).
   List<Phrase> phrasesForPlaylist(int playlistId) {
     final ids = _playlistLinks[playlistId] ?? [];

@@ -5,8 +5,10 @@
 // sign-up returns a session right away and the user lands straight in
 // the app (no "check your email" step).
 import 'package:flutter/material.dart';
+
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_notice.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -58,13 +60,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         // Email confirmation is off: the account is live immediately.
         Navigator.of(context).pop();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
+        showAppNotice(
+          context,
+          message:
               'Account created! Check your email to confirm, '
               'then log in.',
-            ),
-          ),
+          icon: Icons.mark_email_read_outlined,
         );
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const LoginScreen()),

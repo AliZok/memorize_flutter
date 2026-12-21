@@ -29,4 +29,11 @@ class AppColors {
   static const Color cardTint = Color(0x26081153);
   static const Color checkOn = Color(0xFF70FFE9);
   static const Color saveBtn = Color(0xFF8ADAF0);
+
+  // Notification/snackbar teal (Ali, 21 Dec 2026): green-blue
+  // #3988b6 deepening to teal, with the lists-wrapper sky
+  // `secondary` (#86d4f8) as its border/badge/action colour,
+  // matching the web notification.
+  static const Color noticeTeal = Color(0xFF3988B6);
+  static const Color noticeTealDeep = Color(0xFF1F6E8C);
 }
