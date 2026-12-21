@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/phrase_card.dart';
 
 class PlaylistTray extends StatefulWidget {
@@ -432,35 +433,13 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                 Positioned(
                   bottom: 4,
                   right: 4,
-                  child: Material(
-                    color: const Color(0x66000000),
-                    borderRadius: BorderRadius.circular(7),
-                    child: InkWell(
-                      onTap: deleting
-                          ? null
-                          : () => _confirmDeletePlaylist(provider, playlist),
-                      borderRadius: BorderRadius.circular(7),
-                      child: SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: deleting
-                            ? const Center(
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Icon(
-                                Icons.delete,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                      ),
-                    ),
+                  // Shared DeleteButton: close-button pink,
+                  // square 7px corners, spinner while deleting.
+                  child: DeleteButton(
+                    loading: deleting,
+                    onPressed: deleting
+                        ? null
+                        : () => _confirmDeletePlaylist(provider, playlist),
                   ),
                 ),
               ],

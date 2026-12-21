@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'delete_button.dart';
 
 /// Beautiful confirm dialog (Ali, 21 Dec 2026), shared by every
 /// destructive learner action so they all look the same: mint/sky
@@ -195,49 +196,15 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: ElevatedButton(
+                      // Shared DeleteButton (labelled variant):
+                      // close-button pink #ec55a5 at full opacity
+                      // instead of the old red, same spinner and
+                      // loading behaviour as before.
+                      child: DeleteButton(
+                        label: widget.confirmLabel,
+                        loadingLabel: widget.loadingLabel,
+                        loading: _loading,
                         onPressed: _loading ? null : _confirm,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE53935),
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: const Color(0xFFE53935),
-                          disabledForegroundColor: Colors.white,
-                          elevation: 3,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                        ),
-                        child: _loading
-                            ? Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    widget.loadingLabel,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Text(
-                                widget.confirmLabel,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
                       ),
                     ),
                   ],
