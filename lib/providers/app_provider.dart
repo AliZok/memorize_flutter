@@ -48,6 +48,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // CEFR level filter (web: LEVEL_OPTIONS + localStorage
   // 'memorize-level-filter'). STRICT filtering, category area only:
   // a phrase shows only at its own level; playlists/player unaffected.
+  // C2 is deactivated in the UI (Ali, 21 Dec 2026): it is not a
+  // selectable level, so its category list never shows. C2 phrases
+  // are still loaded and indexed, so global search still finds them.
   static const List<({String value, String title})> levelOptions = [
     (value: 'none', title: 'None'),
     (value: 'A1', title: 'A1'),
@@ -55,8 +58,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     (value: 'B1', title: 'B1'),
     (value: 'B2', title: 'B2'),
     (value: 'C1', title: 'C1'),
-    (value: 'C2', title: 'C2'),
   ];
+
+  /// Level used when a saved/requested level is deactivated (C2).
+  static const String deactivatedLevelFallback = 'C1';
   String _selectedLevel = 'none';
   bool _isLoading = true;
   bool _isBusy = false;
@@ -732,7 +737,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _mainCategories = LocalStorageService.getMainCategories();
     _playlistLinks = LocalStorageService.getPlaylistLinks();
     final storedLevel = LocalStorageService.getSetting('memorize-level-filter');
-    if (storedLevel is String &&
+    if (storedLevel == 'C2') {
+      // C2 was selected before it was deactivated: fall back to C1
+      // and persist it, so the tray never opens on a hidden level.
+      _selectedLevel = deactivatedLevelFallback;
+      LocalStorageService.saveSetting(
+        'memorize-level-filter',
+        deactivatedLevelFallback,
+      );
+    } else if (storedLevel is String &&
         levelOptions.any((o) => o.value == storedLevel)) {
       _selectedLevel = storedLevel;
     }
@@ -958,6 +971,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void setSelectedLevel(String level) {
+    // C2 is deactivated and not selectable; treat any request for
+    // it as the fallback level instead of opening its list.
+    if (level == 'C2') level = deactivatedLevelFallback;
     if (!levelOptions.any((o) => o.value == level)) return;
     _selectedLevel = level;
     LocalStorageService.saveSetting('memorize-level-filter', level);
