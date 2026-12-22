@@ -255,7 +255,9 @@ class _CategoriesTrayState extends State<CategoriesTray> {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          childAspectRatio: 1.25,
+          // Square cards (Ali, 22 Dec 2026): category pictures
+          // are square, so a wider card cropped them.
+          childAspectRatio: 1,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
         ),
@@ -713,7 +715,8 @@ class _CategoryCard extends StatelessWidget {
                   child: image != null && image!.isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: SupabaseService.getPublicUrl(image),
-                          fit: BoxFit.cover,
+                          // Never crop the category picture.
+                          fit: BoxFit.contain,
                           errorWidget: (_, _, _) => _placeholder(),
                         )
                       : _placeholder(),
