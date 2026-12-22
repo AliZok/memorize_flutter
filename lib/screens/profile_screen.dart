@@ -253,7 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         crossAxisSpacing: 12,
                         childAspectRatio: 1.45,
                         children: [
-                          _stat(Icons.playlist_music, '${app.playlists.length}',
+                          _stat(Icons.queue_music, '${app.playlists.length}',
                               'Playlists'),
                           _stat(Icons.style, '$playlistWords',
                               'Words in playlists'),
@@ -310,7 +310,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             for (final playlist in app.playlists)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                leading: const Icon(Icons.playlist_music,
+                                leading: const Icon(Icons.queue_music,
                                     color: AppColors.text2),
                                 title: Text(playlist.title,
                                     style: const TextStyle(
