@@ -98,12 +98,29 @@ class _QuizScreenState extends State<QuizScreen>
 
   List<Phrase> _scopePool(AppProvider provider) {
     if (_scope == 'all') return provider.phrases;
-    final id = int.tryParse(_scope);
-    if (id == null) return provider.phrases;
-    return provider.phrasesForPlaylist(id);
+    if (_scope.startsWith('level:')) {
+      final level = _scope.substring('level:'.length);
+      // Strict level filter, same as the web quiz: only phrases
+      // whose own normalized level matches ('none' included).
+      return provider.phrases
+          .where((p) => p.normalizedLevel == level)
+          .toList();
+    }
+    if (_scope.startsWith('playlist:')) {
+      final id = int.tryParse(_scope.substring('playlist:'.length));
+      if (id == null) return provider.phrases;
+      return provider.phrasesForPlaylist(id);
+    }
+    return provider.phrases;
   }
 
+  int _picturedCount(List<Phrase> pool) => countWithPicture(pool);
+
   Future<void> _refreshSetupInfo() async {
+    // Loading first (Ali's rule): let the loading UI paint before
+    // any data work, and only end loading after everything is set.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     final provider = context.read<AppProvider>();
     final pool = _scopePool(provider);
     final due = await QuizProgressService.getDueCount(
@@ -387,31 +404,103 @@ class _QuizScreenState extends State<QuizScreen>
           ),
         DropdownButtonFormField<String>(
           initialValue: _scope,
-          decoration: const InputDecoration(
+          // Site theme (web): mint primary field on the sky
+          // background, navy text, teal border/icon.
+          dropdownColor: AppColors.primary,
+          iconEnabledColor: AppColors.text2,
+          style: const TextStyle(
+            color: AppColors.loadingStart,
+            fontWeight: FontWeight.w600,
+          ),
+          decoration: InputDecoration(
             labelText: 'Quiz scope',
+            labelStyle: const TextStyle(color: AppColors.noticeTealDeep),
             filled: true,
-            fillColor: Color(0xEBFFFFFF),
-            border: OutlineInputBorder(),
+            fillColor: AppColors.primary,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(7),
+              borderSide: const BorderSide(color: AppColors.noticeTeal),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(7),
+              borderSide: const BorderSide(
+                color: AppColors.text2,
+                width: 2,
+              ),
+            ),
           ),
           items: [
-            const DropdownMenuItem(value: 'all', child: Text('All phrases')),
+            DropdownMenuItem(
+              value: 'all',
+              child: Text(
+                'All phrases (${_picturedCount(provider.phrases)})',
+              ),
+            ),
+            for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
+              DropdownMenuItem(
+                value: 'level:$level',
+                child: Text(
+                  'Level $level (${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
+                ),
+              ),
+            DropdownMenuItem(
+              value: 'level:none',
+              child: Text(
+                'Level None (${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
+              ),
+            ),
+            const DropdownMenuItem(
+              value: 'level:C2',
+              enabled: false,
+              child: Text('Level C2 — Coming soon'),
+            ),
             ...provider.playlists.map(
               (p) => DropdownMenuItem(
-                value: p.id.toString(),
-                child: Text(p.title),
+                value: 'playlist:${p.id}',
+                child: Text(
+                  'Playlist: ${p.title} (${_picturedCount(provider.phrasesForPlaylist(p.id))})',
+                ),
               ),
             ),
           ],
           onChanged: (v) {
             if (v == null) return;
+            // Loading first, then the data work.
             setState(() {
-              _scope = v;
               _loadingSetup = true;
+              _scope = v;
             });
             _refreshSetupInfo();
           },
         ),
         const SizedBox(height: 12),
+        if (_loadingSetup) ...[
+          const LinearProgressIndicator(
+            color: AppColors.loadingStart,
+            backgroundColor: AppColors.primary,
+            minHeight: 10,
+          ),
+          const SizedBox(height: 12),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  color: AppColors.loadingStart,
+                  strokeWidth: 3,
+                ),
+              ),
+              SizedBox(width: 10),
+              Text(
+                'Loading quiz…',
+                style: TextStyle(color: AppColors.loadingStart),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
         if (!_loadingSetup)
           Text(
             '$_poolWithPicture phrases with pictures in this scope.'
