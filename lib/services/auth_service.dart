@@ -44,6 +44,17 @@ class AuthService {
     );
   }
 
+  /// Own profile row (role + member-since), mirroring web getMyProfile.
+  static Future<Map<String, dynamic>?> getMyProfile() async {
+    final user = currentUser;
+    if (user == null) return null;
+    return _client
+        .from('profiles')
+        .select('id, email, role, created_at')
+        .eq('id', user.id)
+        .single();
+  }
+
   static Future<void> signOut() async {
     await _client.auth.signOut();
   }

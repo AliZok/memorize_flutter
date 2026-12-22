@@ -1,28 +1,428 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import 'package:provider/provider.dart';
 
-// Learner profile placeholder, mirroring the web /profile page
-// (plain page, «پروفایل کاربر») until Ali builds it properly.
+import '../providers/app_provider.dart';
+import '../providers/auth_provider.dart';
+import '../services/auth_service.dart';
+import '../services/quiz_progress_service.dart';
+import '../services/supabase_service.dart';
+import '../theme/app_colors.dart';
+import '../widgets/loading_progress_bar.dart';
+import 'login_screen.dart';
+
+// Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
+// current level, playlists, personal repeat settings and quiz
+// progress. English UI text for future multilingual support.
 // No admin functionality lives in the app — admin stays web-only.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _loading = true;
+  bool _signingOut = false;
+  String? _role;
+  String? _memberSince;
+  int _repeatCount = 0;
+  int _streak = 0;
+  int _practiced = 0;
+  int _learned = 0;
+  int _due = 0;
+  Map<int, int> _playlistCounts = {};
+
+  @override
+  void initState() {
+    super.initState();
+    // Loading first (Ali, 21 Dec 2026): the loading state is the
+    // first frame; data work starts only after it has painted.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    final auth = context.read<AuthProvider>();
+    final user = auth.user;
+    try {
+      final results = await Future.wait<dynamic>([
+        AuthService.getMyProfile().catchError((_) => null),
+        SupabaseService.getAllPhrasePlaylistLinks().catchError((_) => []),
+        user == null
+            ? Future.value([])
+            : SupabaseService.getUserPhraseRepeats(user.id)
+                .catchError((_) => []),
+        QuizProgressService.loadProgress(),
+      ]);
+      if (!mounted) return;
+      final profile = results[0] as Map<String, dynamic>?;
+      final links = results[1] as List;
+      final repeats = results[2] as List;
+      final progress = results[3] as Map<String, dynamic>;
+      final phrases = (progress['phrases'] as Map?) ?? {};
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      final counts = <int, int>{};
+      for (final link in links) {
+        final id = link['playlist_id'];
+        final playlistId = id is int ? id : int.tryParse('$id');
+        if (playlistId != null) counts[playlistId] = (counts[playlistId] ?? 0) + 1;
+      }
+      setState(() {
+        _role = profile?['role'] as String?;
+        final created = profile?['created_at'] as String? ?? user?.createdAt;
+        final date = created == null ? null : DateTime.tryParse(created);
+        _memberSince = date == null
+            ? null
+            : '${date.day}/${date.month}/${date.year}';
+        _playlistCounts = counts;
+        _repeatCount = repeats.length;
+        _streak = progress['streak'] as int? ?? 0;
+        _practiced = phrases.length;
+        _learned = phrases.values
+            .where((p) => p is Map && p['status'] == 'learned')
+            .length;
+        _due = phrases.values.where((p) {
+          if (p is! Map) return false;
+          final next = p['nextReviewDate'] as String?;
+          return next == null || next.substring(0, 10).compareTo(today) <= 0;
+        }).length;
+      });
+    } catch (_) {
+      // Keep the identity/level already known from providers; the
+      // stats simply stay at zero if a fetch fails.
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    try {
+      await context.read<AuthProvider>().signOut();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _signingOut = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final app = context.watch<AppProvider>();
+    final user = auth.user;
+    final email = user?.email ?? '';
+    final metadata = user?.userMetadata ?? const {};
+    final name = (metadata['full_name'] ?? metadata['name']) as String? ??
+        (email.contains('@') ? email.split('@').first : 'Learner');
+    final avatarUrl =
+        (metadata['avatar_url'] ?? metadata['picture']) as String?;
+    final roleLabel = _role == 'boss'
+        ? 'Boss'
+        : _role == 'admin'
+            ? 'Admin'
+            : 'Learner';
+    final playlistWords =
+        _playlistCounts.values.fold<int>(0, (sum, count) => sum + count);
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFEAF8FF),
       appBar: AppBar(
         backgroundColor: AppColors.secondary,
         foregroundColor: AppColors.navy,
         elevation: 0,
-        title: const Text('پروفایل کاربر'),
+        title: const Text('My profile',
+            style: TextStyle(fontWeight: FontWeight.w800)),
       ),
-      body: const Center(
-        child: Text(
-          'پروفایل کاربر',
-          style: TextStyle(fontSize: 20, color: AppColors.navy),
-        ),
+      body: Column(
+        children: [
+          if (_loading) const LoadingProgressBar(),
+          Expanded(
+            child: _loading
+                ? const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(color: AppColors.text2),
+                        SizedBox(height: 16),
+                        Text('Loading your profile…',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navy)),
+                      ],
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(18),
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: AppColors.secondary),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 42,
+                                  backgroundColor: AppColors.text2,
+                                  backgroundImage: avatarUrl == null
+                                      ? null
+                                      : NetworkImage(avatarUrl),
+                                  child: avatarUrl == null
+                                      ? Text(
+                                          name.isEmpty
+                                              ? 'M'
+                                              : name[0].toUpperCase(),
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 34,
+                                              fontWeight: FontWeight.w900),
+                                        )
+                                      : null,
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 11,
+                                            height: 11,
+                                            decoration: const BoxDecoration(
+                                              color: Color(0xFF22C55E),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          const Text('SIGNED IN',
+                                              style: TextStyle(
+                                                  color: AppColors.noticeTealDeep,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w900,
+                                                  letterSpacing: 1)),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(name,
+                                          style: const TextStyle(
+                                              fontSize: 28,
+                                              fontWeight: FontWeight.w900,
+                                              color: AppColors.navy)),
+                                      Text(email,
+                                          style: const TextStyle(
+                                              color: AppColors.noticeTeal,
+                                              fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _badge(roleLabel, AppColors.accent),
+                                _badge('Level ${app.selectedLevelTitle}',
+                                    const Color(0xFFE0F2FE)),
+                                if (_memberSince != null)
+                                  _badge('Member since $_memberSince',
+                                      const Color(0xFFE0F2FE)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: 1.45,
+                        children: [
+                          _stat(Icons.playlist_music, '${app.playlists.length}',
+                              'Playlists'),
+                          _stat(Icons.style, '$playlistWords',
+                              'Words in playlists'),
+                          _stat(Icons.repeat, '$_repeatCount',
+                              'Personal repeat settings'),
+                          _stat(Icons.local_fire_department, '$_streak',
+                              'Day streak'),
+                          _stat(Icons.school, '$_practiced',
+                              'Words practiced in quiz'),
+                          _stat(Icons.verified, '$_learned', 'Learned words'),
+                          _stat(Icons.event_available, '$_due',
+                              'Due for review'),
+                          _stat(Icons.track_changes, app.selectedLevelTitle,
+                              'Current level'),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _panel(
+                        title: 'Your level',
+                        subtitle:
+                            'Choose the level shown in the category list.',
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final option in AppProvider.levelOptions)
+                              ChoiceChip(
+                                label: Text(option.title),
+                                selected: app.selectedLevel == option.value,
+                                onSelected: (_) =>
+                                    app.setSelectedLevel(option.value),
+                                selectedColor: AppColors.arrow,
+                                backgroundColor: Colors.white,
+                                side: const BorderSide(
+                                    color: AppColors.secondary),
+                                labelStyle: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  color: app.selectedLevel == option.value
+                                      ? AppColors.navy
+                                      : AppColors.navyDeep,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _panel(
+                        title: 'Your playlists',
+                        subtitle: app.playlists.isEmpty
+                            ? 'No playlists yet. Open the playlist panel and create your first one.'
+                            : null,
+                        child: Column(
+                          children: [
+                            for (final playlist in app.playlists)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.playlist_music,
+                                    color: AppColors.text2),
+                                title: Text(playlist.title,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.navy)),
+                                trailing: Text(
+                                  '${_playlistCounts[playlist.id] ?? 0} words',
+                                  style: const TextStyle(
+                                      color: AppColors.noticeTeal,
+                                      fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        height: 54,
+                        child: OutlinedButton.icon(
+                          onPressed: _signingOut ? null : _signOut,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFC2187A),
+                            side: const BorderSide(
+                                color: Color(0x73EC55A5), width: 2),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(7)),
+                          ),
+                          icon: _signingOut
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Color(0xFFEC55A5)),
+                                )
+                              : const Icon(Icons.logout),
+                          label: const Text('Log out',
+                              style: TextStyle(fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _badge(String text, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration:
+            BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+        child: Text(text,
+            style: const TextStyle(
+                color: AppColors.navy,
+                fontSize: 13,
+                fontWeight: FontWeight.w800)),
+      );
+
+  Widget _stat(IconData icon, String value, String label) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.secondary),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: AppColors.text2, size: 27),
+            const SizedBox(height: 6),
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 29,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.navy)),
+            const SizedBox(height: 4),
+            Text(label,
+                style: const TextStyle(
+                    color: Color(0xFF52708F),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
+      );
+
+  Widget _panel({required String title, String? subtitle, required Widget child}) =>
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.secondary),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.navy)),
+            if (subtitle != null) ...[
+              const SizedBox(height: 5),
+              Text(subtitle,
+                  style: const TextStyle(color: Color(0xFF52708F))),
+            ],
+            const SizedBox(height: 14),
+            child,
+          ],
+        ),
+      );
 }

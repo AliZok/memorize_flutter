@@ -317,7 +317,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       context: context,
       backgroundColor: AppColors.primary,
       builder: (ctx) {
-        // Spinner on the خروج button itself while sign-out runs
+        // Spinner on the Log out button itself while sign-out runs
         // (Ali, 18 Dec 2026); the sheet closes when it finishes,
         // and stays (button restored) if it fails.
         var signingOut = false;
@@ -359,7 +359,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                           borderRadius: BorderRadius.circular(7),
                         ),
                       ),
-                      child: const Text('صفحه پروفایل کاربر'),
+                      child: const Text('My profile'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -524,26 +524,68 @@ class _ControlsButton extends StatelessWidget {
           item(
             'account',
             isLoggedIn ? Icons.account_circle : Icons.login,
-            isLoggedIn ? 'Account' : 'Login',
+            isLoggedIn ? 'My profile' : 'Login',
+            checked: isLoggedIn,
           ),
         ],
         child: Container(
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: const Color(0x4CFFFFFF),
+            // Signed in (Ali, 22 Dec 2026): the profile/controls
+            // button turns lime-teal with a green dot so it is
+            // obvious the user is logged in; guest stays plain.
+            gradient: isLoggedIn
+                ? const LinearGradient(
+                    colors: [AppColors.accent, AppColors.arrow],
+                  )
+                : null,
+            color: isLoggedIn ? null : const Color(0x4CFFFFFF),
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: const Color(0x473988B6)),
+            border: Border.all(
+              color: isLoggedIn
+                  ? AppColors.accent
+                  : const Color(0x473988B6),
+              width: isLoggedIn ? 2 : 1,
+            ),
+            boxShadow: isLoggedIn
+                ? const [
+                    BoxShadow(
+                      color: Color(0x8CCDDC39),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
           ),
-          child: const Column(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.tune, size: 22, color: AppColors.navyDeep),
-              Icon(
-                Icons.keyboard_arrow_down,
-                size: 14,
-                color: Color(0xFF3988B6),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 14,
+                  color: Color(0xFF3988B6),
+                ),
+              ],
               ),
+              if (isLoggedIn)
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF22C55E),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
