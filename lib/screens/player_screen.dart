@@ -14,14 +14,15 @@ import 'login_screen.dart';
 import 'playlist_tray.dart';
 
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key});
+  const PlayerScreen({super.key, this.openCategories = false});
+  final bool openCategories;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  bool _categoriesOpen = false;
+  late bool _categoriesOpen = widget.openCategories;
   bool _playlistOpen = false;
 
   @override

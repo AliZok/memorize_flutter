@@ -12,7 +12,7 @@ import 'services/local_storage_service.dart';
 import 'services/meanings_service.dart';
 import 'services/memorize_audio_handler.dart';
 import 'services/supabase_service.dart';
-import 'screens/player_screen.dart';
+import 'screens/landing_screen.dart';
 import 'theme/app_colors.dart';
 
 Future<void> main() async {
@@ -106,7 +106,7 @@ class MemorizeApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
       ),
-      home: const PlayerScreen(),
+      home: const LandingScreen(),
     );
   }
 }
