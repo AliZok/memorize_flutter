@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
@@ -103,7 +104,22 @@ class MemorizeAudioHandler extends BaseAudioHandler {
   @override
   Future<void> stop() async {
     onStop?.call();
+    await _player?.stop();
+    playbackState.add(playbackState.value.copyWith(
+      playing: false,
+      processingState: AudioProcessingState.idle,
+    ));
     await super.stop();
+  }
+
+  // Ali: closing the app must close it completely — no background
+  // playback and no lingering player notification. Android calls this
+  // when the task is swiped away from Recents (stopWithTask stays
+  // false in the manifest so this callback is delivered).
+  @override
+  Future<void> onTaskRemoved() async {
+    await stop();
+    if (Platform.isAndroid) exit(0);
   }
 
   @override
