@@ -30,6 +30,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   Playlist? _selectedPlaylist;
   List<Phrase> _playlistPhrases = [];
   Map<int, List<int>> _playlistLinks = {};
+  // Cache for playlistLevelLabel: phrase id -> normalized level,
+  // keyed by the exact phrase list it was built from.
+  Map<int, String>? _levelByPhraseId;
+  List<Phrase>? _levelCacheSource;
   Map<int, bool> _phraseCheckStates = {};
   String _searchPhrase = '';
   // Global search (Ali, 16 Dec 2026): searching ignores the selected
@@ -1133,6 +1137,51 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// count even for a playlist that is not selected.
   int playlistWordCount(Playlist playlist) {
     return (_playlistLinks[playlist.id] ?? []).length;
+  }
+
+  /// Level badge for category playlists (Ali, 23 Dec 2026):
+  /// converting a category creates a playlist with only the
+  /// category title and picture stored on it — no category_id, no
+  /// level (playlists table: id/title/image/created_at) — filled
+  /// with that category's phrases at the level selected at
+  /// conversion time. So the badge derives the level from the
+  /// phrases actually in the playlist: a playlist whose title
+  /// matches a category (the same identification categoryPlaylist
+  /// uses) shows the distinct levels of its phrases, in CEFR
+  /// order — one level normally (e.g. "A2"), several joined with
+  /// " · " if it was later topped up at another level or by hand.
+  /// Manual playlists and empty ones return null (no badge). No
+  /// database change needed, and old conversions label themselves.
+  String? playlistLevelLabel(Playlist playlist) {
+    final title = playlist.title.trim().toLowerCase();
+    final isCategoryPlaylist = _categories.any(
+      (c) => c.title.trim().toLowerCase() == title,
+    );
+    if (!isCategoryPlaylist) return null;
+    final ids = _playlistLinks[playlist.id] ?? const <int>[];
+    if (ids.isEmpty) return null;
+    // Phrase id -> level, rebuilt only when the phrase list is
+    // replaced (local load / refresh), not on every card build.
+    if (_levelByPhraseId == null || !identical(_levelCacheSource, _phrases)) {
+      _levelCacheSource = _phrases;
+      _levelByPhraseId = {
+        for (final ph in _phrases) ph.id: ph.normalizedLevel,
+      };
+    }
+    final levels = <String>{};
+    for (final id in ids) {
+      final level = _levelByPhraseId![id];
+      if (level != null) levels.add(level);
+    }
+    if (levels.isEmpty) return null;
+    const order = ['none', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    final sorted = levels.toList()
+      ..sort((a, b) {
+        final ai = order.indexOf(a);
+        final bi = order.indexOf(b);
+        return (ai == -1 ? order.length : ai) - (bi == -1 ? order.length : bi);
+      });
+    return sorted.map((l) => l == 'none' ? 'None' : l).join(' · ');
   }
 
   /// Phrases of any playlist (used by the quiz scope picker).

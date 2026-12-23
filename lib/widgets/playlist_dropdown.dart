@@ -78,6 +78,9 @@ class PlaylistDropdownButton extends StatelessWidget {
             ),
           ...provider.playlists.map((p) {
             final active = selected?.id == p.id;
+            // Level badge (Ali, 23 Dec 2026), same label as the
+            // playlist tray card; null for manual/empty playlists.
+            final levelLabel = provider.playlistLevelLabel(p);
             return PopupMenuItem<int>(
               value: p.id,
               child: Row(
@@ -96,6 +99,28 @@ class PlaylistDropdownButton extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (levelLabel != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppColors.arrow),
+                      ),
+                      child: Text(
+                        levelLabel,
+                        style: const TextStyle(
+                          color: AppColors.arrow,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
                   if (active) ...[
                     const SizedBox(width: 8),
                     const Icon(Icons.check, size: 16, color: AppColors.arrow),

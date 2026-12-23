@@ -334,6 +334,10 @@ class _PlaylistTrayState extends State<PlaylistTray> {
 
   Widget _playlistCard(AppProvider provider, Playlist playlist) {
     final active = provider.selectedPlaylist?.id == playlist.id;
+    // Level badge (Ali, 23 Dec 2026): a playlist made from a
+    // category shows the level of the phrases it was filled with
+    // (e.g. Weather -> A2); null for manual/empty playlists.
+    final levelLabel = provider.playlistLevelLabel(playlist);
     // In-place spinners (Ali, 18 Dec 2026): switching to this
     // playlist spins on its card; deleting it spins on its
     // delete button (and on the dialog's confirm button). The card ignores taps while either runs.
@@ -416,6 +420,31 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             strokeWidth: 2.5,
                             color: AppColors.checkOn,
                           ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (levelLabel != null)
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x8C000000),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppColors.arrow),
+                      ),
+                      child: Text(
+                        levelLabel,
+                        style: const TextStyle(
+                          color: AppColors.arrow,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
                         ),
                       ),
                     ),
