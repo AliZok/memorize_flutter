@@ -104,9 +104,16 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      // Same arrangement as the categories page
+                      // (Ali, 23 Dec 2026): 2-column square grid,
+                      // 12px spacing, square cards.
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 2,
+                        childAspectRatio: 1,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
                         children: [
                           if (_creating) _draftCard(provider),
                           ...provider.playlists.map(
@@ -196,9 +203,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
   }
 
   Widget _draftCard(AppProvider provider) {
-    return SizedBox(
-      width: (MediaQuery.of(context).size.width / 2) - 20,
-      child: GestureDetector(
+    return GestureDetector(
         onTap: () async {
           final file = await ImagePicker().pickImage(
             source: ImageSource.gallery,
@@ -207,10 +212,9 @@ class _PlaylistTrayState extends State<PlaylistTray> {
           if (file != null) setState(() => _cover = File(file.path));
         },
         child: Container(
-          height: 130,
           decoration: BoxDecoration(
             color: const Color(0xCC5AB3D0),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(7),
             border: Border.all(color: AppColors.lime, width: 2),
             image: _cover != null
                 ? DecorationImage(image: FileImage(_cover!), fit: BoxFit.cover)
@@ -314,7 +318,6 @@ class _PlaylistTrayState extends State<PlaylistTray> {
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -341,24 +344,16 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       onTap: selecting || deleting
           ? null
           : () => provider.selectPlaylist(playlist),
-      child: AnimatedScale(
-        scale: active ? 1 : 0.6,
-        duration: const Duration(milliseconds: 200),
-        child: SizedBox(
-          width: (MediaQuery.of(context).size.width / 2) - 20,
-          child: Container(
-            height: 130,
+      // Active display like a category card: full square card,
+      // cyan border when active, darker cover when inactive.
+      child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: active
-                  ? [
-                      const BoxShadow(
-                        color: AppColors.lime,
-                        blurRadius: 0,
-                        spreadRadius: 3,
-                      ),
-                    ]
-                  : null,
+              color: const Color(0x4CFFFFFF),
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(
+                color: active ? AppColors.arrow : const Color(0x473988B6),
+                width: active ? 2 : 1,
+              ),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -367,7 +362,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                 playlist.image != null
                     ? CachedNetworkImage(
                         imageUrl: playlist.image!,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         color: active ? null : Colors.black26,
                         colorBlendMode: active ? null : BlendMode.darken,
                       )
@@ -394,7 +389,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: active ? AppColors.lime : Colors.white,
+                        color: active ? AppColors.arrow : Colors.white,
                         fontWeight: FontWeight.w700,
                         fontSize: active ? 18 : 16,
                       ),
@@ -444,8 +439,6 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                 ),
               ],
             ),
-          ),
-        ),
       ),
     );
   }
