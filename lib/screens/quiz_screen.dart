@@ -370,6 +370,16 @@ class _QuizScreenState extends State<QuizScreen>
   }
 
   Widget _buildSetup(AppProvider provider) {
+    // Manager-only scope (None / hidden playlist) resets for
+    // normal/guest users if the role changes while quiz is open.
+    if (!provider.canManage &&
+        (_scope == 'level:none' ||
+            (_scope.startsWith('playlist:') &&
+                !provider.playlists.any(
+                  (p) => 'playlist:${p.id}' == _scope,
+                )))) {
+      _scope = 'all';
+    }
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -443,12 +453,13 @@ class _QuizScreenState extends State<QuizScreen>
                   'Level $level (${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
                 ),
               ),
-            DropdownMenuItem(
-              value: 'level:none',
-              child: Text(
-                'Level None (${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
+            if (provider.canManage)
+              DropdownMenuItem(
+                value: 'level:none',
+                child: Text(
+                  'Level None (${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
+                ),
               ),
-            ),
             const DropdownMenuItem(
               value: 'level:C2',
               enabled: false,

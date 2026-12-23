@@ -62,7 +62,30 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Level used when a saved/requested level is deactivated (C2).
   static const String deactivatedLevelFallback = 'C1';
-  String _selectedLevel = 'none';
+  String _selectedLevel = 'A1';
+  // Manager-only items (Ali, 23 Dec 2026): mySentences, important
+  // and general playlists plus the None level show only to
+  // admin/boss. Normal/guest users never see them; their level
+  // falls back to A1 and a hidden saved playlist to the first
+  // visible one, without overwriting the saved choices.
+  static const Set<String> managerOnlyPlaylistTitles = {
+    'mysentences',
+    'important',
+    'general',
+  };
+  String? _role;
+  String _preferredLevel = 'none';
+  int? _preferredPlaylistId;
+  int? _forcedPlaylistFallbackId;
+  bool get canManage => _role == 'admin' || _role == 'boss';
+  bool isManagerOnlyPlaylist(Playlist playlist) =>
+      managerOnlyPlaylistTitles.contains(playlist.title.trim().toLowerCase());
+  List<Playlist> get visiblePlaylists => canManage
+      ? _playlists
+      : _playlists.where((p) => !isManagerOnlyPlaylist(p)).toList();
+  List<({String value, String title})> get visibleLevelOptions => canManage
+      ? levelOptions
+      : levelOptions.where((o) => o.value != 'none').toList();
   bool _isLoading = true;
   bool _isBusy = false;
 
@@ -132,7 +155,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // so unchecking the category returns to it (item 6).
   int? _playlistBeforeCategory;
 
-  List<Playlist> get playlists => _playlists;
+  List<Playlist> get playlists => visiblePlaylists;
   List<Phrase> get phrases => _phrases;
   List<Category> get categories => _categories;
   List<MainCategory> get mainCategories => _mainCategories;
@@ -252,6 +275,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onAuthUser(String? userId) {
+    if (userId == null) {
+      if (_role != null) {
+        _role = null;
+        _applyManagerOnlyVisibility();
+      }
+    } else if (userId != _repeatsUserId) {
+      _loadRole(userId);
+    }
     if (userId == _repeatsUserId) {
       // Same user (e.g. token refresh): keep the loaded map.
       if (_isLoggedIn != (userId != null)) {
@@ -267,6 +298,58 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     if (userId == null) return; // Guest: no query, defaults only.
     _loadUserRepeats(userId, token);
+  }
+
+  Future<void> _loadRole(String userId) async {
+    try {
+      final profile = await AuthService.getMyProfile();
+      if (_repeatsUserId != userId) return;
+      _role = profile?['role'] as String?;
+    } catch (e) {
+      debugPrint('Error loading role: $e');
+      if (_repeatsUserId != userId) return;
+      _role = null;
+    }
+    _applyManagerOnlyVisibility();
+    notifyListeners();
+  }
+
+  void _applyManagerOnlyVisibility() {
+    if (!canManage && _selectedLevel == 'none') {
+      _selectedLevel = 'A1';
+      _validateSelectedCategory();
+    } else if (canManage &&
+        _preferredLevel == 'none' &&
+        _selectedLevel != 'none') {
+      _selectedLevel = 'none';
+      _validateSelectedCategory();
+    }
+    final selected = _selectedPlaylist;
+    if (!canManage && selected != null && isManagerOnlyPlaylist(selected)) {
+      final fallback = visiblePlaylists.isNotEmpty ? visiblePlaylists.first : null;
+      _forcedPlaylistFallbackId = fallback?.id;
+      if (fallback != null) {
+        selectPlaylist(fallback, notify: false, persistPreference: false);
+      } else {
+        stopPlaying();
+        _selectedPlaylist = null;
+        _applyPlaylistPhrasesFromCache();
+      }
+    } else if (canManage &&
+        _forcedPlaylistFallbackId != null &&
+        selected?.id == _forcedPlaylistFallbackId) {
+      Playlist? saved;
+      for (final pl in _playlists) {
+        if (pl.id == _preferredPlaylistId && isManagerOnlyPlaylist(pl)) {
+          saved = pl;
+          break;
+        }
+      }
+      _forcedPlaylistFallbackId = null;
+      if (saved != null) {
+        selectPlaylist(saved, notify: false, persistPreference: false);
+      }
+    }
   }
 
   Future<void> _loadUserRepeats(String userId, int token) async {
@@ -741,13 +824,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       // C2 was selected before it was deactivated: fall back to C1
       // and persist it, so the tray never opens on a hidden level.
       _selectedLevel = deactivatedLevelFallback;
+      _preferredLevel = deactivatedLevelFallback;
       LocalStorageService.saveSetting(
         'memorize-level-filter',
         deactivatedLevelFallback,
       );
     } else if (storedLevel is String &&
         levelOptions.any((o) => o.value == storedLevel)) {
-      _selectedLevel = storedLevel;
+      _preferredLevel = storedLevel;
+      // None stays hidden until admin/boss role resolves.
+      _selectedLevel = storedLevel == 'none' ? 'A1' : storedLevel;
     }
 
     if (_mainCategories.isNotEmpty) {
@@ -757,17 +843,24 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final savedPlaylistId = LocalStorageService.getSetting(
       'selectedPlaylistId',
     );
-    if (_playlists.isNotEmpty) {
+    _preferredPlaylistId = savedPlaylistId is int ? savedPlaylistId : null;
+    if (visiblePlaylists.isNotEmpty) {
       Playlist? found;
       if (savedPlaylistId != null) {
-        for (final p in _playlists) {
+        for (final p in visiblePlaylists) {
           if (p.id == savedPlaylistId) {
             found = p;
             break;
           }
         }
       }
-      _selectedPlaylist = found ?? _playlists.first;
+      _selectedPlaylist = found ?? visiblePlaylists.first;
+      if (found == null &&
+          _playlists.any(
+            (p) => p.id == savedPlaylistId && isManagerOnlyPlaylist(p),
+          )) {
+        _forcedPlaylistFallbackId = _selectedPlaylist!.id;
+      }
       _applyPlaylistPhrasesFromCache();
     }
   }
@@ -828,21 +921,31 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       final savedPlaylistId = LocalStorageService.getSetting(
         'selectedPlaylistId',
       );
-      if (_playlists.isNotEmpty) {
+      _preferredPlaylistId = savedPlaylistId is int ? savedPlaylistId : null;
+      if (visiblePlaylists.isNotEmpty) {
         Playlist? found;
         if (savedPlaylistId != null) {
-          for (final p in _playlists) {
+          for (final p in visiblePlaylists) {
             if (p.id == savedPlaylistId) {
               found = p;
               break;
             }
           }
         }
-        _selectedPlaylist = found ?? _playlists.first;
-        LocalStorageService.saveSetting(
-          'selectedPlaylistId',
-          _selectedPlaylist!.id,
-        );
+        final savedIsHidden = found == null &&
+            _playlists.any(
+              (p) => p.id == savedPlaylistId && isManagerOnlyPlaylist(p),
+            );
+        _selectedPlaylist = found ?? visiblePlaylists.first;
+        if (savedIsHidden) {
+          _forcedPlaylistFallbackId = _selectedPlaylist!.id;
+        } else {
+          LocalStorageService.saveSetting(
+            'selectedPlaylistId',
+            _selectedPlaylist!.id,
+          );
+          _preferredPlaylistId = _selectedPlaylist!.id;
+        }
       } else {
         _selectedPlaylist = null;
       }
@@ -857,7 +960,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> selectPlaylist(Playlist playlist, {bool notify = true}) async {
+  Future<void> selectPlaylist(Playlist playlist, {bool notify = true, bool persistPreference = true}) async {
     // The switch itself applies from cache at once; the spinner
     // (on the tapped playlist card / dropdown button) covers the
     // phrase-id fetch that follows, until it lands or fails.
@@ -868,7 +971,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (notify && switched) {
       showNotice('Active playlist: "${playlist.title}"', playlist: playlist);
     }
-    LocalStorageService.saveSetting('selectedPlaylistId', playlist.id);
+    if (persistPreference) {
+      _preferredPlaylistId = playlist.id;
+      _forcedPlaylistFallbackId = null;
+      LocalStorageService.saveSetting('selectedPlaylistId', playlist.id);
+    }
     stopPlaying();
     _applyPlaylistPhrasesFromCache();
     notifyListeners();
@@ -974,8 +1081,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     // C2 is deactivated and not selectable; treat any request for
     // it as the fallback level instead of opening its list.
     if (level == 'C2') level = deactivatedLevelFallback;
+    if (level == 'none' && !canManage) level = 'A1';
     if (!levelOptions.any((o) => o.value == level)) return;
     _selectedLevel = level;
+    _preferredLevel = level;
     LocalStorageService.saveSetting('memorize-level-filter', level);
     _validateSelectedCategory();
     notifyListeners();
@@ -1107,7 +1216,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// before, without deleting the playlist or its phrases.
   Playlist? categoryPlaylist(Category category) {
     final title = category.title.trim().toLowerCase();
-    for (final pl in _playlists) {
+    for (final pl in visiblePlaylists) {
       if (pl.title.trim().toLowerCase() == title) return pl;
     }
     return null;
@@ -1130,14 +1239,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (existing != null && _selectedPlaylist?.id == existing.id) {
       await _withPending(_categoryTogglePending, category.id, () async {
         Playlist? fallback;
-        for (final pl in _playlists) {
+        for (final pl in visiblePlaylists) {
           if (pl.id == _playlistBeforeCategory && pl.id != existing.id) {
             fallback = pl;
             break;
           }
         }
         if (fallback == null) {
-          for (final pl in _playlists) {
+          for (final pl in visiblePlaylists) {
             if (pl.id != existing.id) {
               fallback = pl;
               break;
@@ -1230,7 +1339,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
       if (_selectedPlaylist?.id == playlist.id) {
-        _selectedPlaylist = _playlists.isNotEmpty ? _playlists.first : null;
+        _selectedPlaylist = visiblePlaylists.isNotEmpty ? visiblePlaylists.first : null;
         if (_selectedPlaylist != null) {
           LocalStorageService.saveSetting(
             'selectedPlaylistId',

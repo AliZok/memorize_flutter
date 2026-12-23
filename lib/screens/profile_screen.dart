@@ -279,7 +279,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           spacing: 10,
                           runSpacing: 10,
                           children: [
-                            for (final option in AppProvider.levelOptions)
+                            for (final option in app.visibleLevelOptions)
                               ChoiceChip(
                                 label: Text(option.title),
                                 selected: app.selectedLevel == option.value,

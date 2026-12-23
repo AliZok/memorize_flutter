@@ -614,7 +614,7 @@ class _LevelButton extends StatelessWidget {
         offset: const Offset(0, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
         onSelected: provider.setSelectedLevel,
-        itemBuilder: (context) => AppProvider.levelOptions
+        itemBuilder: (context) => provider.visibleLevelOptions
             .map(
               (o) => PopupMenuItem<String>(
                 value: o.value,
