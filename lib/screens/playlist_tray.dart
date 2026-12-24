@@ -438,14 +438,25 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: AppColors.arrow),
                       ),
-                      child: Text(
-                        levelLabel,
-                        style: const TextStyle(
-                          color: AppColors.arrow,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.layers,
+                            size: 13,
+                            color: AppColors.arrow,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            levelLabel,
+                            style: const TextStyle(
+                              color: AppColors.arrow,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

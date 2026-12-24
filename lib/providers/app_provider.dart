@@ -1265,8 +1265,26 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// before, without deleting the playlist or its phrases.
   Playlist? categoryPlaylist(Category category) {
     final title = category.title.trim().toLowerCase();
-    for (final pl in visiblePlaylists) {
-      if (pl.title.trim().toLowerCase() == title) return pl;
+    final sameTitle = visiblePlaylists
+        .where((pl) => pl.title.trim().toLowerCase() == title)
+        .toList();
+    // A category converted at A1 and again at B1 is TWO separate
+    // playlists (Ali, 24 Dec 2026): identity is title + level,
+    // never title alone — matching by title only merged every
+    // level's phrases into one playlist. The level is the badge
+    // label derived from the phrases inside, so an old merged
+    // playlist ("A1 · B1") matches neither level and a clean
+    // per-level playlist is created on the next toggle; the
+    // merged one stays for the user to delete.
+    final wanted = _selectedLevel == 'none' ? 'None' : _selectedLevel;
+    for (final pl in sameTitle) {
+      if (playlistLevelLabel(pl) == wanted) return pl;
+    }
+    // A sole same-title playlist with no phrases yet has no
+    // label; reuse it instead of creating a duplicate empty one.
+    if (sameTitle.length == 1 &&
+        playlistLevelLabel(sameTitle.first) == null) {
+      return sameTitle.first;
     }
     return null;
   }
@@ -1280,6 +1298,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     // Repeat taps on this checkbox while it spins do nothing.
     if (_isBusy || _categoryTogglePending.contains(category.id)) return;
     final title = category.title.trim();
+    final levelLabel = _selectedLevel == 'none' ? 'None' : _selectedLevel;
     final existing = categoryPlaylist(category);
 
     // Uncheck: deactivate only, keep playlist + phrases. The
@@ -1310,7 +1329,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
           _applyPlaylistPhrasesFromCache();
           notifyListeners();
         }
-        showNotice('Playlist "$title" off', playlist: existing);
+        showNotice('Playlist "$title · $levelLabel" off', playlist: existing);
       });
       return;
     }
@@ -1359,7 +1378,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await LocalStorageService.savePlaylists(_playlists);
       await selectPlaylist(playlist, notify: false);
       showNotice(
-        'Playlist "$title" on — ${phraseIds.length} phrases',
+        'Playlist "$title · $levelLabel" on — ${phraseIds.length} phrases',
         playlist: playlist,
       );
     } catch (e) {
