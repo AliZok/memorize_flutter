@@ -7,6 +7,7 @@ import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/loading_layer.dart';
+import '../widgets/loading_progress_bar.dart';
 import '../widgets/playlist_dropdown.dart';
 import '../widgets/playlist_thumb.dart';
 import 'categories_tray.dart';
@@ -307,8 +308,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 onClose: () => setState(() => _playlistOpen = false),
               ),
             ),
-            if (provider.isLoading)
+            if (provider.isLoading) ...[
               const Positioned.fill(child: LoadingLayer()),
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: LoadingProgressBar(),
+              ),
+            ],
           ],
         ),
       ),

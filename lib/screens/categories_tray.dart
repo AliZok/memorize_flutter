@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_icon.dart';
+import '../widgets/loading_progress_bar.dart';
 import '../widgets/phrase_card.dart';
 import '../widgets/playlist_dropdown.dart';
 import '../widgets/search_box.dart';
@@ -373,6 +374,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                           : () async {
                               setSheetState(() => signingOut = true);
                               try {
+                                await WidgetsBinding.instance.endOfFrame;
                                 await auth.signOut();
                                 if (ctx.mounted) Navigator.pop(ctx);
                               } catch (_) {
@@ -390,12 +392,11 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                         ),
                       ),
                       child: signingOut
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: AppColors.navy,
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 24),
+                              child: LoadingProgressBar(
+                                height: 6,
+                                rounded: true,
                               ),
                             )
                           : const Text('خروج'),

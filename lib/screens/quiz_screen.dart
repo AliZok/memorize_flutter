@@ -23,6 +23,9 @@ import '../models/phrase.dart';
 import '../providers/app_provider.dart';
 import '../services/quiz_progress_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/hover_select.dart';
+import '../widgets/loading_progress_bar.dart';
+import '../widgets/submit_button.dart';
 import '../utils/quiz_logic.dart';
 
 class _QuizAnswer {
@@ -75,6 +78,7 @@ class _QuizScreenState extends State<QuizScreen>
   int _streak = 0;
 
   bool _creatingPlaylist = false;
+  bool _startingQuiz = false;
   bool _playlistCreated = false;
   String _createdPlaylistTitle = '';
 
@@ -184,11 +188,23 @@ class _QuizScreenState extends State<QuizScreen>
   }
 
   Future<void> _startQuiz() async {
-    setState(() => _error = null);
+    if (_startingQuiz) return;
+    // Loading first (Ali's rule): the progress bar inside the
+    // submit button paints before any quiz-building work, and
+    // only ends once the quiz stage is on page.
+    setState(() {
+      _error = null;
+      _startingQuiz = true;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     final provider = context.read<AppProvider>();
     final pool = _scopePool(provider);
     if (countWithPicture(pool) < minPool) {
-      setState(() => _error = 'At least 4 phrases with pictures are needed.');
+      setState(() {
+        _error = 'At least 4 phrases with pictures are needed.';
+        _startingQuiz = false;
+      });
       return;
     }
     setState(() {
@@ -197,6 +213,7 @@ class _QuizScreenState extends State<QuizScreen>
       _playlistCreated = false;
       _createdPlaylistTitle = '';
       _phase = _QuizPhase.quiz;
+      _startingQuiz = false;
     });
     _showQuestion(0);
   }
@@ -293,6 +310,8 @@ class _QuizScreenState extends State<QuizScreen>
       return;
     }
     setState(() => _creatingPlaylist = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     try {
       final provider = context.read<AppProvider>();
       final now = DateTime.now();
@@ -323,7 +342,8 @@ class _QuizScreenState extends State<QuizScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     return Scaffold(
-      backgroundColor: AppColors.secondary,
+      // Same background as the profile page (Ali, 24 Dec 2026).
+      backgroundColor: const Color(0xFFEAF8FF),
       body: SafeArea(
         child: Column(
           children: [
@@ -380,179 +400,140 @@ class _QuizScreenState extends State<QuizScreen>
                 )))) {
       _scope = 'all';
     }
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          'Quiz',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-            color: AppColors.loadingStart,
-          ),
-        ),
-        const Text(
-          'Which picture is this word?',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.loadingStart, fontSize: 15),
-        ),
-        const SizedBox(height: 24),
-        if (_error != null)
-          Container(
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFDECEA),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              _error!,
-              style: const TextStyle(color: Color(0xFFC62828)),
-            ),
-          ),
-        DropdownButtonFormField<String>(
-          initialValue: _scope,
-          // Site theme (web): mint primary field on the sky
-          // background, navy text, teal border/icon.
-          dropdownColor: AppColors.primary,
-          iconEnabledColor: AppColors.text2,
-          style: const TextStyle(
-            color: AppColors.loadingStart,
-            fontWeight: FontWeight.w600,
-          ),
-          decoration: InputDecoration(
-            labelText: 'Quiz scope',
-            labelStyle: const TextStyle(color: AppColors.noticeTealDeep),
-            filled: true,
-            fillColor: AppColors.primary,
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(7),
-              borderSide: const BorderSide(color: AppColors.noticeTeal),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(7),
-              borderSide: const BorderSide(
-                color: AppColors.text2,
-                width: 2,
-              ),
-            ),
-          ),
-          items: [
-            DropdownMenuItem(
-              value: 'all',
-              child: Text(
-                'All phrases (${_picturedCount(provider.phrases)})',
-              ),
-            ),
-            for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
-              DropdownMenuItem(
-                value: 'level:$level',
-                child: Text(
-                  'Level $level (${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
-                ),
-              ),
-            if (provider.canManage)
-              DropdownMenuItem(
-                value: 'level:none',
-                child: Text(
-                  'Level None (${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
-                ),
-              ),
-            const DropdownMenuItem(
-              value: 'level:C2',
-              enabled: false,
-              child: Text('Level C2 — Coming soon'),
-            ),
-            ...provider.playlists.map(
-              (p) => DropdownMenuItem(
-                value: 'playlist:${p.id}',
-                child: Text(
-                  'Playlist: ${p.title} (${_picturedCount(provider.phrasesForPlaylist(p.id))})',
-                ),
-              ),
-            ),
-          ],
-          onChanged: (v) {
-            if (v == null) return;
-            // Loading first, then the data work.
-            setState(() {
-              _loadingSetup = true;
-              _scope = v;
-            });
-            _refreshSetupInfo();
-          },
-        ),
-        const SizedBox(height: 12),
-        if (_loadingSetup) ...[
-          const LinearProgressIndicator(
-            color: AppColors.loadingStart,
-            backgroundColor: AppColors.primary,
-            minHeight: 10,
-          ),
-          const SizedBox(height: 12),
-          const Row(
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
+              const Text(
+                'Quiz',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
                   color: AppColors.loadingStart,
-                  strokeWidth: 3,
                 ),
               ),
-              SizedBox(width: 10),
-              Text(
-                'Loading quiz…',
-                style: TextStyle(color: AppColors.loadingStart),
+              const Text(
+                'Which picture is this word?',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.loadingStart, fontSize: 15),
+              ),
+              const SizedBox(height: 24),
+              if (_error != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDECEA),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Color(0xFFC62828)),
+                  ),
+                ),
+              Center(
+                child: ConstrainedBox(
+                  // Web quiz HoverSelect width: min(320px, 100%).
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  child: HoverSelect(
+                    value: _scope,
+                    loading: _loadingSetup,
+                    options: [
+                      HoverSelectOption(
+                        value: 'all',
+                        label: 'All phrases',
+                        note: '(${_picturedCount(provider.phrases)})',
+                      ),
+                      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
+                        HoverSelectOption(
+                          value: 'level:$level',
+                          label: 'Level $level',
+                          note:
+                              '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
+                        ),
+                      if (provider.canManage)
+                        HoverSelectOption(
+                          value: 'level:none',
+                          label: 'Level None',
+                          note:
+                              '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
+                        ),
+                      const HoverSelectOption(
+                        value: 'level:C2',
+                        label: 'Level C2',
+                        note: 'Coming soon',
+                        disabled: true,
+                      ),
+                      ...provider.playlists.map(
+                        (p) => HoverSelectOption(
+                          value: 'playlist:${p.id}',
+                          label: 'Playlist: ${p.title}',
+                          note:
+                              '(${_picturedCount(provider.phrasesForPlaylist(p.id))})',
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      // Loading first, then the data work: the bar below
+                      // (and on the clicked option) paints before
+                      // _refreshSetupInfo fetches anything.
+                      setState(() {
+                        _loadingSetup = true;
+                        _scope = v;
+                      });
+                      _refreshSetupInfo();
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_loadingSetup) ...[
+                const LoadingProgressBar(rounded: true),
+                const SizedBox(height: 12),
+                const Text(
+                  'Loading quiz…',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.loadingStart),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (!_loadingSetup)
+                Text(
+                  '$_poolWithPicture phrases with pictures in this scope.'
+                  '${_dueCount > 0 ? ' $_dueCount due for review.' : ''}'
+                  '${_streak > 0 ? ' Your daily streak: $_streak days.' : ''}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.loadingStart),
+                ),
+              if (!_loadingSetup && _poolWithPicture < minPool)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'At least 4 phrases with pictures are needed to start a quiz.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFFC62828),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              SubmitButton(
+                onPressed: _loadingSetup || _poolWithPicture < minPool
+                    ? null
+                    : _startQuiz,
+                loading: _startingQuiz,
+                child: const Text('Start Quiz'),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-        ],
-        if (!_loadingSetup)
-          Text(
-            '$_poolWithPicture phrases with pictures in this scope.'
-            '${_dueCount > 0 ? ' $_dueCount due for review.' : ''}'
-            '${_streak > 0 ? ' Your daily streak: $_streak days.' : ''}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.loadingStart),
-          ),
-        if (!_loadingSetup && _poolWithPicture < minPool)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'At least 4 phrases with pictures are needed to start a quiz.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Color(0xFFC62828),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 80,
-          child: ElevatedButton(
-            onPressed: _loadingSetup || _poolWithPicture < minPool
-                ? null
-                : _startQuiz,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.loadingStart,
-              foregroundColor: const Color(0xFFD5FBFE),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            child: const Text(
-              'Start Quiz',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
         ),
-      ],
+      ),
     );
   }
 
@@ -690,9 +671,13 @@ class _QuizScreenState extends State<QuizScreen>
   }
 
   Widget _buildResult() {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
         SizedBox(
           width: 140,
           height: 140,
@@ -768,76 +753,37 @@ class _QuizScreenState extends State<QuizScreen>
         Row(
           children: [
             Expanded(
-              child: SizedBox(
-                height: 76,
-                child: ElevatedButton(
-                  onPressed: _startQuiz,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.loadingStart,
-                    foregroundColor: const Color(0xFFD5FBFE),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  child: const Icon(Icons.refresh, size: 32),
-                ),
+              child: SubmitButton(
+                onPressed: _startQuiz,
+                loading: _startingQuiz,
+                child: const Icon(Icons.refresh, size: 36),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: SizedBox(
-                height: 76,
-                child: OutlinedButton(
-                  onPressed: () {
-                    setState(() {
-                      _phase = _QuizPhase.setup;
-                      _quiz = [];
-                      _answers = [];
-                      _feedback = null;
-                    });
-                    _refreshSetupInfo();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.loadingStart,
-                    side: const BorderSide(
-                      color: Color(0x990B307B),
-                      width: 1.5,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  child: const Icon(Icons.add, size: 32),
-                ),
+              child: SubmitButton(
+                onPressed: () {
+                  setState(() {
+                    _phase = _QuizPhase.setup;
+                    _quiz = [];
+                    _answers = [];
+                    _feedback = null;
+                    _loadingSetup = true;
+                  });
+                  _refreshSetupInfo();
+                },
+                child: const Icon(Icons.add, size: 36),
               ),
             ),
             if (_wrongPhraseIds.isNotEmpty) ...[
               const SizedBox(width: 12),
               Expanded(
-                child: SizedBox(
-                  height: 76,
-                  child: OutlinedButton(
-                    onPressed: _creatingPlaylist || _playlistCreated
-                        ? null
-                        : _createWrongPlaylist,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.loadingStart,
-                      side: const BorderSide(
-                        color: Color(0x990B307B),
-                        width: 1.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    child: _creatingPlaylist
-                        ? const SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: CircularProgressIndicator(strokeWidth: 3),
-                          )
-                        : const Icon(Icons.playlist_add, size: 32),
-                  ),
+                child: SubmitButton(
+                  onPressed: _creatingPlaylist || _playlistCreated
+                      ? null
+                      : _createWrongPlaylist,
+                  loading: _creatingPlaylist,
+                  child: const Icon(Icons.playlist_add, size: 36),
                 ),
               ),
             ],
@@ -855,7 +801,10 @@ class _QuizScreenState extends State<QuizScreen>
               ),
             ),
           ),
-      ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -99,6 +99,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_signingOut) return;
     setState(() => _signingOut = true);
     try {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       await context.read<AuthProvider>().signOut();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
@@ -146,7 +148,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(color: AppColors.text2),
+                        SizedBox(
+                          width: 220,
+                          child: LoadingProgressBar(rounded: true),
+                        ),
                         SizedBox(height: 16),
                         Text('Loading your profile…',
                             style: TextStyle(
@@ -340,11 +345,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           icon: _signingOut
                               ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: Color(0xFFEC55A5)),
+                                  width: 44,
+                                  child: LoadingProgressBar(
+                                      height: 6, rounded: true),
                                 )
                               : const Icon(Icons.logout),
                           label: const Text('Log out',

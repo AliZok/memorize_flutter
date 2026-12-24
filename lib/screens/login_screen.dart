@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/submit_button.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -58,6 +59,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _loading = true);
     try {
+      // Loading first: let the progress bar paint before the API call.
+      await WidgetsBinding.instance.endOfFrame;
       await AuthService.signIn(email, password);
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -74,6 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _googleLoading = true;
     });
     try {
+      await WidgetsBinding.instance.endOfFrame;
       final launched = await AuthService.signInWithGoogle();
       if (!launched && mounted) {
         setState(() {
@@ -207,35 +211,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: _loading ? null : _handleLogin,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.loadingStart,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                            child: _loading
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Log In',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                          ),
+                        SubmitButton(
+                          onPressed: _loading ? null : _handleLogin,
+                          loading: _loading,
+                          child: const Text('Log In'),
                         ),
                         const SizedBox(height: 20),
                         Row(
@@ -257,53 +236,25 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: OutlinedButton(
-                            onPressed: (_loading || _googleLoading)
-                                ? null
-                                : _handleGoogleLogin,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.loadingStart,
-                              side: BorderSide(
-                                color: AppColors.loadingStart.withValues(
-                                  alpha: 0.5,
+                        SubmitButton(
+                          onPressed: (_loading || _googleLoading)
+                              ? null
+                              : _handleGoogleLogin,
+                          loading: _googleLoading,
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'G',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFEA4335),
                                 ),
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                            child: _googleLoading
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'G',
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFFEA4335),
-                                        ),
-                                      ),
-                                      SizedBox(width: 10),
-                                      Text(
-                                        'ورود با گوگل',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                              SizedBox(width: 10),
+                              Text('ورود با گوگل'),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 20),

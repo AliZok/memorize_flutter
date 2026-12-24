@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/submit_button.dart';
 import '../widgets/app_notice.dart';
 import 'login_screen.dart';
 
@@ -54,6 +55,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     setState(() => _loading = true);
     try {
+      // Loading first: let the progress bar paint before the API call.
+      await WidgetsBinding.instance.endOfFrame;
       final res = await AuthService.signUp(email, password);
       if (!mounted) return;
       if (res.session != null) {
@@ -212,35 +215,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ],
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: _loading ? null : _handleRegister,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.loadingStart,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                            child: _loading
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Register',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                          ),
+                        SubmitButton(
+                          onPressed: _loading ? null : _handleRegister,
+                          loading: _loading,
+                          child: const Text('Register'),
                         ),
                         const SizedBox(height: 20),
                         Row(
