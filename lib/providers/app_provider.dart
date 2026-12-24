@@ -22,6 +22,20 @@ import '../services/meanings_service.dart';
 import '../services/memorize_audio_handler.dart';
 import '../utils/global_search.dart';
 
+class _CategoryPlaylistEntry {
+  final Playlist playlist;
+  final List<int> ids;
+  final Map<String, List<int>> groups;
+  final List<String> levels;
+
+  const _CategoryPlaylistEntry({
+    required this.playlist,
+    required this.ids,
+    required this.groups,
+    required this.levels,
+  });
+}
+
 class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<Playlist> _playlists = [];
   List<Phrase> _phrases = [];
@@ -912,7 +926,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         _playlistLinks[playlistId]!.add(phraseId);
       }
 
-      await LocalStorageService.savePlaylists(fetchedPlaylists);
+      // Split old merged category playlists BEFORE caching/selecting
+      // (Ali, 24 Dec 2026): Food & Drink must appear as two options,
+      // A2 and B1, never one "A2 · B1" option. Writes, so logged-in
+      // only; _isLoading covers the repair.
+      var splitReplacements = <int, int>{};
+      if (_isLoggedIn && _phrases.isNotEmpty && _categories.isNotEmpty) {
+        splitReplacements = await _splitMergedCategoryPlaylists();
+      }
+
+      await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.savePhrases(fetchedPhrases);
       await LocalStorageService.saveCategories(fetchedCategories);
       await LocalStorageService.saveMainCategories(fetchedMainCategories);
@@ -922,10 +945,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         _selectedMainCategory = _mainCategories.first;
       }
 
-      final savedPlaylistId = LocalStorageService.getSetting(
+      final rawSavedPlaylistId = LocalStorageService.getSetting(
         'selectedPlaylistId',
       );
-      _preferredPlaylistId = savedPlaylistId is int ? savedPlaylistId : null;
+      // If the saved row was merged/duplicate and got split, follow
+      // it to the separate playlist for the selected level.
+      final savedPlaylistId = rawSavedPlaylistId is int
+          ? (splitReplacements[rawSavedPlaylistId] ?? rawSavedPlaylistId)
+          : null;
+      _preferredPlaylistId = savedPlaylistId;
       if (visiblePlaylists.isNotEmpty) {
         Playlist? found;
         if (savedPlaylistId != null) {
@@ -1139,6 +1167,224 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     return (_playlistLinks[playlist.id] ?? []).length;
   }
 
+  Future<Map<int, int>>? _splitMergedCategoryPlaylistsFuture;
+
+  /// Repair old merged category playlists (Ali, 24 Dec 2026):
+  /// before title+level identity, converting Food & Drink at A2
+  /// and again at B1 produced ONE playlist containing both levels,
+  /// shown as a single "A2 · B1" option. That row must become two
+  /// options. On refresh (logged-in only, because this writes),
+  /// every category-title playlist whose phrases all belong to
+  /// that category is normalized to exactly one playlist per
+  /// level: links are copied to the per-level target first, only
+  /// then is a merged row pruned/deleted, so a failure leaves the
+  /// original intact and the next refresh retries idempotently
+  /// (existing clean targets are reused). A same-title playlist
+  /// containing phrases from other categories is manual and is
+  /// never touched. Returns old playlist id -> replacement id.
+  Future<Map<int, int>> _splitMergedCategoryPlaylists() {
+    final running = _splitMergedCategoryPlaylistsFuture;
+    if (running != null) return running;
+    final future = _splitMergedCategoryPlaylistsOnce();
+    _splitMergedCategoryPlaylistsFuture = future;
+    return future.whenComplete(() {
+      if (identical(_splitMergedCategoryPlaylistsFuture, future)) {
+        _splitMergedCategoryPlaylistsFuture = null;
+      }
+    });
+  }
+
+  Future<Map<int, int>> _splitMergedCategoryPlaylistsOnce() async {
+    final replacements = <int, int>{};
+    const levelOrder = ['none', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    List<String> sortLevels(Iterable<String> levels) {
+      final sorted = levels.toSet().toList()
+        ..sort((a, b) {
+          final ai = levelOrder.indexOf(a);
+          final bi = levelOrder.indexOf(b);
+          return (ai == -1 ? levelOrder.length : ai)
+              .compareTo(bi == -1 ? levelOrder.length : bi);
+        });
+      return sorted;
+    }
+
+    final categoryTitleById = <int, String>{
+      for (final cat in _categories) cat.id: cat.title.trim().toLowerCase(),
+    };
+    final categoryTitles = categoryTitleById.values.toSet();
+    final phraseById = <int, Phrase>{for (final ph in _phrases) ph.id: ph};
+    final entriesByTitle = <String, List<_CategoryPlaylistEntry>>{};
+
+    for (final playlist in _playlists) {
+      if (isManagerOnlyPlaylist(playlist) && !canManage) continue;
+      final titleKey = playlist.title.trim().toLowerCase();
+      if (!categoryTitles.contains(titleKey)) continue;
+      final ids = (_playlistLinks[playlist.id] ?? const <int>[]).toSet().toList();
+      final groups = <String, List<int>>{};
+      var qualifies = true;
+      for (final phraseId in ids) {
+        final phrase = phraseById[phraseId];
+        if (phrase == null ||
+            categoryTitleById[phrase.categoryId] != titleKey) {
+          qualifies = false;
+          break;
+        }
+        groups.putIfAbsent(phrase.normalizedLevel, () => []).add(phraseId);
+      }
+      if (!qualifies) continue;
+      entriesByTitle.putIfAbsent(titleKey, () => []).add(
+            _CategoryPlaylistEntry(
+              playlist: playlist,
+              ids: ids,
+              groups: groups,
+              levels: sortLevels(groups.keys),
+            ),
+          );
+    }
+
+    for (final entries in entriesByTitle.values) {
+      entries.sort((a, b) => a.playlist.id.compareTo(b.playlist.id));
+      final levels = sortLevels(entries.expand((entry) => entry.levels));
+      // Already exactly one single-level option per level (or one
+      // empty row). A merged row beside a clean/empty row still
+      // needs splitting even when the counts happen to match.
+      final alreadySplit =
+          (levels.isEmpty && entries.length == 1) ||
+              (entries.length == levels.length &&
+                  entries.every((entry) => entry.levels.length == 1));
+      if (alreadySplit) continue;
+
+      try {
+        final unionByLevel = <String, Set<int>>{
+          for (final level in levels) level: <int>{},
+        };
+        for (final entry in entries) {
+          entry.groups.forEach((level, ids) {
+            unionByLevel[level]!.addAll(ids);
+          });
+        }
+
+        final targets = <String?, Playlist>{};
+        final reusedIds = <int>{};
+        if (levels.isEmpty) {
+          targets[null] = entries.first.playlist;
+        }
+        for (final level in levels) {
+          _CategoryPlaylistEntry? clean;
+          for (final entry in entries) {
+            if (entry.levels.length == 1 && entry.levels.first == level) {
+              clean = entry;
+              break;
+            }
+          }
+          if (clean != null) {
+            targets[level] = clean.playlist;
+            continue;
+          }
+          _CategoryPlaylistEntry? reusable;
+          for (final entry in entries) {
+            if (!reusedIds.contains(entry.playlist.id) &&
+                (entry.levels.length > 1 || entry.levels.isEmpty)) {
+              reusable = entry;
+              break;
+            }
+          }
+          if (reusable != null) {
+            reusedIds.add(reusable.playlist.id);
+            targets[level] = reusable.playlist;
+            continue;
+          }
+          var source = entries.first;
+          for (final entry in entries) {
+            if (entry.playlist.image != null &&
+                entry.playlist.image!.isNotEmpty) {
+              source = entry;
+              break;
+            }
+          }
+          final playlist = await SupabaseService.createPlaylist(
+            source.playlist.title,
+            source.playlist.image,
+          );
+          _playlists.insert(0, playlist);
+          _playlistLinks[playlist.id] = [];
+          targets[level] = playlist;
+        }
+
+        // Copy every level's links to its own target before any
+        // pruning/deleting, so no phrase can be lost mid-split.
+        for (final level in levels) {
+          final target = targets[level]!;
+          final wanted = unionByLevel[level]!.toList();
+          final existing = (_playlistLinks[target.id] ?? const <int>[]).toSet();
+          final missing =
+              wanted.where((id) => !existing.contains(id)).toList();
+          if (missing.isNotEmpty) {
+            await SupabaseService.addPhrasesToPlaylist(missing, target.id);
+          }
+          _playlistLinks[target.id] = [...existing, ...missing];
+        }
+
+        // From here the per-level playlists are complete; map any
+        // saved/selected merged row to the selected level's option.
+        for (final entry in entries) {
+          final replacement = targets[_selectedLevel] ??
+              (entry.levels.isNotEmpty ? targets[entry.levels.first] : null) ??
+              (levels.isNotEmpty ? targets[levels.first] : null) ??
+              targets[null];
+          if (replacement != null &&
+              replacement.id != entry.playlist.id) {
+            replacements[entry.playlist.id] = replacement.id;
+          }
+        }
+
+        final targetIds = targets.values.map((playlist) => playlist.id).toSet();
+        for (final entry in entries) {
+          if (targetIds.contains(entry.playlist.id)) continue;
+          await SupabaseService.deletePlaylist(entry.playlist.id);
+          _playlists.removeWhere((playlist) => playlist.id == entry.playlist.id);
+          _playlistLinks.remove(entry.playlist.id);
+        }
+        for (final level in levels) {
+          final target = targets[level]!;
+          final wanted = unionByLevel[level]!.toList();
+          if (reusedIds.contains(target.id)) {
+            final wantedSet = wanted.toSet();
+            final removeIds = (_playlistLinks[target.id] ?? const <int>[])
+                .where((id) => !wantedSet.contains(id))
+                .toList();
+            if (removeIds.isNotEmpty) {
+              await SupabaseService.removePhrasesFromPlaylist(
+                removeIds,
+                target.id,
+              );
+            }
+          }
+          _playlistLinks[target.id] = wanted;
+        }
+      } catch (e) {
+        // Original merged row is still there (copies may already
+        // exist); the next logged-in refresh finishes the split.
+        debugPrint('Error splitting merged category playlist: $e');
+      }
+    }
+
+    final selected = _selectedPlaylist;
+    if (selected != null && replacements.containsKey(selected.id)) {
+      for (final playlist in _playlists) {
+        if (playlist.id == replacements[selected.id]) {
+          _selectedPlaylist = playlist;
+          break;
+        }
+      }
+    }
+    if (_playlistBeforeCategory != null &&
+        replacements.containsKey(_playlistBeforeCategory)) {
+      _playlistBeforeCategory = replacements[_playlistBeforeCategory];
+    }
+    return replacements;
+  }
+
   /// Level badge for category playlists (Ali, 23 Dec 2026):
   /// converting a category creates a playlist with only the
   /// category title and picture stored on it — no category_id, no
@@ -1148,10 +1394,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// phrases actually in the playlist: a playlist whose title
   /// matches a category (the same identification categoryPlaylist
   /// uses) shows the distinct levels of its phrases, in CEFR
-  /// order — one level normally (e.g. "A2"), several joined with
-  /// " · " if it was later topped up at another level or by hand.
-  /// Manual playlists and empty ones return null (no badge). No
-  /// database change needed, and old conversions label themselves.
+  /// order. A category playlist is ONE level only:
+  /// _splitMergedCategoryPlaylists() repairs an old merged row
+  /// (e.g. Food & Drink "A2 · B1") into separate A2 and B1
+  /// playlists on refresh, so the badge on each cover is a single
+  /// level. Several levels can still show for a guest (repair
+  /// writes, so it waits for login) or a same-title playlist
+  /// containing phrases from other categories, which is treated
+  /// as manual and left alone. Manual/empty ones return null.
   String? playlistLevelLabel(Playlist playlist) {
     final title = playlist.title.trim().toLowerCase();
     final isCategoryPlaylist = _categories.any(
@@ -1272,10 +1522,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     // playlists (Ali, 24 Dec 2026): identity is title + level,
     // never title alone — matching by title only merged every
     // level's phrases into one playlist. The level is the badge
-    // label derived from the phrases inside, so an old merged
-    // playlist ("A1 · B1") matches neither level and a clean
-    // per-level playlist is created on the next toggle; the
-    // merged one stays for the user to delete.
+    // label derived from the phrases inside. An old merged
+    // playlist ("A2 · B1") is split into separate per-level
+    // playlists on refresh by _splitMergedCategoryPlaylists();
+    // if that repair could not run (guest/failed), it matches
+    // neither level here and a clean per-level playlist is
+    // created instead of topping it up.
     final wanted = _selectedLevel == 'none' ? 'None' : _selectedLevel;
     for (final pl in sameTitle) {
       if (playlistLevelLabel(pl) == wanted) return pl;

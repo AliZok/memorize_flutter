@@ -129,6 +129,51 @@ class SupabaseService {
         .eq('playlist_id', playlistId);
   }
 
+  // Bulk link/unlink helpers for splitting an old merged category
+  // playlist into one playlist per level (Ali, 24 Dec 2026).
+  // Chunked so a whole category never becomes one oversized
+  // request, and the returned rows are counted so a partial write
+  // is treated as a failure (the original merged row then stays
+  // intact and the next refresh retries).
+  static Future<void> addPhrasesToPlaylist(
+    List<int> phraseIds,
+    int playlistId,
+  ) async {
+    final ids = phraseIds.toSet().toList();
+    for (var i = 0; i < ids.length; i += 100) {
+      final chunk = ids.sublist(i, i + 100 > ids.length ? ids.length : i + 100);
+      final response = await client
+          .from('phrase_playlist')
+          .insert([
+            for (final phraseId in chunk)
+              {'phrase_id': phraseId, 'playlist_id': playlistId},
+          ])
+          .select('phrase_id, playlist_id');
+      if ((response as List).length != chunk.length) {
+        throw StateError('Bulk playlist link insert was not fully confirmed');
+      }
+    }
+  }
+
+  static Future<void> removePhrasesFromPlaylist(
+    List<int> phraseIds,
+    int playlistId,
+  ) async {
+    final ids = phraseIds.toSet().toList();
+    for (var i = 0; i < ids.length; i += 100) {
+      final chunk = ids.sublist(i, i + 100 > ids.length ? ids.length : i + 100);
+      final response = await client
+          .from('phrase_playlist')
+          .delete()
+          .eq('playlist_id', playlistId)
+          .inFilter('phrase_id', chunk)
+          .select('phrase_id, playlist_id');
+      if ((response as List).length != chunk.length) {
+        throw StateError('Bulk playlist link delete was not fully confirmed');
+      }
+    }
+  }
+
   static Future<List<int>> getPhraseIdsInPlaylist(int playlistId) async {
     final rows = await _fetchAllRows(
       'phrase_playlist',
