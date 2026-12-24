@@ -18,8 +18,13 @@ import 'profile_screen.dart';
 import 'quiz_screen.dart';
 
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, this.openCategories = false});
+  const PlayerScreen({
+    super.key,
+    this.openCategories = false,
+    this.openPlaylists = false,
+  });
   final bool openCategories;
+  final bool openPlaylists;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -27,7 +32,7 @@ class PlayerScreen extends StatefulWidget {
 
 class _PlayerScreenState extends State<PlayerScreen> {
   late bool _categoriesOpen = widget.openCategories;
-  bool _playlistOpen = false;
+  late bool _playlistOpen = widget.openPlaylists;
 
   @override
   void initState() {

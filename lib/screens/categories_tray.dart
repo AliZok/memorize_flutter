@@ -42,15 +42,21 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           children: [
             Column(
               children: [
-                // Top bar (Ali, 24 Dec 2026): context title only,
-                // close as the infrequent top-right secondary.
-                // Quiz / profile / playlists / random moved out
-                // of the top corners into the bottom nav and the
-                // player bar.
+                // Top bar (Ali, 24 Dec 2026): close top-left with
+                // the context title beside it, matching the web
+                // mobile view. Quiz / profile / playlists / random
+                // moved out of the top corners into the bottom nav
+                // and the player bar.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
                   child: Row(
                     children: [
+                      _TrayIconButton(
+                        icon: Icons.close,
+                        color: Colors.indigo,
+                        onTap: widget.onClose,
+                      ),
+                      const SizedBox(width: 4),
                       const Expanded(
                         child: Text(
                           'Categories',
@@ -60,11 +66,6 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                             color: AppColors.navyDeep,
                           ),
                         ),
-                      ),
-                      _TrayIconButton(
-                        icon: Icons.close,
-                        color: Colors.indigo,
-                        onTap: widget.onClose,
                       ),
                     ],
                   ),
