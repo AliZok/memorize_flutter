@@ -40,14 +40,12 @@ class LandingScreen extends StatelessWidget {
                   const SizedBox(width:8),
                   Flexible(child: Text(loading ? 'در حال آماده‌سازی پلی‌لیست...' : active != null ? 'پلی‌لیست فعال: ${active.title}' : 'آماده‌ی شروع', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF245B7D)))),
                 ])),
-              const SizedBox(height: 20),
-              LayoutBuilder(builder: (context, c) {
-                final buttons = [
-                  _LandingButton(label:'دیدن عبارات', sub:'VIEW PHRASES', icon:Icons.format_list_bulleted, bg:AppColors.secondary, fg:const Color(0xFF123A63), onTap:()=>open(true)),
-                  _LandingButton(label:'شروع', sub:'START', icon:Icons.play_arrow, bg:AppColors.text2, fg:Colors.white, onTap:()=>open(false)),
-                ];
-                return c.maxWidth < 430 ? Column(children:[buttons[0],const SizedBox(height:14),buttons[1]]) : Row(children:[Expanded(child:buttons[0]),const SizedBox(width:14),Expanded(child:buttons[1])]);
-              }),
+              const SizedBox(height: 32),
+              // Two big buttons stacked full-width in the lower
+              // half, logo + headline above (Ali, 24 Dec 2026).
+              _LandingButton(label:'دیدن عبارات', sub:'VIEW PHRASES', icon:Icons.format_list_bulleted, bg:AppColors.secondary, fg:const Color(0xFF123A63), onTap:()=>open(true)),
+              const SizedBox(height:14),
+              _LandingButton(label:'شروع', sub:'START', icon:Icons.play_arrow, bg:AppColors.text2, fg:Colors.white, onTap:()=>open(false)),
             ]),
           ))),
         ])),
@@ -58,7 +56,7 @@ class LandingScreen extends StatelessWidget {
 class _LandingButton extends StatelessWidget {
   const _LandingButton({required this.label,required this.sub,required this.icon,required this.bg,required this.fg,required this.onTap});
   final String label; final String sub; final IconData icon; final Color bg; final Color fg; final VoidCallback onTap;
-  @override Widget build(BuildContext context) => SizedBox(height:104, child: FilledButton(
+  @override Widget build(BuildContext context) => SizedBox(width:double.infinity, height:104, child: FilledButton(
     onPressed:onTap, style:FilledButton.styleFrom(backgroundColor:bg, foregroundColor:fg, shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24), side:const BorderSide(color:AppColors.text2,width:2))),
     child: Column(mainAxisAlignment:MainAxisAlignment.center, children:[Icon(icon,size:30),Text(label,style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900)),Text(sub,style:const TextStyle(fontSize:11,letterSpacing:1.2))]),
   ));

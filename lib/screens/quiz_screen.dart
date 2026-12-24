@@ -25,6 +25,8 @@ import '../services/quiz_progress_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
+import '../widgets/mobile_bottom_nav.dart';
+import '../providers/auth_provider.dart';
 import '../widgets/submit_button.dart';
 import '../utils/quiz_logic.dart';
 
@@ -52,7 +54,11 @@ class _Feedback {
 enum _QuizPhase { setup, quiz, result }
 
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({super.key});
+  /// Bottom-nav taps other than Quiz: pop back to the player,
+  /// which opens that destination (Ali, 24 Dec 2026).
+  final ValueChanged<int>? onNavigate;
+
+  const QuizScreen({super.key, this.onNavigate});
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -106,9 +112,7 @@ class _QuizScreenState extends State<QuizScreen>
       final level = _scope.substring('level:'.length);
       // Strict level filter, same as the web quiz: only phrases
       // whose own normalized level matches ('none' included).
-      return provider.phrases
-          .where((p) => p.normalizedLevel == level)
-          .toList();
+      return provider.phrases.where((p) => p.normalizedLevel == level).toList();
     }
     if (_scope.startsWith('playlist:')) {
       final id = int.tryParse(_scope.substring('playlist:'.length));
@@ -344,6 +348,16 @@ class _QuizScreenState extends State<QuizScreen>
     return Scaffold(
       // Same background as the profile page (Ali, 24 Dec 2026).
       backgroundColor: const Color(0xFFEAF8FF),
+      bottomNavigationBar: MobileBottomNav(
+        activeIndex: 3,
+        isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
+        onTap: (index) {
+          if (index == 3) return;
+          _audioPlayer.stop();
+          Navigator.of(context).pop();
+          widget.onNavigate?.call(index);
+        },
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -351,6 +365,11 @@ class _QuizScreenState extends State<QuizScreen>
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Row(
                 children: [
+                  _SquareIconButton(
+                    icon: Icons.close,
+                    color: AppColors.closePink,
+                    onTap: _close,
+                  ),
                   const Expanded(
                     child: Text(
                       'Quiz',
@@ -362,11 +381,7 @@ class _QuizScreenState extends State<QuizScreen>
                       ),
                     ),
                   ),
-                  _SquareIconButton(
-                    icon: Icons.close,
-                    color: AppColors.closePink,
-                    onTap: _close,
-                  ),
+                  const SizedBox(width: 48),
                 ],
               ),
             ),
@@ -405,9 +420,9 @@ class _QuizScreenState extends State<QuizScreen>
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SizedBox(height: 16),
               const Text(
                 'Quiz',
                 textAlign: TextAlign.center,
@@ -436,60 +451,55 @@ class _QuizScreenState extends State<QuizScreen>
                     style: const TextStyle(color: Color(0xFFC62828)),
                   ),
                 ),
-              Center(
-                child: ConstrainedBox(
-                  // Web quiz HoverSelect width: min(320px, 100%).
-                  constraints: const BoxConstraints(maxWidth: 320),
-                  child: HoverSelect(
-                    value: _scope,
-                    loading: _loadingSetup,
-                    options: [
-                      HoverSelectOption(
-                        value: 'all',
-                        label: 'All phrases',
-                        note: '(${_picturedCount(provider.phrases)})',
-                      ),
-                      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
-                        HoverSelectOption(
-                          value: 'level:$level',
-                          label: 'Level $level',
-                          note:
-                              '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
-                        ),
-                      if (provider.canManage)
-                        HoverSelectOption(
-                          value: 'level:none',
-                          label: 'Level None',
-                          note:
-                              '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
-                        ),
-                      const HoverSelectOption(
-                        value: 'level:C2',
-                        label: 'Level C2',
-                        note: 'Coming soon',
-                        disabled: true,
-                      ),
-                      ...provider.playlists.map(
-                        (p) => HoverSelectOption(
-                          value: 'playlist:${p.id}',
-                          label: 'Playlist: ${p.title}',
-                          note:
-                              '(${_picturedCount(provider.phrasesForPlaylist(p.id))})',
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      // Loading first, then the data work: the bar below
-                      // (and on the clicked option) paints before
-                      // _refreshSetupInfo fetches anything.
-                      setState(() {
-                        _loadingSetup = true;
-                        _scope = v;
-                      });
-                      _refreshSetupInfo();
-                    },
+              HoverSelect(
+                height: 52,
+                value: _scope,
+                loading: _loadingSetup,
+                options: [
+                  HoverSelectOption(
+                    value: 'all',
+                    label: 'All phrases',
+                    note: '(${_picturedCount(provider.phrases)})',
                   ),
-                ),
+                  for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
+                    HoverSelectOption(
+                      value: 'level:$level',
+                      label: 'Level $level',
+                      note:
+                          '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
+                    ),
+                  if (provider.canManage)
+                    HoverSelectOption(
+                      value: 'level:none',
+                      label: 'Level None',
+                      note:
+                          '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
+                    ),
+                  const HoverSelectOption(
+                    value: 'level:C2',
+                    label: 'Level C2',
+                    note: 'Coming soon',
+                    disabled: true,
+                  ),
+                  ...provider.playlists.map(
+                    (p) => HoverSelectOption(
+                      value: 'playlist:${p.id}',
+                      label: 'Playlist: ${p.title}',
+                      note:
+                          '(${_picturedCount(provider.phrasesForPlaylist(p.id))})',
+                    ),
+                  ),
+                ],
+                onChanged: (v) {
+                  // Loading first, then the data work: the bar below
+                  // (and on the clicked option) paints before
+                  // _refreshSetupInfo fetches anything.
+                  setState(() {
+                    _loadingSetup = true;
+                    _scope = v;
+                  });
+                  _refreshSetupInfo();
+                },
               ),
               const SizedBox(height: 12),
               if (_loadingSetup) ...[
@@ -522,6 +532,7 @@ class _QuizScreenState extends State<QuizScreen>
                     ),
                   ),
                 ),
+              const Spacer(),
               const SizedBox(height: 16),
               SubmitButton(
                 onPressed: _loadingSetup || _poolWithPicture < minPool
@@ -678,129 +689,132 @@ class _QuizScreenState extends State<QuizScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-        SizedBox(
-          width: 140,
-          height: 140,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
               SizedBox(
                 width: 140,
                 height: 140,
-                child: CircularProgressIndicator(
-                  value: _correctPercent / 100,
-                  strokeWidth: 12,
-                  color: AppColors.loadingStart,
-                  backgroundColor: const Color(0x331F307B),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 140,
+                      height: 140,
+                      child: CircularProgressIndicator(
+                        value: _correctPercent / 100,
+                        strokeWidth: 12,
+                        color: AppColors.loadingStart,
+                        backgroundColor: const Color(0x331F307B),
+                      ),
+                    ),
+                    Text(
+                      '$_correctPercent%',
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.loadingStart,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 16),
               Text(
-                '$_correctPercent%',
+                '$_correctCount of ${_quiz.length} correct',
                 style: const TextStyle(
-                  fontSize: 28,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: AppColors.loadingStart,
                 ),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          '$_correctCount of ${_quiz.length} correct',
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppColors.loadingStart,
-          ),
-        ),
-        Text(
-          'Score: $_score',
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: AppColors.loadingStart,
-          ),
-        ),
-        if (_skippedCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Negative marks: $_skippedCount — you skipped $_skippedCount '
-              'question${_skippedCount == 1 ? '' : 's'} unanswered.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFFC62828),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        const SizedBox(height: 8),
-        Text(
-          motivationalMessage(_correctPercent),
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.loadingStart, fontSize: 15),
-        ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              _error!,
-              style: const TextStyle(color: Color(0xFFC62828)),
-            ),
-          ),
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            Expanded(
-              child: SubmitButton(
-                onPressed: _startQuiz,
-                loading: _startingQuiz,
-                child: const Icon(Icons.refresh, size: 36),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: SubmitButton(
-                onPressed: () {
-                  setState(() {
-                    _phase = _QuizPhase.setup;
-                    _quiz = [];
-                    _answers = [];
-                    _feedback = null;
-                    _loadingSetup = true;
-                  });
-                  _refreshSetupInfo();
-                },
-                child: const Icon(Icons.add, size: 36),
-              ),
-            ),
-            if (_wrongPhraseIds.isNotEmpty) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: SubmitButton(
-                  onPressed: _creatingPlaylist || _playlistCreated
-                      ? null
-                      : _createWrongPlaylist,
-                  loading: _creatingPlaylist,
-                  child: const Icon(Icons.playlist_add, size: 36),
+              Text(
+                'Score: $_score',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.loadingStart,
                 ),
               ),
-            ],
-          ],
-        ),
-        if (_playlistCreated)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Text(
-              'Playlist "$_createdPlaylistTitle" created. Review it from the player screen.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF2E7D32),
-                fontWeight: FontWeight.bold,
+              if (_skippedCount > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Negative marks: $_skippedCount — you skipped $_skippedCount '
+                    'question${_skippedCount == 1 ? '' : 's'} unanswered.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFFC62828),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Text(
+                motivationalMessage(_correctPercent),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.loadingStart,
+                  fontSize: 15,
+                ),
               ),
-            ),
-          ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Color(0xFFC62828)),
+                  ),
+                ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: SubmitButton(
+                      onPressed: _startQuiz,
+                      loading: _startingQuiz,
+                      child: const Icon(Icons.refresh, size: 36),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SubmitButton(
+                      onPressed: () {
+                        setState(() {
+                          _phase = _QuizPhase.setup;
+                          _quiz = [];
+                          _answers = [];
+                          _feedback = null;
+                          _loadingSetup = true;
+                        });
+                        _refreshSetupInfo();
+                      },
+                      child: const Icon(Icons.add, size: 36),
+                    ),
+                  ),
+                  if (_wrongPhraseIds.isNotEmpty) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SubmitButton(
+                        onPressed: _creatingPlaylist || _playlistCreated
+                            ? null
+                            : _createWrongPlaylist,
+                        loading: _creatingPlaylist,
+                        child: const Icon(Icons.playlist_add, size: 36),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (_playlistCreated)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    'Playlist "$_createdPlaylistTitle" created. Review it from the player screen.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF2E7D32),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

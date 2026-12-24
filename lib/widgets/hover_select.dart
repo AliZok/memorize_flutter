@@ -43,6 +43,7 @@ class HoverSelect extends StatefulWidget {
   final String value;
   final bool loading;
   final ValueChanged<String> onChanged;
+  final double height;
 
   const HoverSelect({
     super.key,
@@ -50,6 +51,7 @@ class HoverSelect extends StatefulWidget {
     required this.value,
     this.loading = false,
     required this.onChanged,
+    this.height = 48,
   });
 
   @override
@@ -83,8 +85,9 @@ class _HoverSelectState extends State<HoverSelect> {
   void _scheduleClose() {
     _closeTimer?.cancel();
     final started = _pendingStartedAt;
-    final elapsed =
-        started == null ? _pendingMin : DateTime.now().difference(started);
+    final elapsed = started == null
+        ? _pendingMin
+        : DateTime.now().difference(started);
     final wait = elapsed >= _pendingMin ? Duration.zero : _pendingMin - elapsed;
     _closeTimer = Timer(wait, () {
       if (!mounted || widget.loading) return;
@@ -164,7 +167,7 @@ class _HoverSelectState extends State<HoverSelect> {
 
   Widget _buildTrigger() {
     return Container(
-      height: 48,
+      height: widget.height,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -231,9 +234,7 @@ class _HoverSelectState extends State<HoverSelect> {
     return Container(
       margin: const EdgeInsets.only(top: 7),
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(7),
-        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(7)),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.22)),
         boxShadow: [
           BoxShadow(
@@ -244,9 +245,7 @@ class _HoverSelectState extends State<HoverSelect> {
         ],
       ),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(7),
-        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(7)),
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: Container(
@@ -259,8 +258,7 @@ class _HoverSelectState extends State<HoverSelect> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final option in widget.options)
-                      _buildOption(option),
+                    for (final option in widget.options) _buildOption(option),
                   ],
                 ),
               ),
@@ -277,13 +275,13 @@ class _HoverSelectState extends State<HoverSelect> {
     final background = pending
         ? AppColors.arrow.withValues(alpha: 0.38)
         : selected
-            ? AppColors.arrow.withValues(alpha: 0.26)
-            : Colors.transparent;
+        ? AppColors.arrow.withValues(alpha: 0.26)
+        : Colors.transparent;
     final foreground = pending
         ? Colors.white
         : selected
-            ? AppColors.arrow
-            : AppColors.primary;
+        ? AppColors.arrow
+        : AppColors.primary;
     return Opacity(
       opacity: option.disabled ? 0.45 : 1,
       child: Material(

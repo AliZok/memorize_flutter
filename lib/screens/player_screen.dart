@@ -3,16 +3,19 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
+import '../providers/auth_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/loading_layer.dart';
 import '../widgets/loading_progress_bar.dart';
-import '../widgets/playlist_dropdown.dart';
+import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/playlist_thumb.dart';
 import 'categories_tray.dart';
 import 'login_screen.dart';
 import 'playlist_tray.dart';
+import 'profile_screen.dart';
+import 'quiz_screen.dart';
 
 class PlayerScreen extends StatefulWidget {
   const PlayerScreen({super.key, this.openCategories = false});
@@ -65,6 +68,143 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
+  // Bottom-nav destinations (Ali, 24 Dec 2026): the same openers
+  // that used to live in the top corners / controls dropdown,
+  // relocated into the thumb-zone bar. No new behaviour.
+  void _onNavTap(int index) {
+    switch (index) {
+      case 0:
+        setState(() {
+          _categoriesOpen = false;
+          _playlistOpen = false;
+        });
+      case 1:
+        setState(() {
+          _categoriesOpen = true;
+          _playlistOpen = false;
+        });
+      case 2:
+        setState(() => _playlistOpen = true);
+      case 3:
+        _openQuiz();
+      case 4:
+        _openAccount();
+    }
+  }
+
+  void _openQuiz() {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => QuizScreen(onNavigate: _onNavTap),
+        transitionsBuilder: (_, animation, _, child) => SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+          child: child,
+        ),
+        transitionDuration: const Duration(milliseconds: 300),
+      ),
+    );
+  }
+
+  void _openAccount() {
+    final auth = context.read<AuthProvider>();
+    if (!auth.isLoggedIn) {
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      return;
+    }
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.primary,
+      builder: (ctx) {
+        var signingOut = false;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    auth.user?.email ?? '',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.navy,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: signingOut
+                          ? null
+                          : () {
+                              Navigator.pop(ctx);
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      ProfileScreen(onNavigate: _onNavTap),
+                                ),
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.loadingStart,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                      ),
+                      child: const Text('My profile'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 52,
+                    child: OutlinedButton(
+                      onPressed: signingOut
+                          ? null
+                          : () async {
+                              setSheetState(() => signingOut = true);
+                              try {
+                                await WidgetsBinding.instance.endOfFrame;
+                                await auth.signOut();
+                                if (ctx.mounted) Navigator.pop(ctx);
+                              } catch (_) {
+                                setSheetState(() => signingOut = false);
+                              }
+                            },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.navy,
+                        side: const BorderSide(color: AppColors.navy),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                      ),
+                      child: signingOut
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 24),
+                              child: LoadingProgressBar(
+                                height: 6,
+                                rounded: true,
+                              ),
+                            )
+                          : const Text('خروج'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void dispose() {
     try {
@@ -76,6 +216,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
+    final auth = context.watch<AuthProvider>();
     final phrase = provider.currentPhrase;
     final imageUrl = phrase?.picture != null && phrase!.picture!.isNotEmpty
         ? SupabaseService.getPublicUrl(phrase.picture)
@@ -83,6 +224,69 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.stageBg,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Sticky player bar directly above the bottom nav
+          // (Ali, 24 Dec 2026): prev / random / the same one
+          // play-pause button (56dp, centred) / next, relocated
+          // from the top-left stack, the controls dropdown and
+          // the bottom-corner arrows. Shown on the phrase
+          // display; the trays get the full height above the nav.
+          if (!_categoriesOpen && !_playlistOpen)
+            Container(
+              height: 72,
+              color: AppColors.titleBg,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _SideButton(
+                            icon: Icons.chevron_left,
+                            onTap: () => provider.goToPrevious(playMain: true),
+                          ),
+                          const SizedBox(width: 8),
+                          _SideButton(
+                            icon: Icons.shuffle,
+                            playing: provider.isRandom,
+                            onTap: provider.toggleRandom,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _SideButton(
+                    icon: Icons.play_arrow,
+                    size: 56,
+                    playing: provider.isAutoplay && !provider.isUserPaused,
+                    onTap: provider.togglePlay,
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: _SideButton(
+                        icon: Icons.chevron_right,
+                        onTap: () => provider.goToNext(playMain: true),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          MobileBottomNav(
+            activeIndex: _playlistOpen ? 2 : (_categoriesOpen ? 1 : 0),
+            isLoggedIn: auth.isLoggedIn,
+            onTap: _onNavTap,
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         left: false,
@@ -106,8 +310,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
             if (phrase != null && !_playlistOpen)
               Positioned(
                 top: MediaQuery.of(context).padding.top + 8,
-                left: 64,
-                right: 64,
+                left: 16,
+                right: 16,
                 child: Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -185,98 +389,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                 ),
               ),
-            Positioned(
-              left: 0,
-              bottom: 0,
-              width: 80,
-              height: 135,
-              child: GestureDetector(
-                onTap: () => provider.goToPrevious(playMain: true),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0x088CA6A3),
-                    borderRadius: BorderRadius.only(
-                      topRight: Radius.circular(20),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.chevron_left,
-                    // Web .arrow-icon: 50px #6cd4e7 at 0.65 opacity with a
-                    // soft black text-shadow.
-                    color: Color(0xA66CD4E7),
-                    size: 50,
-                    shadows: [
-                      Shadow(
-                        offset: Offset(0, 2),
-                        blurRadius: 6,
-                        color: Color(0x8C000000),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              width: 80,
-              height: 135,
-              child: GestureDetector(
-                onTap: () => provider.goToNext(playMain: true),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0x088CA6A3),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.chevron_right,
-                    // Web .arrow-icon: 50px #6cd4e7 at 0.65 opacity with a
-                    // soft black text-shadow.
-                    color: Color(0xA66CD4E7),
-                    size: 50,
-                    shadows: [
-                      Shadow(
-                        offset: Offset(0, 2),
-                        blurRadius: 6,
-                        color: Color(0x8C000000),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (!_playlistOpen)
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 10,
-                left: 5,
-                child: Column(
-                  children: [
-                    _SideButton(
-                      // Web player menu button is mdi-menu (hamburger), not a folder.
-                      icon: Icons.menu,
-                      onTap: () => setState(() => _categoriesOpen = true),
-                    ),
-                    const SizedBox(height: 8),
-                    _SideButton(
-                      icon: Icons.play_arrow,
-                      playing: provider.isAutoplay && !provider.isUserPaused,
-                      onTap: provider.togglePlay,
-                    ),
-                  ],
-                ),
-              ),
-            // Item 4: the playlist button is a dropdown (playlists
-            // with their pictures + «نمای کلی پلی‌لیست»).
-            if (!_playlistOpen)
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 10,
-                right: 5,
-                child: PlaylistDropdownButton(
-                  onOpenOverview: () => setState(() => _playlistOpen = true),
-                ),
-              ),
             AnimatedPositioned(
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeOut,
@@ -289,10 +401,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   : MediaQuery.of(context).size.height,
               child: CategoriesTray(
                 onClose: () => setState(() => _categoriesOpen = false),
-                // The categories tray stays open underneath, so the
-                // playlist tray's back button returns to it (the
-                // previous place), not just to the word display.
-                onOpenPlaylist: () => setState(() => _playlistOpen = true),
               ),
             ),
             // Item 4: the overall playlist tray slides in from the
@@ -328,11 +436,13 @@ class _SideButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool playing;
+  final double size;
 
   const _SideButton({
     required this.icon,
     required this.onTap,
     this.playing = false,
+    this.size = 48,
   });
 
   @override
@@ -346,8 +456,8 @@ class _SideButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(4),
         child: SizedBox(
-          width: 48,
-          height: 48,
+          width: size,
+          height: size,
           child: Icon(
             icon,
             color: playing ? AppColors.playGreenIcon : AppColors.grayIcon,

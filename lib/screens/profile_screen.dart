@@ -7,7 +7,9 @@ import '../services/auth_service.dart';
 import '../services/quiz_progress_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
+import '../widgets/mobile_bottom_nav.dart';
 import 'login_screen.dart';
 
 // Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
@@ -15,7 +17,11 @@ import 'login_screen.dart';
 // progress. English UI text for future multilingual support.
 // No admin functionality lives in the app — admin stays web-only.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  /// Bottom-nav taps other than Profile: pop back to the
+  /// player, which opens that destination (Ali, 24 Dec 2026).
+  final ValueChanged<int>? onNavigate;
+
+  const ProfileScreen({super.key, this.onNavigate});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -51,7 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         user == null
             ? Future.value([])
             : SupabaseService.getUserPhraseRepeats(user.id)
-                .catchError((_) => []),
+                  .catchError((_) => []),
         QuizProgressService.loadProgress(),
       ]);
       if (!mounted) return;
@@ -65,7 +71,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       for (final link in links) {
         final id = link['playlist_id'];
         final playlistId = id is int ? id : int.tryParse('$id');
-        if (playlistId != null) counts[playlistId] = (counts[playlistId] ?? 0) + 1;
+        if (playlistId != null)
+          counts[playlistId] = (counts[playlistId] ?? 0) + 1;
       }
       setState(() {
         _role = profile?['role'] as String?;
@@ -103,9 +110,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       await context.read<AuthProvider>().signOut();
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
     } catch (_) {
       if (mounted) setState(() => _signingOut = false);
     }
@@ -118,26 +125,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = auth.user;
     final email = user?.email ?? '';
     final metadata = user?.userMetadata ?? const {};
-    final name = (metadata['full_name'] ?? metadata['name']) as String? ??
+    final name =
+        (metadata['full_name'] ?? metadata['name']) as String? ??
         (email.contains('@') ? email.split('@').first : 'Learner');
     final avatarUrl =
         (metadata['avatar_url'] ?? metadata['picture']) as String?;
     final roleLabel = _role == 'boss'
         ? 'Boss'
         : _role == 'admin'
-            ? 'Admin'
-            : 'Learner';
-    final playlistWords =
-        _playlistCounts.values.fold<int>(0, (sum, count) => sum + count);
+        ? 'Admin'
+        : 'Learner';
+    final playlistWords = _playlistCounts.values.fold<int>(
+      0,
+      (sum, count) => sum + count,
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFFEAF8FF),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Log out pinned at the bottom, above the nav
+          // (Ali, 24 Dec 2026); same button and handler.
+          if (!_loading)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+              child: SizedBox(
+                height: 54,
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _signingOut ? null : _signOut,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFC2187A),
+                    side: const BorderSide(color: Color(0x73EC55A5), width: 2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                  ),
+                  icon: _signingOut
+                      ? const SizedBox(
+                          width: 44,
+                          child: LoadingProgressBar(height: 6, rounded: true),
+                        )
+                      : const Icon(Icons.logout),
+                  label: const Text(
+                    'Log out',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+            ),
+          MobileBottomNav(
+            activeIndex: 4,
+            isLoggedIn: auth.isLoggedIn,
+            onTap: (index) {
+              if (index == 4) return;
+              Navigator.of(context).pop();
+              widget.onNavigate?.call(index);
+            },
+          ),
+        ],
+      ),
       appBar: AppBar(
         backgroundColor: AppColors.secondary,
         foregroundColor: AppColors.navy,
         elevation: 0,
-        title: const Text('My profile',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'My profile',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       body: Column(
         children: [
@@ -153,10 +209,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: LoadingProgressBar(rounded: true),
                         ),
                         SizedBox(height: 16),
-                        Text('Loading your profile…',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy)),
+                        Text(
+                          'Loading your profile…',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navy,
+                          ),
+                        ),
                       ],
                     ),
                   )
@@ -187,9 +246,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               ? 'M'
                                               : name[0].toUpperCase(),
                                           style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 34,
-                                              fontWeight: FontWeight.w900),
+                                            color: Colors.white,
+                                            fontSize: 34,
+                                            fontWeight: FontWeight.w900,
+                                          ),
                                         )
                                       : null,
                                 ),
@@ -210,24 +270,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             ),
                                           ),
                                           const SizedBox(width: 7),
-                                          const Text('SIGNED IN',
-                                              style: TextStyle(
-                                                  color: AppColors.noticeTealDeep,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w900,
-                                                  letterSpacing: 1)),
+                                          const Text(
+                                            'SIGNED IN',
+                                            style: TextStyle(
+                                              color: AppColors.noticeTealDeep,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 1,
+                                            ),
+                                          ),
                                         ],
                                       ),
                                       const SizedBox(height: 4),
-                                      Text(name,
-                                          style: const TextStyle(
-                                              fontSize: 28,
-                                              fontWeight: FontWeight.w900,
-                                              color: AppColors.navy)),
-                                      Text(email,
-                                          style: const TextStyle(
-                                              color: AppColors.noticeTeal,
-                                              fontWeight: FontWeight.w600)),
+                                      Text(
+                                        name,
+                                        style: const TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w900,
+                                          color: AppColors.navy,
+                                        ),
+                                      ),
+                                      Text(
+                                        email,
+                                        style: const TextStyle(
+                                          color: AppColors.noticeTeal,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -239,11 +308,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               runSpacing: 8,
                               children: [
                                 _badge(roleLabel, AppColors.accent),
-                                _badge('Level ${app.selectedLevelTitle}',
-                                    const Color(0xFFE0F2FE)),
+                                _badge(
+                                  'Level ${app.selectedLevelTitle}',
+                                  const Color(0xFFE0F2FE),
+                                ),
                                 if (_memberSince != null)
-                                  _badge('Member since $_memberSince',
-                                      const Color(0xFFE0F2FE)),
+                                  _badge(
+                                    'Member since $_memberSince',
+                                    const Color(0xFFE0F2FE),
+                                  ),
                               ],
                             ),
                           ],
@@ -258,21 +331,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         crossAxisSpacing: 12,
                         childAspectRatio: 1.45,
                         children: [
-                          _stat(Icons.queue_music, '${app.playlists.length}',
-                              'Playlists'),
-                          _stat(Icons.style, '$playlistWords',
-                              'Words in playlists'),
-                          _stat(Icons.repeat, '$_repeatCount',
-                              'Personal repeat settings'),
-                          _stat(Icons.local_fire_department, '$_streak',
-                              'Day streak'),
-                          _stat(Icons.school, '$_practiced',
-                              'Words practiced in quiz'),
+                          _stat(
+                            Icons.queue_music,
+                            '${app.playlists.length}',
+                            'Playlists',
+                          ),
+                          _stat(
+                            Icons.style,
+                            '$playlistWords',
+                            'Words in playlists',
+                          ),
+                          _stat(
+                            Icons.repeat,
+                            '$_repeatCount',
+                            'Personal repeat settings',
+                          ),
+                          _stat(
+                            Icons.local_fire_department,
+                            '$_streak',
+                            'Day streak',
+                          ),
+                          _stat(
+                            Icons.school,
+                            '$_practiced',
+                            'Words practiced in quiz',
+                          ),
                           _stat(Icons.verified, '$_learned', 'Learned words'),
-                          _stat(Icons.event_available, '$_due',
-                              'Due for review'),
-                          _stat(Icons.track_changes, app.selectedLevelTitle,
-                              'Current level'),
+                          _stat(
+                            Icons.event_available,
+                            '$_due',
+                            'Due for review',
+                          ),
+                          _stat(
+                            Icons.track_changes,
+                            app.selectedLevelTitle,
+                            'Current level',
+                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -280,28 +374,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: 'Your level',
                         subtitle:
                             'Choose the level shown in the category list.',
-                        child: Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
+                        child: HoverSelect(
+                          value: app.selectedLevel,
+                          options: [
                             for (final option in app.visibleLevelOptions)
-                              ChoiceChip(
-                                label: Text(option.title),
-                                selected: app.selectedLevel == option.value,
-                                onSelected: (_) =>
-                                    app.setSelectedLevel(option.value),
-                                selectedColor: AppColors.arrow,
-                                backgroundColor: Colors.white,
-                                side: const BorderSide(
-                                    color: AppColors.secondary),
-                                labelStyle: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  color: app.selectedLevel == option.value
-                                      ? AppColors.navy
-                                      : AppColors.navyDeep,
-                                ),
+                              HoverSelectOption(
+                                value: option.value,
+                                label: option.title,
                               ),
                           ],
+                          onChanged: app.setSelectedLevel,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -315,43 +397,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             for (final playlist in app.playlists)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                leading: const Icon(Icons.queue_music,
-                                    color: AppColors.text2),
-                                title: Text(playlist.title,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.navy)),
+                                leading: const Icon(
+                                  Icons.queue_music,
+                                  color: AppColors.text2,
+                                ),
+                                title: Text(
+                                  playlist.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
                                 trailing: Text(
                                   '${_playlistCounts[playlist.id] ?? 0} words',
                                   style: const TextStyle(
-                                      color: AppColors.noticeTeal,
-                                      fontWeight: FontWeight.w700),
+                                    color: AppColors.noticeTeal,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      SizedBox(
-                        height: 54,
-                        child: OutlinedButton.icon(
-                          onPressed: _signingOut ? null : _signOut,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFC2187A),
-                            side: const BorderSide(
-                                color: Color(0x73EC55A5), width: 2),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(7)),
-                          ),
-                          icon: _signingOut
-                              ? const SizedBox(
-                                  width: 44,
-                                  child: LoadingProgressBar(
-                                      height: 6, rounded: true),
-                                )
-                              : const Icon(Icons.logout),
-                          label: const Text('Log out',
-                              style: TextStyle(fontWeight: FontWeight.w900)),
                         ),
                       ),
                     ],
@@ -363,69 +428,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _badge(String text, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration:
-            BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
-        child: Text(text,
-            style: const TextStyle(
-                color: AppColors.navy,
-                fontSize: 13,
-                fontWeight: FontWeight.w800)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: AppColors.navy,
+        fontSize: 13,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 
   Widget _stat(IconData icon, String value, String label) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.secondary),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.secondary),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, color: AppColors.text2, size: 27),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 29,
+            height: 1,
+            fontWeight: FontWeight.w900,
+            color: AppColors.navy,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: AppColors.text2, size: 27),
-            const SizedBox(height: 6),
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 29,
-                    height: 1,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.navy)),
-            const SizedBox(height: 4),
-            Text(label,
-                style: const TextStyle(
-                    color: Color(0xFF52708F),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700)),
-          ],
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF52708F),
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
-  Widget _panel({required String title, String? subtitle, required Widget child}) =>
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.secondary),
+  Widget _panel({
+    required String title,
+    String? subtitle,
+    required Widget child,
+  }) => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppColors.secondary),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 23,
+            fontWeight: FontWeight.w900,
+            color: AppColors.navy,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.navy)),
-            if (subtitle != null) ...[
-              const SizedBox(height: 5),
-              Text(subtitle,
-                  style: const TextStyle(color: Color(0xFF52708F))),
-            ],
-            const SizedBox(height: 14),
-            child,
-          ],
-        ),
-      );
+        if (subtitle != null) ...[
+          const SizedBox(height: 5),
+          Text(subtitle, style: const TextStyle(color: Color(0xFF52708F))),
+        ],
+        const SizedBox(height: 14),
+        child,
+      ],
+    ),
+  );
 }

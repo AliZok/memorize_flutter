@@ -13,6 +13,7 @@ import '../widgets/category_icon.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/delete_button.dart';
 import '../widgets/phrase_card.dart';
+import '../widgets/playlist_dropdown.dart';
 
 class PlaylistTray extends StatefulWidget {
   final VoidCallback onClose;
@@ -43,31 +44,45 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       child: SafeArea(
         child: Column(
           children: [
-            // Item 4 (Ali, 18 Dec 2026): back button — the tray
-            // slides back out to the right, returning to the
-            // previous place (word display or categories tray).
-            Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8, left: 8),
-                child: Material(
-                  color: AppColors.closePink,
-                  borderRadius: BorderRadius.circular(7),
-                  child: InkWell(
-                    onTap: widget.onClose,
+            // Top bar (Ali, 24 Dec 2026): back top-left, context
+            // title, and the playlist quick-select dropdown
+            // relocated here from the player/categories top
+            // corners as the top-right secondary.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: Row(
+                children: [
+                  Material(
+                    color: AppColors.closePink,
                     borderRadius: BorderRadius.circular(7),
-                    child: const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(Icons.arrow_back, color: Colors.white),
+                    child: InkWell(
+                      onTap: widget.onClose,
+                      borderRadius: BorderRadius.circular(7),
+                      child: const SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(Icons.arrow_back, color: Colors.white),
+                      ),
                     ),
                   ),
-                ),
+                  const Expanded(
+                    child: Text(
+                      'Playlists',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.navyDeep,
+                      ),
+                    ),
+                  ),
+                  PlaylistDropdownButton(onOpenOverview: () {}),
+                ],
               ),
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -204,120 +219,117 @@ class _PlaylistTrayState extends State<PlaylistTray> {
 
   Widget _draftCard(AppProvider provider) {
     return GestureDetector(
-        onTap: () async {
-          final file = await ImagePicker().pickImage(
-            source: ImageSource.gallery,
-            imageQuality: 70,
-          );
-          if (file != null) setState(() => _cover = File(file.path));
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xCC5AB3D0),
-            borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: AppColors.lime, width: 2),
-            image: _cover != null
-                ? DecorationImage(image: FileImage(_cover!), fit: BoxFit.cover)
-                : null,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (_cover == null) ...[
-                const Icon(
-                  Icons.add_photo_alternate,
-                  color: Colors.white,
-                  size: 40,
-                ),
-                const Text(
-                  'Click to upload',
-                  style: TextStyle(color: Colors.white, fontSize: 13),
-                ),
-              ],
-              Padding(
-                padding: const EdgeInsets.all(6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _titleController,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
+      onTap: () async {
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 70,
+        );
+        if (file != null) setState(() => _cover = File(file.path));
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xCC5AB3D0),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: AppColors.lime, width: 2),
+          image: _cover != null
+              ? DecorationImage(image: FileImage(_cover!), fit: BoxFit.cover)
+              : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_cover == null) ...[
+              const Icon(
+                Icons.add_photo_alternate,
+                color: Colors.white,
+                size: 40,
+              ),
+              const Text(
+                'Click to upload',
+                style: TextStyle(color: Colors.white, fontSize: 13),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _titleController,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      decoration: const InputDecoration(
+                        hintText: 'Playlist name',
+                        hintStyle: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
                         ),
-                        decoration: const InputDecoration(
-                          hintText: 'Playlist name',
-                          hintStyle: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
-                          ),
-                          isDense: true,
-                          border: InputBorder.none,
-                        ),
+                        isDense: true,
+                        border: InputBorder.none,
                       ),
                     ),
-                    IconButton(
-                      // Spinner instead of the tick while the
-                      // playlist is being created (Ali, 18 Dec
-                      // 2026); the button stays disabled meanwhile.
-                      icon: provider.isCreatingPlaylist
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.check,
+                  ),
+                  IconButton(
+                    // Spinner instead of the tick while the
+                    // playlist is being created (Ali, 18 Dec
+                    // 2026); the button stays disabled meanwhile.
+                    icon: provider.isCreatingPlaylist
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
                               color: Colors.white,
-                              size: 18,
                             ),
-                      onPressed: provider.isBusy
-                          ? null
-                          : () async {
-                              final title = _titleController.text.trim();
-                              if (title.isEmpty) return;
-                              try {
-                                await provider.createNewPlaylist(title, _cover);
-                              } catch (_) {
-                                if (!mounted) return;
-                                showAppNotice(
-                                  context,
-                                  message: 'Could not create the playlist.',
-                                  icon: Icons.error_outline,
-                                );
-                                return;
-                              }
-                              setState(() {
-                                _creating = false;
-                                _cover = null;
-                                _titleController.clear();
-                              });
-                            },
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      // No cancelling the draft mid-creation.
-                      onPressed: provider.isCreatingPlaylist
-                          ? null
-                          : () => setState(() {
+                          )
+                        : const Icon(
+                            Icons.check,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                    onPressed: provider.isBusy
+                        ? null
+                        : () async {
+                            final title = _titleController.text.trim();
+                            if (title.isEmpty) return;
+                            try {
+                              await provider.createNewPlaylist(title, _cover);
+                            } catch (_) {
+                              if (!mounted) return;
+                              showAppNotice(
+                                context,
+                                message: 'Could not create the playlist.',
+                                icon: Icons.error_outline,
+                              );
+                              return;
+                            }
+                            setState(() {
                               _creating = false;
                               _cover = null;
                               _titleController.clear();
-                            }),
+                            });
+                          },
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 18,
                     ),
-                  ],
-                ),
+                    // No cancelling the draft mid-creation.
+                    onPressed: provider.isCreatingPlaylist
+                        ? null
+                        : () => setState(() {
+                            _creating = false;
+                            _cover = null;
+                            _titleController.clear();
+                          }),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
     );
   }
 
@@ -351,134 +363,131 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       // Active display like a category card: full square card,
       // cyan border when active, darker cover when inactive.
       child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0x4CFFFFFF),
-              borderRadius: BorderRadius.circular(7),
-              border: Border.all(
-                color: active ? AppColors.arrow : const Color(0x473988B6),
-                width: active ? 2 : 1,
+        decoration: BoxDecoration(
+          color: const Color(0x4CFFFFFF),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: active ? AppColors.arrow : const Color(0x473988B6),
+            width: active ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            playlist.image != null
+                ? CachedNetworkImage(
+                    imageUrl: playlist.image!,
+                    fit: BoxFit.contain,
+                    color: active ? null : Colors.black26,
+                    colorBlendMode: active ? null : BlendMode.darken,
+                  )
+                : Container(
+                    color: const Color(0x945AB3D0),
+                    alignment: Alignment.center,
+                    child: _placeholderIcon(provider, playlist),
+                  ),
+            Positioned(
+              top: 10,
+              left: 0,
+              right: 0,
+              child: Container(
+                color: active
+                    ? const Color(0x80000000)
+                    : const Color(0x66000000),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  playlist.title,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: active ? AppColors.arrow : Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: active ? 18 : 16,
+                  ),
+                ),
               ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                playlist.image != null
-                    ? CachedNetworkImage(
-                        imageUrl: playlist.image!,
-                        fit: BoxFit.contain,
-                        color: active ? null : Colors.black26,
-                        colorBlendMode: active ? null : BlendMode.darken,
-                      )
-                    : Container(
-                        color: const Color(0x945AB3D0),
-                        alignment: Alignment.center,
-                        child: _placeholderIcon(provider, playlist),
-                      ),
-                Positioned(
-                  top: 10,
-                  left: 0,
-                  right: 0,
-                  child: Container(
-                    color: active
-                        ? const Color(0x80000000)
-                        : const Color(0x66000000),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    child: Text(
-                      playlist.title,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: active ? AppColors.arrow : Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: active ? 18 : 16,
+            if (selecting)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0x66000000),
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: AppColors.checkOn),
+                  ),
+                  child: const Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.checkOn,
                       ),
                     ),
                   ),
                 ),
-                if (selecting)
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: const Color(0x66000000),
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(color: AppColors.checkOn),
+              ),
+            if (levelLabel != null)
+              Positioned(
+                bottom: 8,
+                left: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x8C000000),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppColors.arrow),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.layers,
+                        size: 13,
+                        color: AppColors.arrow,
                       ),
-                      child: const Center(
-                        child: SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.checkOn,
-                          ),
+                      const SizedBox(width: 3),
+                      Text(
+                        levelLabel,
+                        style: const TextStyle(
+                          color: AppColors.arrow,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
                         ),
                       ),
-                    ),
-                  ),
-                if (levelLabel != null)
-                  Positioned(
-                    bottom: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0x8C000000),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppColors.arrow),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.layers,
-                            size: 13,
-                            color: AppColors.arrow,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            levelLabel,
-                            style: const TextStyle(
-                              color: AppColors.arrow,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                // Delete is always available, even when the
-                // playlist has words (Ali, 21 Dec 2026, mirroring
-                // the web): tapping it opens the beautiful confirm
-                // dialog with the exact word count, and only a
-                // confirm deletes the links, then the playlist.
-                Positioned(
-                  bottom: 4,
-                  right: 4,
-                  // Shared DeleteButton: close-button pink,
-                  // square 7px corners, spinner while deleting.
-                  child: DeleteButton(
-                    loading: deleting,
-                    onPressed: deleting
-                        ? null
-                        : () => _confirmDeletePlaylist(provider, playlist),
+                    ],
                   ),
                 ),
-              ],
+              ),
+            // Delete is always available, even when the
+            // playlist has words (Ali, 21 Dec 2026, mirroring
+            // the web): tapping it opens the beautiful confirm
+            // dialog with the exact word count, and only a
+            // confirm deletes the links, then the playlist.
+            Positioned(
+              bottom: 4,
+              right: 4,
+              // Shared DeleteButton: close-button pink,
+              // square 7px corners, spinner while deleting.
+              child: DeleteButton(
+                loading: deleting,
+                onPressed: deleting
+                    ? null
+                    : () => _confirmDeletePlaylist(provider, playlist),
+              ),
             ),
+          ],
+        ),
       ),
     );
   }

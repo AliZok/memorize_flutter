@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 
 class SearchBox extends StatefulWidget {
@@ -42,27 +43,26 @@ class _SearchBoxState extends State<SearchBox> {
 
   @override
   Widget build(BuildContext context) {
-    // Web .SearchBox is max-width 300px, centered.
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 300),
-        child: TextField(
-          controller: _controller,
-          focusNode: widget.focusNode,
-          onChanged: widget.onChanged,
-          style: const TextStyle(color: Color(0xFF0E0B3B), fontSize: 16),
-          decoration: InputDecoration(
-            labelText: 'Search Phrase',
-            labelStyle: const TextStyle(color: Color(0xFF084A90)),
-            filled: true,
-            fillColor: AppColors.searchField,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide.none,
-            ),
-          ),
+    // Full-width row of the sticky filter group (Ali, 24 Dec
+    // 2026); same field, handler and styling as before.
+    return TextField(
+      controller: _controller,
+      focusNode: widget.focusNode,
+      onChanged: widget.onChanged,
+      style: const TextStyle(color: Color(0xFF0E0B3B), fontSize: 16),
+      decoration: InputDecoration(
+        labelText: 'Search Phrase',
+        labelStyle: const TextStyle(color: Color(0xFF084A90)),
+        filled: true,
+        fillColor: AppColors.searchField,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide.none,
         ),
       ),
     );
