@@ -15,7 +15,24 @@ import 'playlist_thumb.dart';
 class PlaylistDropdownButton extends StatelessWidget {
   final VoidCallback onOpenOverview;
 
-  const PlaylistDropdownButton({super.key, required this.onOpenOverview});
+  /// Square size; 51 on the player bar (Ali, 25 Dec 2026),
+  /// matching the prev/next side buttons and web mobile.
+  final double size;
+
+  /// On the player bar the menu must open upward, clear of the
+  /// bottom nav.
+  final bool menuAbove;
+
+  /// Small chevron badge so the square reads as a dropdown.
+  final bool showChevron;
+
+  const PlaylistDropdownButton({
+    super.key,
+    required this.onOpenOverview,
+    this.size = 48,
+    this.menuAbove = false,
+    this.showChevron = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +50,7 @@ class PlaylistDropdownButton extends StatelessWidget {
         tooltip: 'Playlists',
         enabled: !switching,
         color: const Color(0x73000000),
-        offset: const Offset(0, 52),
+        offset: menuAbove ? const Offset(0, 0) : const Offset(0, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
         // -1 is the overall-playlist-tray option; any other value
         // is a playlist id to make active.
@@ -131,8 +148,8 @@ class PlaylistDropdownButton extends StatelessWidget {
           }),
         ],
         child: Container(
-          width: 48,
-          height: 48,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
@@ -146,7 +163,7 @@ class PlaylistDropdownButton extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (selected != null)
-                PlaylistThumb(playlist: selected, size: 48)
+                PlaylistThumb(playlist: selected, size: size)
               else
                 Container(
                   decoration: BoxDecoration(
@@ -173,6 +190,24 @@ class PlaylistDropdownButton extends StatelessWidget {
                         strokeWidth: 2.5,
                         color: AppColors.checkOn,
                       ),
+                    ),
+                  ),
+                ),
+              if (showChevron)
+                Positioned(
+                  right: 2,
+                  bottom: 2,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: const BoxDecoration(
+                      color: Color(0xB3111B1F),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.expand_more,
+                      size: 13,
+                      color: AppColors.secondary,
                     ),
                   ),
                 ),

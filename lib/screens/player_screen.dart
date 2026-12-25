@@ -10,6 +10,7 @@ import '../widgets/app_notice.dart';
 import '../widgets/loading_layer.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
+import '../widgets/playlist_dropdown.dart';
 import '../widgets/playlist_thumb.dart';
 import '../widgets/restart_widget.dart';
 import 'categories_tray.dart';
@@ -199,10 +200,29 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     alignment: Alignment.centerRight,
                     child: Padding(
                       padding: const EdgeInsets.only(right: 12),
-                      child: _SideButton(
-                        icon: Icons.chevron_right,
-                        blueTint: true,
-                        onTap: () => provider.goToNext(playMain: true),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Playlist dropdown on the player bar
+                          // (Ali, 25 Dec 2026): switch the active
+                          // playlist right here, same 51dp square
+                          // + chevron as web mobile; menu opens
+                          // upward, overview item opens the tray.
+                          PlaylistDropdownButton(
+                            size: 51,
+                            menuAbove: true,
+                            showChevron: true,
+                            onOpenOverview: () =>
+                                setState(() => _playlistOpen = true),
+                          ),
+                          const SizedBox(width: 8),
+                          _SideButton(
+                            icon: Icons.chevron_right,
+                            blueTint: true,
+                            onTap: () =>
+                                provider.goToNext(playMain: true),
+                          ),
+                        ],
                       ),
                     ),
                   ),
