@@ -16,11 +16,19 @@ class SupabaseService {
 
   static final SupabaseClient client = Supabase.instance.client;
 
-  // Fetch Playlists
+  // Playlists are PER-USER (Ali, 25 Dec 2026): playlists.user_id
+  // plus own-row RLS (memorize-playlist-per-user.sql). The explicit
+  // user_id filter/insert is defence in depth; guests have none.
+  static String? get _currentUserId => client.auth.currentUser?.id;
+
+  // Fetch Playlists (only the logged-in user's own)
   static Future<List<Playlist>> getAllPlaylists() async {
+    final userId = _currentUserId;
+    if (userId == null) return [];
     final response = await client
         .from('playlists')
         .select()
+        .eq('user_id', userId)
         .order('created_at', ascending: false);
     return (response as List).map((json) => Playlist.fromJson(json)).toList();
   }
@@ -30,7 +38,11 @@ class SupabaseService {
     String title,
     String? imagePath,
   ) async {
-    final Map<String, dynamic> data = {'title': title};
+    final userId = _currentUserId;
+    if (userId == null) {
+      throw StateError('Login required to create a playlist');
+    }
+    final Map<String, dynamic> data = {'title': title, 'user_id': userId};
     if (imagePath != null) {
       data['image'] = imagePath;
     }
@@ -45,8 +57,20 @@ class SupabaseService {
   // Delete Playlist
   static Future<void> deletePlaylist(int playlistId) async {
     // First remove phrase playlist links to avoid FK constraint failures
+    final userId = _currentUserId;
+    if (userId == null) {
+      throw StateError('Login required to delete a playlist');
+    }
     await client.from('phrase_playlist').delete().eq('playlist_id', playlistId);
-    await client.from('playlists').delete().eq('id', playlistId);
+    final deleted = await client
+        .from('playlists')
+        .delete()
+        .eq('id', playlistId)
+        .eq('user_id', userId)
+        .select('id');
+    if ((deleted as List).length != 1) {
+      throw StateError('Playlist delete was not confirmed');
+    }
   }
 
   // PostgREST returns at most 1000 rows per request by default, and
@@ -110,10 +134,14 @@ class SupabaseService {
 
   // Playlist Phrase Links
   static Future<List<Map<String, dynamic>>> getAllPhrasePlaylistLinks() async {
+    final own = await getAllPlaylists();
+    final ids = own.map((p) => p.id).toList();
+    if (ids.isEmpty) return [];
     return _fetchAllRows(
       'phrase_playlist',
       columns: 'phrase_id, playlist_id',
       orderBy: ['playlist_id', 'phrase_id'],
+      filter: (query) => query.inFilter('playlist_id', ids),
     );
   }
 

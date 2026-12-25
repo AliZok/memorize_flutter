@@ -3,12 +3,15 @@ class Playlist {
   final String title;
   final String? image;
   final String? createdAt;
+  // Owner (Ali, 25 Dec 2026): playlists are per-user.
+  final String? userId;
 
   Playlist({
     required this.id,
     required this.title,
     this.image,
     this.createdAt,
+    this.userId,
   });
 
   factory Playlist.fromJson(Map<String, dynamic> json) {
@@ -17,6 +20,7 @@ class Playlist {
       title: json['title'] ?? '',
       image: json['image'],
       createdAt: json['created_at'],
+      userId: json['user_id'],
     );
   }
 
@@ -26,6 +30,7 @@ class Playlist {
       'title': title,
       'image': image,
       'created_at': createdAt,
+      'user_id': userId,
     };
   }
 }
