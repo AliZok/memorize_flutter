@@ -14,6 +14,7 @@ import 'services/memorize_audio_handler.dart';
 import 'services/supabase_service.dart';
 import 'screens/landing_screen.dart';
 import 'theme/app_colors.dart';
+import 'widgets/restart_widget.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,12 +70,16 @@ Future<void> main() async {
   );
 
   runApp(
-    MultiProvider(
+    // RestartWidget: swipe down on home restarts the app from
+    // the beginning (Ali, 25 Dec 2026).
+    RestartWidget(
+      child: MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => AppProvider()),
       ],
-      child: const MemorizeApp(),
+        child: const MemorizeApp(),
+      ),
     ),
   );
 }

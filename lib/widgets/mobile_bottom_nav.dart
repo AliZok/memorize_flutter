@@ -98,3 +98,42 @@ class MobileBottomNav extends StatelessWidget {
     );
   }
 }
+
+/// Bottom nav that floats away and back (Ali, 25 Dec 2026):
+/// tapping empty space slides it gently down while it fades
+/// out; tapping empty space again slides it back up. The
+/// layout height shrinks with it, so the page reclaims the
+/// space instead of leaving a blank strip.
+class CollapsibleMobileBottomNav extends StatelessWidget {
+  final bool visible;
+  final Widget child;
+
+  const CollapsibleMobileBottomNav({
+    super.key,
+    required this.visible,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: AnimatedAlign(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+        alignment: Alignment.topCenter,
+        heightFactor: visible ? 1 : 0,
+        child: AnimatedSlide(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeInOut,
+          offset: visible ? Offset.zero : const Offset(0, 1),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOut,
+            opacity: visible ? 1 : 0,
+            child: IgnorePointer(ignoring: !visible, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}

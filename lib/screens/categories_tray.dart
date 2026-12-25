@@ -42,21 +42,13 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           children: [
             Column(
               children: [
-                // Top bar (Ali, 24 Dec 2026): close top-left with
-                // the context title beside it, matching the web
-                // mobile view. Quiz / profile / playlists / random
-                // moved out of the top corners into the bottom nav
-                // and the player bar.
+                // Top bar: context title only. No close button
+                // (Ali, 25 Dec 2026) — every page lives in the
+                // bottom nav now, matching the web mobile view.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
-                      _TrayIconButton(
-                        icon: Icons.close,
-                        color: Colors.indigo,
-                        onTap: widget.onClose,
-                      ),
-                      const SizedBox(width: 4),
                       const Expanded(
                         child: Text(
                           'Categories',
@@ -533,35 +525,6 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-class _TrayIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final Color color;
-
-  const _TrayIconButton({
-    required this.icon,
-    required this.onTap,
-    this.color = Colors.indigo,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(7),
-      elevation: 16,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(7),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Icon(icon, color: Colors.white),
-        ),
-      ),
-    );
-  }
-}
 
 class _PhraseSentenceSwitch extends StatelessWidget {
   final AppProvider provider;

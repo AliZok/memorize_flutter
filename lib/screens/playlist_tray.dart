@@ -44,27 +44,15 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       child: SafeArea(
         child: Column(
           children: [
-            // Top bar (Ali, 24 Dec 2026): back top-left, context
-            // title, and the playlist quick-select dropdown
-            // relocated here from the player/categories top
-            // corners as the top-right secondary.
+            // Top bar: context title and the playlist
+            // quick-select dropdown as the top-right secondary.
+            // No back/close button (Ali, 25 Dec 2026) — every
+            // page lives in the bottom nav now.
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               child: Row(
                 children: [
-                  Material(
-                    color: AppColors.closePink,
-                    borderRadius: BorderRadius.circular(7),
-                    child: InkWell(
-                      onTap: widget.onClose,
-                      borderRadius: BorderRadius.circular(7),
-                      child: const SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(Icons.arrow_back, color: Colors.white),
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: 48),
                   const Expanded(
                     child: Text(
                       'Playlists',

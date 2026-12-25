@@ -11,6 +11,7 @@ import '../widgets/loading_layer.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/playlist_thumb.dart';
+import '../widgets/restart_widget.dart';
 import 'categories_tray.dart';
 import 'login_screen.dart';
 import 'playlist_tray.dart';
@@ -33,6 +34,8 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   late bool _categoriesOpen = widget.openCategories;
   late bool _playlistOpen = widget.openPlaylists;
+  // Bottom nav floats away on empty-space tap (Ali, 25 Dec 2026).
+  bool _navVisible = true;
 
   @override
   void initState() {
@@ -114,99 +117,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _openAccount() {
+    // Profile goes straight to the profile page (Ali, 25 Dec
+    // 2026): no account sheet, no logout option here — logout
+    // lives inside the profile page itself.
     final auth = context.read<AuthProvider>();
-    if (!auth.isLoggedIn) {
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
-      return;
-    }
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.primary,
-      builder: (ctx) {
-        var signingOut = false;
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    auth.user?.email ?? '',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.navy,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: signingOut
-                          ? null
-                          : () {
-                              Navigator.pop(ctx);
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      ProfileScreen(onNavigate: _onNavTap),
-                                ),
-                              );
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.loadingStart,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                      ),
-                      child: const Text('My profile'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 52,
-                    child: OutlinedButton(
-                      onPressed: signingOut
-                          ? null
-                          : () async {
-                              setSheetState(() => signingOut = true);
-                              try {
-                                await WidgetsBinding.instance.endOfFrame;
-                                await auth.signOut();
-                                if (ctx.mounted) Navigator.pop(ctx);
-                              } catch (_) {
-                                setSheetState(() => signingOut = false);
-                              }
-                            },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.navy,
-                        side: const BorderSide(color: AppColors.navy),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                      ),
-                      child: signingOut
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 24),
-                              child: LoadingProgressBar(
-                                height: 6,
-                                rounded: true,
-                              ),
-                            )
-                          : const Text('خروج'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => auth.isLoggedIn
+            ? ProfileScreen(onNavigate: _onNavTap)
+            : const LoginScreen(),
+      ),
     );
   }
 
@@ -234,13 +154,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
         children: [
           // Sticky player bar directly above the bottom nav
           // (Ali, 24 Dec 2026): prev / random / the same one
-          // play-pause button (56dp, centred) / next, relocated
+          // play-pause button (centred) / next, relocated.
+          // Bar +5dp taller with widths scaled in proportion
+          // (Ali, 25 Dec 2026): 72->77, side 48->51, play 56->60.
           // from the top-left stack, the controls dropdown and
           // the bottom-corner arrows. Shown on the phrase
           // display; the trays get the full height above the nav.
           if (!_categoriesOpen && !_playlistOpen)
             Container(
-              height: 72,
+              height: 77,
               color: AppColors.titleBg,
               child: Stack(
                 alignment: Alignment.center,
@@ -254,6 +176,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         children: [
                           _SideButton(
                             icon: Icons.chevron_left,
+                            blueTint: true,
                             onTap: () => provider.goToPrevious(playMain: true),
                           ),
                           const SizedBox(width: 8),
@@ -268,7 +191,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                   _SideButton(
                     icon: Icons.play_arrow,
-                    size: 56,
+                    size: 60,
                     playing: provider.isAutoplay && !provider.isUserPaused,
                     onTap: provider.togglePlay,
                   ),
@@ -278,6 +201,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       padding: const EdgeInsets.only(right: 12),
                       child: _SideButton(
                         icon: Icons.chevron_right,
+                        blueTint: true,
                         onTap: () => provider.goToNext(playMain: true),
                       ),
                     ),
@@ -285,10 +209,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ],
               ),
             ),
-          MobileBottomNav(
-            activeIndex: _playlistOpen ? 2 : (_categoriesOpen ? 1 : 0),
-            isLoggedIn: auth.isLoggedIn,
-            onTap: _onNavTap,
+          CollapsibleMobileBottomNav(
+            visible: _navVisible,
+            child: MobileBottomNav(
+              activeIndex: _playlistOpen ? 2 : (_categoriesOpen ? 1 : 0),
+              isLoggedIn: auth.isLoggedIn,
+              onTap: _onNavTap,
+            ),
           ),
         ],
       ),
@@ -297,7 +224,30 @@ class _PlayerScreenState extends State<PlayerScreen> {
         left: false,
         right: false,
         bottom: true,
-        child: Stack(
+        // Gestures (Ali, 25 Dec 2026): tap empty space toggles
+        // the bottom nav (controls/cards/scrolls win the arena,
+        // so only truly empty taps land here); on the home
+        // phrase display swipe left = next word, swipe right =
+        // previous, swipe down = restart the app from scratch.
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => setState(() => _navVisible = !_navVisible),
+          onHorizontalDragEnd: (details) {
+            if (_categoriesOpen || _playlistOpen) return;
+            final velocity = details.primaryVelocity ?? 0;
+            if (velocity < -250) {
+              provider.goToNext(playMain: true);
+            } else if (velocity > 250) {
+              provider.goToPrevious(playMain: true);
+            }
+          },
+          onVerticalDragEnd: (details) {
+            if (_categoriesOpen || _playlistOpen) return;
+            if ((details.primaryVelocity ?? 0) > 350) {
+              RestartWidget.restartApp(context);
+            }
+          },
+          child: Stack(
           children: [
             Positioned.fill(
               child: imageUrl != null
@@ -430,7 +380,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: LoadingProgressBar(),
               ),
             ],
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -443,17 +394,26 @@ class _SideButton extends StatelessWidget {
   final bool playing;
   final double size;
 
+  /// Prev/next (Ali, 25 Dec 2026): a little of the app theme
+  /// blue, keeping the same low opacity as before.
+  final bool blueTint;
+
   const _SideButton({
     required this.icon,
     required this.onTap,
     this.playing = false,
-    this.size = 48,
+    this.size = 51,
+    this.blueTint = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: playing ? AppColors.playGreenBg : AppColors.sideBtn,
+      color: playing
+          ? AppColors.playGreenBg
+          : blueTint
+          ? AppColors.secondary.withValues(alpha: 0.22)
+          : AppColors.sideBtn,
       // Square buttons, per Ali — no rounded-xl here.
       borderRadius: BorderRadius.circular(4),
       elevation: 8,
@@ -465,8 +425,12 @@ class _SideButton extends StatelessWidget {
           height: size,
           child: Icon(
             icon,
-            color: playing ? AppColors.playGreenIcon : AppColors.grayIcon,
-            size: 28,
+            color: playing
+                ? AppColors.playGreenIcon
+                : blueTint
+                ? AppColors.secondary.withValues(alpha: 0.9)
+                : AppColors.grayIcon,
+            size: 30,
           ),
         ),
       ),

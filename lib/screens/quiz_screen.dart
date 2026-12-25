@@ -67,6 +67,8 @@ class QuizScreen extends StatefulWidget {
 class _QuizScreenState extends State<QuizScreen>
     with SingleTickerProviderStateMixin {
   _QuizPhase _phase = _QuizPhase.setup;
+  // Bottom nav floats away on empty-space tap (Ali, 25 Dec 2026).
+  bool _navVisible = true;
   String _scope = 'all';
   List<QuizQuestion> _quiz = [];
   int _index = 0;
@@ -337,39 +339,38 @@ class _QuizScreenState extends State<QuizScreen>
     }
   }
 
-  void _close() {
-    _audioPlayer.stop();
-    Navigator.of(context).pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     return Scaffold(
       // Same background as the profile page (Ali, 24 Dec 2026).
       backgroundColor: const Color(0xFFEAF8FF),
-      bottomNavigationBar: MobileBottomNav(
-        activeIndex: 3,
-        isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
-        onTap: (index) {
-          if (index == 3) return;
-          _audioPlayer.stop();
-          Navigator.of(context).pop();
-          widget.onNavigate?.call(index);
-        },
+      bottomNavigationBar: CollapsibleMobileBottomNav(
+        visible: _navVisible,
+        child: MobileBottomNav(
+          activeIndex: 3,
+          isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
+          onTap: (index) {
+            if (index == 3) return;
+            _audioPlayer.stop();
+            Navigator.of(context).pop();
+            widget.onNavigate?.call(index);
+          },
+        ),
       ),
-      body: SafeArea(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => setState(() => _navVisible = !_navVisible),
+        child: SafeArea(
         child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Row(
                 children: [
-                  _SquareIconButton(
-                    icon: Icons.close,
-                    color: AppColors.closePink,
-                    onTap: _close,
-                  ),
+                  // No close button (Ali, 25 Dec 2026): every
+                  // page lives in the bottom nav now.
+                  const SizedBox(width: 48),
                   const Expanded(
                     child: Text(
                       'Quiz',
@@ -399,6 +400,7 @@ class _QuizScreenState extends State<QuizScreen>
               ),
             ),
           ],
+        ),
         ),
       ),
     );

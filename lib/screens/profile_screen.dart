@@ -30,6 +30,8 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
+  // Bottom nav floats away on empty-space tap (Ali, 25 Dec 2026).
+  bool _navVisible = true;
   bool _signingOut = false;
   String? _role;
   String? _memberSince;
@@ -204,18 +206,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-          MobileBottomNav(
-            activeIndex: 4,
-            isLoggedIn: auth.isLoggedIn,
-            onTap: (index) {
-              if (index == 4) return;
-              Navigator.of(context).pop();
-              widget.onNavigate?.call(index);
-            },
+          CollapsibleMobileBottomNav(
+            visible: _navVisible,
+            child: MobileBottomNav(
+              activeIndex: 4,
+              isLoggedIn: auth.isLoggedIn,
+              onTap: (index) {
+                if (index == 4) return;
+                Navigator.of(context).pop();
+                widget.onNavigate?.call(index);
+              },
+            ),
           ),
         ],
       ),
       appBar: AppBar(
+        // No back/close button (Ali, 25 Dec 2026): every page
+        // lives in the bottom nav now.
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.secondary,
         foregroundColor: AppColors.navy,
         elevation: 0,
@@ -224,7 +232,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: Column(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => setState(() => _navVisible = !_navVisible),
+        child: Column(
         children: [
           if (_loading) const LoadingProgressBar(),
           Expanded(
@@ -452,6 +463,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
           ),
         ],
+        ),
       ),
     );
   }
