@@ -12,6 +12,12 @@ class Phrase {
   final int? priority;
   // CEFR learner level: 'none' (unrestricted, default) or A1..C2.
   final String level;
+  // Oxford 5000 membership (Ali, 25 Dec 2026): the app shows ONLY
+  // is_oxford5000=true phrases; every extra stays in the database
+  // untouched but is never loaded or displayed. Defaults false so
+  // a pre-Oxford Hive cache (which has no such field) can never
+  // leak extras onto the screen before the refresh lands.
+  final bool isOxford5000;
 
   Phrase({
     required this.id,
@@ -26,6 +32,7 @@ class Phrase {
     this.secondRepeat = 1,
     this.priority,
     this.level = 'none',
+    this.isOxford5000 = false,
   });
 
   /// Normalized level: empty/null/whitespace counts as 'none'
@@ -71,6 +78,8 @@ class Phrase {
       level: (json['level'] as String?)?.trim().isNotEmpty == true
           ? json['level'] as String
           : 'none',
+      isOxford5000:
+          json['is_oxford5000'] == true || json['is_oxford5000'] == 'true',
       priority: json['priority'] != null
           ? (json['priority'] is int
                 ? json['priority']
@@ -93,6 +102,7 @@ class Phrase {
       'second_repeat': secondRepeat,
       'priority': priority,
       'level': level,
+      'is_oxford5000': isOxford5000,
     };
   }
 
@@ -109,6 +119,7 @@ class Phrase {
     int? secondRepeat,
     int? priority,
     String? level,
+    bool? isOxford5000,
   }) {
     return Phrase(
       id: id ?? this.id,
@@ -123,6 +134,7 @@ class Phrase {
       secondRepeat: secondRepeat ?? this.secondRepeat,
       priority: priority ?? this.priority,
       level: level ?? this.level,
+      isOxford5000: isOxford5000 ?? this.isOxford5000,
     );
   }
 }
