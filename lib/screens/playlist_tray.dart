@@ -40,8 +40,23 @@ class _PlaylistTrayState extends State<PlaylistTray> {
     final provider = context.watch<AppProvider>();
 
     return Material(
-      color: AppColors.secondary,
-      child: SafeArea(
+      // Warm playlist identity, unlike the sky Categories page
+      // (Ali, 25 Dec 2026); identical stops on mobile web.
+      color: AppColors.playlistBgStart,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            stops: [0, 0.52, 1],
+            colors: [
+              AppColors.playlistBgStart,
+              AppColors.playlistBgMid,
+              AppColors.playlistBgEnd,
+            ],
+          ),
+        ),
+        child: SafeArea(
         child: Column(
           children: [
             // Top bar: context title and the playlist
@@ -74,8 +89,9 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0x38EBFFFC),
+                    color: AppColors.playlistPanel,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0x8CFFFFFF)),
                   ),
                   child: Column(
                     children: [
@@ -200,6 +216,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

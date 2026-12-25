@@ -30,6 +30,16 @@ class AppColors {
   static const Color checkOn = Color(0xFF70FFE9);
   static const Color saveBtn = Color(0xFF8ADAF0);
 
+  // Playlists page identity (Ali, 25 Dec 2026): a warm
+  // peach -> pink -> lilac wash, deliberately unlike the sky
+  // `secondary` behind Categories/words, so the user knows at
+  // a glance which page they are on. Same three stops and the
+  // same translucent white panel on mobile web.
+  static const Color playlistBgStart = Color(0xFFFFD9A8);
+  static const Color playlistBgMid = Color(0xFFFFC7DD);
+  static const Color playlistBgEnd = Color(0xFFD9CCFF);
+  static const Color playlistPanel = Color(0x61FFFFFF);
+
   // Notification/snackbar teal (Ali, 21 Dec 2026): green-blue
   // #3988b6 deepening to teal, with the lists-wrapper sky
   // `secondary` (#86d4f8) as its border/badge/action colour,
