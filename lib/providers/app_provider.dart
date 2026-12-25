@@ -264,6 +264,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const int maxRepeatLoop = 20;
   final Map<int, ({int mainLoop, int totalLoop})> _userRepeats = {};
   String? _repeatsUserId;
+  bool _dataInitialized = false;
   bool _isLoggedIn = false;
   int _repeatsLoadToken = 0;
   StreamSubscription? _authSubscription;
@@ -315,6 +316,22 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _repeatsUserId = userId;
     _isLoggedIn = userId != null;
     _userRepeats.clear();
+    // Per-user playlists (Ali, 25 Dec 2026): on logout / account
+    // switch the previous user's playlists leave at once, the
+    // on-device cache is dropped, and only the new user's own
+    // playlists load. Guests have none.
+    if (_dataInitialized) {
+      stopPlaying();
+      _playlists = [];
+      _playlistLinks = {};
+      _selectedPlaylist = null;
+      _playlistPhrases = [];
+      _phraseCheckStates = {};
+      LocalStorageService.savePlaylists([]);
+      LocalStorageService.savePlaylistLinks({});
+      LocalStorageService.saveSetting('playlistsOwnerId', userId);
+      refreshData();
+    }
     final token = ++_repeatsLoadToken;
     notifyListeners();
     if (userId == null) return; // Guest: no query, defaults only.
@@ -685,6 +702,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _bindMediaControls();
     _initUserRepeats();
     _loadLocalData();
+    _dataInitialized = true;
     refreshData();
   }
 
@@ -834,7 +852,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _loadLocalData() {
-    _playlists = LocalStorageService.getPlaylists();
+    // Cached playlists/links are only shown to the user they
+    // belong to (per-user playlists, Ali 25 Dec 2026); a cache
+    // from another account (or before this fix) is ignored and
+    // the refresh below loads the current user's own.
+    final cacheOwner = LocalStorageService.getSetting('playlistsOwnerId');
+    final cacheIsOwn =
+        cacheOwner != null && cacheOwner == AuthService.currentUser?.id;
+    _playlists = cacheIsOwn ? LocalStorageService.getPlaylists() : [];
     // Oxford-only (Ali, 25 Dec 2026): a cache written before the
     // switch holds every extra phrase and has no is_oxford5000
     // field, so those rows parse as false and are dropped here —
@@ -846,7 +871,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _rebuildSearchIndex();
     _categories = LocalStorageService.getCategories();
     _mainCategories = LocalStorageService.getMainCategories();
-    _playlistLinks = LocalStorageService.getPlaylistLinks();
+    _playlistLinks =
+        cacheIsOwn ? LocalStorageService.getPlaylistLinks() : {};
     final storedLevel = LocalStorageService.getSetting('memorize-level-filter');
     if (storedLevel == 'C2') {
       // C2 was selected before it was deactivated: fall back to C1
@@ -950,6 +976,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
 
       await LocalStorageService.savePlaylists(_playlists);
+      await LocalStorageService.saveSetting(
+        'playlistsOwnerId',
+        AuthService.currentUser?.id,
+      );
       await LocalStorageService.savePhrases(_phrases);
       await LocalStorageService.saveCategories(fetchedCategories);
       await LocalStorageService.saveMainCategories(fetchedMainCategories);
