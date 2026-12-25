@@ -50,10 +50,10 @@ class SupabaseService {
   }
 
   // PostgREST returns at most 1000 rows per request by default, and
-  // the phrases table now holds 16k+ rows (full CEFR A1-C2), so every
-  // unbounded fetch pages through .range() with a stable order until
-  // a short page comes back. Without this the app silently saw only
-  // the first 1000 phrases and most levels looked empty.
+  // even the Oxford-only phrase set is ~5k rows, so every unbounded
+  // fetch pages through .range() with a stable order until a short
+  // page comes back. Without this the app silently saw only the
+  // first 1000 phrases and most levels looked empty.
   static const int _pageSize = 1000;
 
   static Future<List<Map<String, dynamic>>> _fetchAllRows(
@@ -93,11 +93,17 @@ class SupabaseService {
     return rows.map((json) => MainCategory.fromJson(json)).toList();
   }
 
-  // Fetch Phrases (all 16k+, paged; priority order like the web list)
+  // Fetch Phrases: Oxford 5000 ONLY (Ali, 25 Dec 2026). The
+  // is_oxford5000=true filter runs on the server, so the ~13.9k
+  // extra phrases stay in the database untouched (nothing is
+  // deleted) but never reach categories, playlists/player,
+  // search, quiz or any count in the app. Paged, priority order
+  // like the web list.
   static Future<List<Phrase>> getAllPhrases() async {
     final rows = await _fetchAllRows(
       'phrases',
       orderBy: ['priority', 'id'],
+      filter: (query) => query.eq('is_oxford5000', true),
     );
     return rows.map((json) => Phrase.fromJson(json)).toList();
   }

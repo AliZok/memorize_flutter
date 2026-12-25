@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/phrase.dart';
 import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
@@ -49,11 +50,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _load() async {
     final auth = context.read<AuthProvider>();
+    final app = context.read<AppProvider>();
     final user = auth.user;
     try {
       final results = await Future.wait<dynamic>([
         AuthService.getMyProfile().catchError((_) => null),
         SupabaseService.getAllPhrasePlaylistLinks().catchError((_) => []),
+        // Oxford-only counts (Ali, 25 Dec 2026): every stat below
+        // is intersected with the Oxford phrase ids, so links,
+        // repeat settings and old quiz progress for deactivated
+        // extras never inflate a profile number. The provider
+        // list is already Oxford-only; fetch it directly only if
+        // the first refresh has not landed yet (e.g. the old
+        // pre-Oxford cache was dropped and is still reloading).
+        app.phrases.isEmpty
+            ? SupabaseService.getAllPhrases().catchError((_) => <Phrase>[])
+            : Future.value(app.phrases),
         user == null
             ? Future.value([])
             : SupabaseService.getUserPhraseRepeats(user.id)
@@ -63,12 +75,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       final profile = results[0] as Map<String, dynamic>?;
       final links = results[1] as List;
-      final repeats = results[2] as List;
-      final progress = results[3] as Map<String, dynamic>;
-      final phrases = (progress['phrases'] as Map?) ?? {};
+      final oxfordIds = {
+        for (final phrase in List<Phrase>.from(results[2] as List)) phrase.id,
+      };
+      final repeats = results[3] as List;
+      final progress = results[4] as Map<String, dynamic>;
+      final allProgress = (progress['phrases'] as Map?) ?? {};
+      final phrases = {
+        for (final entry in allProgress.entries)
+          if (oxfordIds.contains(int.tryParse('${entry.key}')))
+            entry.key: entry.value,
+      };
       final today = DateTime.now().toIso8601String().substring(0, 10);
       final counts = <int, int>{};
       for (final link in links) {
+        final phraseId = link['phrase_id'] is int
+            ? link['phrase_id'] as int
+            : int.tryParse('${link['phrase_id']}');
+        if (!oxfordIds.contains(phraseId)) continue;
         final id = link['playlist_id'];
         final playlistId = id is int ? id : int.tryParse('$id');
         if (playlistId != null)
@@ -82,7 +106,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? null
             : '${date.day}/${date.month}/${date.year}';
         _playlistCounts = counts;
-        _repeatCount = repeats.length;
+        _repeatCount = repeats.where((row) {
+          final phraseId = row['phrase_id'] is int
+              ? row['phrase_id'] as int
+              : int.tryParse('${row['phrase_id']}');
+          return oxfordIds.contains(phraseId);
+        }).length;
         _streak = progress['streak'] as int? ?? 0;
         _practiced = phrases.length;
         _learned = phrases.values

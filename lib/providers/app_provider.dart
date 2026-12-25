@@ -67,8 +67,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // 'memorize-level-filter'). STRICT filtering, category area only:
   // a phrase shows only at its own level; playlists/player unaffected.
   // C2 is deactivated in the UI (Ali, 21 Dec 2026): it is not a
-  // selectable level, so its category list never shows. C2 phrases
-  // are still loaded and indexed, so global search still finds them.
+  // selectable level, so its category list never shows. Since the
+  // Oxford-only switch (Ali, 25 Dec 2026) no C2/'none' phrase is
+  // loaded at all (Oxford 5000 ends at C1), so search, quiz and
+  // playlists cannot surface them either; the rows stay in the
+  // database, only deactivated in the app.
   static const List<({String value, String title})> levelOptions = [
     (value: 'none', title: 'None'),
     (value: 'A1', title: 'A1'),
@@ -832,7 +835,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void _loadLocalData() {
     _playlists = LocalStorageService.getPlaylists();
-    _phrases = LocalStorageService.getPhrases();
+    // Oxford-only (Ali, 25 Dec 2026): a cache written before the
+    // switch holds every extra phrase and has no is_oxford5000
+    // field, so those rows parse as false and are dropped here —
+    // extras must not show even for the first frame or offline.
+    // The refresh below then loads the real Oxford set.
+    _phrases = LocalStorageService.getPhrases()
+        .where((p) => p.isOxford5000)
+        .toList();
     _rebuildSearchIndex();
     _categories = LocalStorageService.getCategories();
     _mainCategories = LocalStorageService.getMainCategories();
@@ -909,7 +919,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       final linksRaw = await SupabaseService.getAllPhrasePlaylistLinks();
 
       _playlists = fetchedPlaylists;
-      _phrases = fetchedPhrases;
+      // Server already filters is_oxford5000=true; re-check here
+      // so _phrases (categories, search index, quiz pool, player
+      // queue and every count derived from it) is Oxford-only by
+      // construction, whatever a future query change returns.
+      _phrases = fetchedPhrases.where((p) => p.isOxford5000).toList();
       _rebuildSearchIndex();
       _categories = fetchedCategories;
       _mainCategories = fetchedMainCategories;
@@ -936,7 +950,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
 
       await LocalStorageService.savePlaylists(_playlists);
-      await LocalStorageService.savePhrases(fetchedPhrases);
+      await LocalStorageService.savePhrases(_phrases);
       await LocalStorageService.saveCategories(fetchedCategories);
       await LocalStorageService.saveMainCategories(fetchedMainCategories);
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
@@ -1155,16 +1169,38 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }).toList();
   }
 
-  bool isPlaylistEmpty(Playlist playlist) {
-    return (_playlistLinks[playlist.id] ?? []).isEmpty;
+  // Oxford phrase ids, cached against the exact phrase list they
+  // were built from (same pattern as the level-label cache).
+  Set<int>? _oxfordIdsCache;
+  List<Phrase>? _oxfordIdsSource;
+  Set<int> get _oxfordIds {
+    if (_oxfordIdsCache == null || !identical(_oxfordIdsSource, _phrases)) {
+      _oxfordIdsSource = _phrases;
+      _oxfordIdsCache = {for (final ph in _phrases) ph.id};
+    }
+    return _oxfordIdsCache!;
   }
 
-  /// Exact number of words currently in [playlist], for the
-  /// delete confirmation (Ali, 21 Dec 2026). Links for every
-  /// playlist are loaded in refreshData, so this is the real
-  /// count even for a playlist that is not selected.
+  /// True when [playlist] holds no Oxford word. Raw links to
+  /// deactivated extra phrases stay in the database (and in
+  /// _playlistLinks, so the merged-playlist repair still sees
+  /// them and never prunes/deletes them), but they are invisible:
+  /// a playlist of only extras reads as empty, exactly like the
+  /// player queue, which intersects links with _phrases.
+  bool isPlaylistEmpty(Playlist playlist) {
+    return playlistWordCount(playlist) == 0;
+  }
+
+  /// Exact number of Oxford words currently in [playlist], for
+  /// the delete confirmation (Ali, 21 Dec 2026) and playlist
+  /// counts. Links for every playlist are loaded in refreshData,
+  /// so this is the real visible count even for a playlist that
+  /// is not selected; links to deactivated extras do not count.
   int playlistWordCount(Playlist playlist) {
-    return (_playlistLinks[playlist.id] ?? []).length;
+    final oxfordIds = _oxfordIds;
+    return (_playlistLinks[playlist.id] ?? const <int>[])
+        .where(oxfordIds.contains)
+        .length;
   }
 
   Future<Map<int, int>>? _splitMergedCategoryPlaylistsFuture;
