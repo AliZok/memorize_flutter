@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'logo_data.dart';
 
 /// Canonical mobile bottom navigation (Ali, 24 Dec 2026): the
 /// frequent destinations that used to sit in the top corners
@@ -63,13 +66,26 @@ class MobileBottomNav extends StatelessWidget {
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(999),
                             ),
-                            child: Icon(
-                              items[i].icon,
-                              size: 24,
-                              color: i == activeIndex
-                                  ? AppColors.navyDeep
-                                  : const Color(0xFF5C6B8A),
-                            ),
+                            // Site logo is the Home button (Ali,
+                            // 25 Dec 2026), same as web mobile.
+                            child: i == 0
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Image.memory(
+                                      base64Decode(memorizeLogoBase64),
+                                      width: 24,
+                                      height: 24,
+                                      fit: BoxFit.cover,
+                                      semanticLabel: 'Memorize Me home',
+                                    ),
+                                  )
+                                : Icon(
+                                    items[i].icon,
+                                    size: 24,
+                                    color: i == activeIndex
+                                        ? AppColors.navyDeep
+                                        : const Color(0xFF5C6B8A),
+                                  ),
                           ),
                           const SizedBox(height: 2),
                           Text(
