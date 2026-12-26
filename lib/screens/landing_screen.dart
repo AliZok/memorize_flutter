@@ -9,6 +9,7 @@ import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
+import '../widgets/page_title.dart';
 import '../widgets/submit_button.dart';
 import 'login_screen.dart';
 import 'player_screen.dart';
@@ -183,17 +184,11 @@ class _LandingScreenState extends State<LandingScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 14),
-                            Text(
+                            const SizedBox(height: PageTitle.spacingAfter),
+                            PageTitle(
                               s.headline,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 32,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF123A63),
-                              ),
+                              color: const Color(0xFF123A63),
                             ),
-                            const SizedBox(height: 16),
                             // Active playlist: tapping goes to
                             // the Playlists page (Ali, 26 Dec).
                             InkWell(

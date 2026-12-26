@@ -26,6 +26,7 @@ import '../theme/app_colors.dart';
 import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
+import '../widgets/page_title.dart';
 import '../providers/auth_provider.dart';
 import '../services/language_service.dart';
 import '../widgets/submit_button.dart';
@@ -83,8 +84,6 @@ class _QuizScreenState extends State<QuizScreen>
   bool _loadingSetup = true;
   String? _error;
   int _poolWithPicture = 0;
-  int _dueCount = 0;
-  int _streak = 0;
 
   bool _creatingPlaylist = false;
   bool _startingQuiz = false;
@@ -134,15 +133,9 @@ class _QuizScreenState extends State<QuizScreen>
     if (!mounted) return;
     final provider = context.read<AppProvider>();
     final pool = _scopePool(provider);
-    final due = await QuizProgressService.getDueCount(
-      pool.map((p) => p.id).toList(),
-    );
-    final streak = await QuizProgressService.getStreak();
     if (!mounted) return;
     setState(() {
       _poolWithPicture = countWithPicture(pool);
-      _dueCount = due;
-      _streak = streak;
       _loadingSetup = false;
     });
   }
@@ -244,8 +237,6 @@ class _QuizScreenState extends State<QuizScreen>
     if (!isCorrect) _shakeController.forward(from: 0);
     // Only test answers drive the spaced-repetition engine.
     await QuizProgressService.recordAnswer(q.phraseId, isCorrect);
-    _streak = await QuizProgressService.getStreak();
-    if (mounted) setState(() {});
     // After answering, speak the MEANING (second voice). Fall back to
     // the word itself when a phrase has no second voice recorded.
     await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
@@ -266,7 +257,6 @@ class _QuizScreenState extends State<QuizScreen>
       );
     });
     await QuizProgressService.recordAnswer(q.phraseId, false);
-    _streak = await QuizProgressService.getStreak();
     await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
     _revealTimer = Timer(const Duration(seconds: 1), () {
       if (!mounted) return;
@@ -386,28 +376,9 @@ class _QuizScreenState extends State<QuizScreen>
         child: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: Row(
-                  children: [
-                    // No close button (Ali, 25 Dec 2026): every
-                    // page lives in the bottom nav now.
-                    const SizedBox(width: 48),
-                    Expanded(
-                      child: Text(
-                        s.quiz,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.loadingStart,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 48),
-                  ],
-                ),
-              ),
+              // No small duplicate quiz title above the big
+              // one (Ali, 26 Dec 2026): the setup page keeps
+              // only the big centred PageTitle.
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -448,16 +419,7 @@ class _QuizScreenState extends State<QuizScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 28),
-              Text(
-                s.quiz,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.loadingStart,
-                ),
-              ),
-              const SizedBox(height: 10),
+              PageTitle(s.quiz, color: AppColors.loadingStart),
               Text(
                 s.whichPicture,
                 textAlign: s.align,
@@ -527,35 +489,13 @@ class _QuizScreenState extends State<QuizScreen>
                   _refreshSetupInfo();
                 },
               ),
-              const SizedBox(height: 12),
+              // No sentences under the dropdown (Ali, 26 Dec
+              // 2026): the pool-info and need-four lines were
+              // removed; only the loading bar stays.
               if (_loadingSetup) ...[
+                const SizedBox(height: 12),
                 const LoadingProgressBar(rounded: true),
-                const SizedBox(height: 12),
-                Text(
-                  s.loadingQuiz,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.loadingStart),
-                ),
-                const SizedBox(height: 12),
               ],
-              if (!_loadingSetup)
-                Text(
-                  s.poolInfo(_poolWithPicture, _dueCount, _streak),
-                  textAlign: s.align,
-                  style: const TextStyle(color: AppColors.loadingStart),
-                ),
-              if (!_loadingSetup && _poolWithPicture < minPool)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    s.needFour,
-                    textAlign: s.align,
-                    style: TextStyle(
-                      color: Color(0xFFC62828),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
               const SizedBox(height: 28),
             ],
           ),

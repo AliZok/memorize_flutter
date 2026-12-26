@@ -12,6 +12,7 @@ import '../theme/app_colors.dart';
 import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
+import '../widgets/page_title.dart';
 import 'login_screen.dart';
 
 // Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
@@ -232,7 +233,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: AppColors.secondary,
         foregroundColor: AppColors.navy,
         elevation: 0,
-        title: Text(s.myProfile, style: TextStyle(fontWeight: FontWeight.w800)),
+        // Centred page title, like every page (Ali, 26 Dec
+        // 2026).
+        centerTitle: true,
+        title: Text(
+          s.myProfile,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
@@ -262,7 +270,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     )
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                      padding: const EdgeInsets.fromLTRB(
+                        20,
+                        PageTitle.spacingAfter,
+                        20,
+                        28,
+                      ),
                       children: [
                         Container(
                           padding: const EdgeInsets.all(22),
@@ -565,7 +578,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             width: double.infinity,
             child: Text(
               title,
-              textAlign: s.align,
+              // Titles centred on every page (Ali, 26 Dec
+              // 2026); the subtitle sentence below stays
+              // right-aligned in Persian.
+              textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.w900,
@@ -574,7 +590,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: PageTitle.spacingAfter),
             SizedBox(
               width: double.infinity,
               child: Text(
@@ -584,7 +600,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: PageTitle.spacingAfter),
           child,
         ],
       ),

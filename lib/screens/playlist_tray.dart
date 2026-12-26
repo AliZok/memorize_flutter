@@ -13,6 +13,7 @@ import '../widgets/app_notice.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/delete_button.dart';
+import '../widgets/page_title.dart';
 import '../widgets/phrase_card.dart';
 import '../widgets/playlist_dropdown.dart';
 
@@ -67,27 +68,22 @@ class _PlaylistTrayState extends State<PlaylistTray> {
               // page lives in the bottom nav now.
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                child: Row(
+                child: Stack(
+                  alignment: Alignment.topCenter,
                   children: [
-                    const SizedBox(width: 48),
-                    Expanded(
-                      child: Text(
-                        s.playlists,
-                        textAlign: s.align,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.navyDeep,
-                        ),
-                      ),
+                    // Centred shared page title (Ali, 26 Dec
+                    // 2026), same size/spacing as every page.
+                    PageTitle(s.playlists),
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: PlaylistDropdownButton(onOpenOverview: () {}),
                     ),
-                    PlaylistDropdownButton(onOpenOverview: () {}),
                   ],
                 ),
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -181,7 +177,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: PageTitle.spacingAfter),
                           if (provider.playlistPhrases.isEmpty)
                             Padding(
                               padding: const EdgeInsets.all(16),

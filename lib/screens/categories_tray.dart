@@ -7,6 +7,7 @@ import '../providers/app_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_icon.dart';
+import '../widgets/page_title.dart';
 import '../widgets/phrase_card.dart';
 import '../widgets/search_box.dart';
 
@@ -84,22 +85,11 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                 ],
                 // Page title below the other buttons/controls,
                 // exactly above the categories, bigger (Ali,
-                // 26 Dec 2026). Persian title right-aligned,
-                // layout LTR.
+                // 26 Dec 2026). Centred with the shared
+                // PageTitle spacing, like every page.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Text(
-                      S.of(context).phrases,
-                      textAlign: S.of(context).align,
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.navyDeep,
-                      ),
-                    ),
-                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: PageTitle(S.of(context).phrases),
                 ),
                 Expanded(child: _content(provider, searching)),
               ],
@@ -206,7 +196,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       ];
       return GridView.builder(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           // Square cards (Ali, 22 Dec 2026): category pictures

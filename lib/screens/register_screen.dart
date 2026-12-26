@@ -12,6 +12,7 @@ import '../services/auth_service.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/mobile_bottom_nav.dart';
+import '../widgets/page_title.dart';
 import '../widgets/submit_button.dart';
 import '../widgets/app_notice.dart';
 import 'bottom_nav_navigation.dart';
@@ -169,16 +170,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           child: Column(
                             children: [
-                              const Text(
+                              const PageTitle(
                                 'Memorize',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.loadingStart,
-                                ),
+                                color: AppColors.loadingStart,
                               ),
-                              const SizedBox(height: 10),
                               SizedBox(
                                 width: double.infinity,
                                 child: Text(
