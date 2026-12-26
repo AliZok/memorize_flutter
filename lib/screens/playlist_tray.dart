@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
@@ -32,7 +29,6 @@ class _PlaylistTrayState extends State<PlaylistTray> {
   // (Ali, 26 Dec 2026). Null = only the playlists are shown.
   int? _revealedPlaylistId;
   final _titleController = TextEditingController();
-  File? _cover;
 
   @override
   void dispose() {
@@ -224,37 +220,23 @@ class _PlaylistTrayState extends State<PlaylistTray> {
 
   Widget _draftCard(AppProvider provider) {
     final s = S.of(context);
-    return GestureDetector(
-      onTap: () async {
-        final file = await ImagePicker().pickImage(
-          source: ImageSource.gallery,
-          imageQuality: 70,
-        );
-        if (file != null) setState(() => _cover = File(file.path));
-      },
-      child: Container(
+    // Picture upload hidden for now: no upload space yet and
+    // creating with a picture errors (Ali, 26 Dec 2026).
+    // Name-only creation; playlist icon as the cover.
+    return Container(
         decoration: BoxDecoration(
           color: const Color(0xCC5AB3D0),
           borderRadius: BorderRadius.circular(7),
           border: Border.all(color: AppColors.lime, width: 2),
-          image: _cover != null
-              ? DecorationImage(image: FileImage(_cover!), fit: BoxFit.cover)
-              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (_cover == null) ...[
-              const Icon(
-                Icons.add_photo_alternate,
-                color: Colors.white,
-                size: 40,
-              ),
-              Text(
-                s.clickToUpload,
-                style: TextStyle(color: Colors.white, fontSize: 13),
-              ),
-            ],
+            const Icon(
+              Icons.queue_music,
+              color: Colors.white,
+              size: 48,
+            ),
             Padding(
               padding: const EdgeInsets.all(6),
               child: Row(
@@ -298,7 +280,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             final title = _titleController.text.trim();
                             if (title.isEmpty) return;
                             try {
-                              await provider.createNewPlaylist(title, _cover);
+                              await provider.createNewPlaylist(title, null);
                             } catch (_) {
                               if (!mounted) return;
                               showAppNotice(
@@ -310,7 +292,6 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                             }
                             setState(() {
                               _creating = false;
-                              _cover = null;
                               _titleController.clear();
                             });
                           },
@@ -326,7 +307,6 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         ? null
                         : () => setState(() {
                             _creating = false;
-                            _cover = null;
                             _titleController.clear();
                           }),
                   ),
@@ -335,7 +315,6 @@ class _PlaylistTrayState extends State<PlaylistTray> {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -347,7 +326,8 @@ class _PlaylistTrayState extends State<PlaylistTray> {
         return Icon(categoryIcon(c.id), size: 48, color: AppColors.text2);
       }
     }
-    return const Text('🎵', style: TextStyle(fontSize: 32));
+    // No picture: playlist icon placeholder (Ali, 26 Dec 2026).
+    return const Icon(Icons.queue_music, size: 48, color: AppColors.text2);
   }
 
   Widget _playlistCard(AppProvider provider, Playlist playlist) {
@@ -389,12 +369,17 @@ class _PlaylistTrayState extends State<PlaylistTray> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            playlist.image != null
+            playlist.image != null && playlist.image!.isNotEmpty
                 ? CachedNetworkImage(
                     imageUrl: playlist.image!,
                     fit: BoxFit.contain,
                     color: active ? null : Colors.black26,
                     colorBlendMode: active ? null : BlendMode.darken,
+                    errorWidget: (_, _, _) => Container(
+                      color: const Color(0x945AB3D0),
+                      alignment: Alignment.center,
+                      child: _placeholderIcon(provider, playlist),
+                    ),
                   )
                 : Container(
                     color: const Color(0x945AB3D0),
