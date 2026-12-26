@@ -12,7 +12,7 @@ import 'logo_data.dart';
 /// controls dropdown) relocated into one thumb-zone bar, matching
 /// the web mobile view. Same handlers as before — this bar only
 /// moves where they are tapped. 64dp tall plus the safe-area
-/// inset, five equal slots, icon + 11sp label, >=48dp targets.
+/// five equal slots, icon + 11sp label, >=48dp targets.
 class MobileBottomNav extends StatelessWidget {
   /// 0 Home, 1 Phrases, 2 Playlists, 3 Quiz, 4 Profile.
   final int activeIndex;
@@ -49,8 +49,13 @@ class MobileBottomNav extends StatelessWidget {
             top: BorderSide(color: AppColors.secondary, width: 1.5),
           ),
         ),
+        // App height runs right down to the Android system
+        // navigation bar (back/circle/square): NO bottom
+        // safe-area inset under this toolbar, no dead gap
+        // (Ali, 26 Dec 2026).
         child: SafeArea(
           top: false,
+          bottom: false,
           child: SizedBox(
             height: 64,
             child: Row(

@@ -113,6 +113,7 @@ class _LandingScreenState extends State<LandingScreen> {
             ),
           ),
           child: SafeArea(
+            bottom: false,
             child: Stack(
               children: [
                 if (loading)

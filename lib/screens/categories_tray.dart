@@ -40,6 +40,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
     return Material(
       color: AppColors.secondary,
       child: SafeArea(
+        bottom: false,
         child: Stack(
           children: [
             Column(
