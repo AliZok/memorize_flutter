@@ -374,7 +374,7 @@ class _QuizScreenState extends State<QuizScreen>
         behavior: HitTestBehavior.translucent,
         onTap: () => setState(() => _navVisible = !_navVisible),
         child: SafeArea(
-          bottom: false,
+          bottom: true,
           child: Column(
             children: [
               // No small duplicate quiz title above the big

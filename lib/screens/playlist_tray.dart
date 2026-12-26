@@ -59,7 +59,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
           ),
         ),
         child: SafeArea(
-          bottom: false,
+          bottom: true,
           child: Column(
             children: [
               // Centred shared page title (Ali, 26 Dec 2026),

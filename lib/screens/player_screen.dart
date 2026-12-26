@@ -243,7 +243,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         top: false,
         left: false,
         right: false,
-        bottom: false,
+        bottom: true,
         // Gestures (Ali, 25 Dec 2026): tap empty space toggles
         // the bottom nav (controls/cards/scrolls win the arena,
         // so only truly empty taps land here); on the home

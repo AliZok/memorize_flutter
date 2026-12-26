@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         child: SafeArea(
-          bottom: false,
+          bottom: true,
           child: Column(
             children: [
               Align(

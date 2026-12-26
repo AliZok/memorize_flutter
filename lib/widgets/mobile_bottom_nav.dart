@@ -49,13 +49,14 @@ class MobileBottomNav extends StatelessWidget {
             top: BorderSide(color: AppColors.secondary, width: 1.5),
           ),
         ),
-        // App height runs right down to the Android system
-        // navigation bar (back/circle/square): NO bottom
-        // safe-area inset under this toolbar, no dead gap
+        // App height ends AT the Android system navigation
+        // bar (back/circle/square): bottom safe-area inset
+        // ON, so this toolbar sits fully visible and tappable
+        // directly above the system bar, never under it
         // (Ali, 26 Dec 2026).
         child: SafeArea(
           top: false,
-          bottom: false,
+          bottom: true,
           child: SizedBox(
             height: 64,
             child: Row(
