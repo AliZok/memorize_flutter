@@ -5,12 +5,16 @@
 // sign-up returns a session right away and the user lands straight in
 // the app (no "check your email" step).
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/submit_button.dart';
 import '../widgets/app_notice.dart';
+import 'bottom_nav_navigation.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -97,6 +101,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
+      // Bottom toolbar visible here too, same as login
+      // (Ali, 26 Dec 2026); submit pinned above it.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: SubmitButton(
+              onPressed: _loading ? null : _handleRegister,
+              loading: _loading,
+              child: Text(s.register),
+            ),
+          ),
+          MobileBottomNav(
+            activeIndex: 4,
+            isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
+            onTap: (index) =>
+                handleAuthBottomNavTap(context, index, fromRegister: true),
+          ),
+        ],
+      ),
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -154,10 +179,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              Text(
-                                s.createAccount,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Color(0xFF5C6B8A)),
+                              SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  s.createAccount,
+                                  textAlign: s.align,
+                                  style: TextStyle(color: Color(0xFF5C6B8A)),
+                                ),
                               ),
                               const SizedBox(height: 34),
                               TextField(
@@ -261,16 +289,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ],
                   ),
-                ),
-              ),
-              // Primary submit pinned full-width near the bottom
-              // (Ali, 24 Dec 2026); same uploader submit style.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                child: SubmitButton(
-                  onPressed: _loading ? null : _handleRegister,
-                  loading: _loading,
-                  child: Text(s.register),
                 ),
               ),
             ],

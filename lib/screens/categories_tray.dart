@@ -43,27 +43,9 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           children: [
             Column(
               children: [
-                // Top bar: context title only. No close button
-                // (Ali, 25 Dec 2026) — every page lives in the
-                // bottom nav now, matching the web mobile view.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          S.of(context).phrases,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navyDeep,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Filter group sticky under the top bar, directly
+                // No close button (Ali, 25 Dec 2026) — every
+                // page lives in the bottom nav now.
+                // Filter group sticky at the top, directly
                 // above the content it filters (Ali, 24 Dec 2026):
                 // search full-width, then level dropdown and the
                 // Phrase/Sentence toggle side by side. Same
@@ -100,7 +82,25 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                     onBack: provider.clearPhraseCategory,
                   ),
                 ],
-                const SizedBox(height: 8),
+                // Page title below the other buttons/controls,
+                // exactly above the categories, bigger (Ali,
+                // 26 Dec 2026). Persian title right-aligned,
+                // layout LTR.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      S.of(context).phrases,
+                      textAlign: S.of(context).align,
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.navyDeep,
+                      ),
+                    ),
+                  ),
+                ),
                 Expanded(child: _content(provider, searching)),
               ],
             ),
@@ -121,36 +121,35 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
-              child: Column(
-                children: [
-                  Text(
-                    '${_persianDigits(results.length)} نتیجه برای '
-                    '"${provider.activeSearchQuery}"',
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+            child: Column(
+              children: [
+                Text(
+                  '${_persianDigits(results.length)} نتیجه برای '
+                  '"${provider.activeSearchQuery}"',
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.navy,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (results.length > shown)
+                  const Text(
+                    '۲۰۰ تای اول نمایش داده شد',
+                    textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.navy,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                    style: TextStyle(
+                      color: AppColors.text2,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (results.length > shown)
-                    const Text(
-                      '۲۰۰ تای اول نمایش داده شد',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.text2,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
           Expanded(
@@ -493,33 +492,31 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 36),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                provider.selectedMainCategoryId == 2
-                    ? Icons.article_outlined
-                    : Icons.text_fields,
-                size: 64,
-                color: const Color(0xFF3988B6).withValues(alpha: 0.75),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              provider.selectedMainCategoryId == 2
+                  ? Icons.article_outlined
+                  : Icons.text_fields,
+              size: 64,
+              color: const Color(0xFF3988B6).withValues(alpha: 0.75),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              provider.categoriesEmptyText,
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.text2,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 10),
-              Text(
-                provider.categoriesEmptyText,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.text2,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

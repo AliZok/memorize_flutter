@@ -16,7 +16,8 @@ import 'login_screen.dart';
 
 // Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
 // current level, playlists, personal repeat settings and quiz
-// progress. UI text follows the text-language setting (fa RTL default).
+// progress. UI text follows the text-language setting (fa default;
+// layout stays LTR, only Persian sentences right-aligned).
 // No admin functionality lives in the app — admin stays web-only.
 class ProfileScreen extends StatefulWidget {
   /// Bottom-nav taps other than Profile: pop back to the
@@ -548,31 +549,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String title,
     String? subtitle,
     required Widget child,
-  }) => Container(
-    padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.92),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppColors.secondary),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.w900,
-            color: AppColors.navy,
+  }) {
+    final s = S.of(context);
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.secondary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              title,
+              textAlign: s.align,
+              style: const TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w900,
+                color: AppColors.navy,
+              ),
+            ),
           ),
-        ),
-        if (subtitle != null) ...[
-          const SizedBox(height: 10),
-          Text(subtitle, style: const TextStyle(color: Color(0xFF52708F))),
+          if (subtitle != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                subtitle,
+                textAlign: s.align,
+                style: const TextStyle(color: Color(0xFF52708F)),
+              ),
+            ),
+          ],
+          const SizedBox(height: 22),
+          child,
         ],
-        const SizedBox(height: 22),
-        child,
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

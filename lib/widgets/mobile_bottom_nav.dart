@@ -34,7 +34,12 @@ class MobileBottomNav extends StatelessWidget {
       (icon: Icons.grid_view, label: s.phrases),
       (icon: Icons.queue_music, label: s.playlists),
       (icon: Icons.quiz, label: s.quiz),
-      (icon: isLoggedIn ? Icons.account_circle : Icons.login, label: s.profile),
+      (
+        icon: isLoggedIn ? Icons.account_circle : Icons.login,
+        // Logged out, the toolbar shows Login, not Profile
+        // (Ali, 26 Dec 2026).
+        label: isLoggedIn ? s.profile : s.login,
+      ),
     ];
     return Material(
       color: Colors.white,
@@ -52,74 +57,61 @@ class MobileBottomNav extends StatelessWidget {
               children: [
                 for (var i = 0; i < items.length; i++)
                   Expanded(
-                    child: InkWell(
-                      onTap: () => onTap(i),
-                      // Site logo IS the Home button (Ali, 25 Dec
-                      // 2026): it fills the whole button slot, no
-                      // label under it (Ali, 26 Dec 2026). Cover
-                      // fit fills without deforming the logo; the
-                      // inset border marks the selected state.
-                      child: i == 0
-                          ? Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.memory(
+                    // Active page: the WHOLE button background
+                    // is blue (Ali, 26 Dec 2026) — not a pill
+                    // around the icon, not a border ring.
+                    child: Ink(
+                      color: i == activeIndex
+                          ? AppColors.secondary
+                          : Colors.white,
+                      child: InkWell(
+                        onTap: () => onTap(i),
+                        // Site logo IS the Home button (Ali, 25
+                        // Dec 2026): it fills the whole button
+                        // slot, no label under it, and NO blue
+                        // border around it when active (Ali, 26
+                        // Dec 2026). When Home is the active
+                        // page the whole slot background is blue
+                        // and the logo sits contained on it, so
+                        // the blue shows around the logo.
+                        child: i == 0
+                            ? SizedBox.expand(
+                                child: Image.memory(
                                   base64Decode(memorizeLogoBase64),
-                                  fit: BoxFit.cover,
+                                  fit: activeIndex == 0
+                                      ? BoxFit.contain
+                                      : BoxFit.cover,
                                   semanticLabel: 'Memorize Me home',
                                 ),
-                                if (activeIndex == 0)
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      border: Border.all(
-                                        color: AppColors.secondary,
-                                        width: 3,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            )
-                          : Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: i == activeIndex
-                                        ? AppColors.secondary.withValues(
-                                            alpha: 0.45,
-                                          )
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Icon(
+                              )
+                            : Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
                                     items[i].icon,
                                     size: 24,
                                     color: i == activeIndex
                                         ? AppColors.navyDeep
                                         : const Color(0xFF5C6B8A),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  items[i].label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: i == activeIndex
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                    color: i == activeIndex
-                                        ? AppColors.navyDeep
-                                        : const Color(0xFF5C6B8A),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    items[i].label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: i == activeIndex
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: i == activeIndex
+                                          ? AppColors.navyDeep
+                                          : const Color(0xFF5C6B8A),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
+                      ),
                     ),
                   ),
               ],

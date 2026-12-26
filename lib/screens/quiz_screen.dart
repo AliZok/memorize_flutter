@@ -460,7 +460,7 @@ class _QuizScreenState extends State<QuizScreen>
               const SizedBox(height: 10),
               Text(
                 s.whichPicture,
-                textAlign: TextAlign.center,
+                textAlign: s.align,
                 style: TextStyle(color: AppColors.loadingStart, fontSize: 15),
               ),
               const SizedBox(height: 34),
@@ -541,7 +541,7 @@ class _QuizScreenState extends State<QuizScreen>
               if (!_loadingSetup)
                 Text(
                   s.poolInfo(_poolWithPicture, _dueCount, _streak),
-                  textAlign: TextAlign.center,
+                  textAlign: s.align,
                   style: const TextStyle(color: AppColors.loadingStart),
                 ),
               if (!_loadingSetup && _poolWithPicture < minPool)
@@ -549,7 +549,7 @@ class _QuizScreenState extends State<QuizScreen>
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     s.needFour,
-                    textAlign: TextAlign.center,
+                    textAlign: s.align,
                     style: TextStyle(
                       color: Color(0xFFC62828),
                       fontWeight: FontWeight.bold,

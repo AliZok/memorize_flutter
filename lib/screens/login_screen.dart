@@ -3,12 +3,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/submit_button.dart';
+import 'bottom_nav_navigation.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -113,6 +117,27 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
+      // Bottom toolbar visible on login too (Ali, 26 Dec
+      // 2026); logged out its last button is Login, and the
+      // submit button sits pinned above the toolbar.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: SubmitButton(
+              onPressed: _loading ? null : _handleLogin,
+              loading: _loading,
+              child: Text(s.login),
+            ),
+          ),
+          MobileBottomNav(
+            activeIndex: 4,
+            isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
+            onTap: (index) => handleAuthBottomNavTap(context, index),
+          ),
+        ],
+      ),
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -171,10 +196,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              Text(
-                                s.welcomeBack,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Color(0xFF5C6B8A)),
+                              SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  s.welcomeBack,
+                                  textAlign: s.align,
+                                  style: TextStyle(color: Color(0xFF5C6B8A)),
+                                ),
                               ),
                               const SizedBox(height: 34),
                               TextField(
@@ -297,16 +325,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                ),
-              ),
-              // Primary submit pinned full-width near the bottom
-              // (Ali, 24 Dec 2026); same uploader submit style.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                child: SubmitButton(
-                  onPressed: _loading ? null : _handleLogin,
-                  loading: _loading,
-                  child: Text(s.login),
                 ),
               ),
             ],

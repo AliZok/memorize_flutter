@@ -95,13 +95,14 @@ class MemorizeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final language = context.watch<LanguageService>();
     return MaterialApp(
-      // UI texts follow the text-language setting: فارسی is
-      // RTL, English is LTR (Ali, 26 Dec 2026). Learning
-      // content keeps its own direction where it is shown.
+      // Layout NEVER flips (Ali, 26 Dec 2026): buttons and
+      // items stay in their original LTR positions in both
+      // text languages. Only a Persian sentence itself is
+      // right-aligned, scoped to that text widget; where the
+      // text is not Persian, everything is LTR/left-aligned.
       builder: (context, child) => Directionality(
-        textDirection: language.direction,
+        textDirection: TextDirection.ltr,
         child: child ?? const SizedBox.shrink(),
       ),
       title: 'Memorize',

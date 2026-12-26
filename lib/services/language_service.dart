@@ -7,7 +7,9 @@ import 'local_storage_service.dart';
 ///
 /// Two separate settings:
 /// 1. UI language — the language of the app's own texts.
-///    فارسی / English now, default فارسی (RTL).
+///    فارسی / English now, default فارسی. Layout stays LTR
+///    in both (Ali, 26 Dec 2026): only Persian sentences
+///    themselves are right-aligned.
 /// 2. Native -> learning pair — who the app is for. Only
 ///    فارسی-انگلیسی (a Persian speaker learning English)
 ///    exists now; more pairs come later. This is NOT the
@@ -30,7 +32,8 @@ class LanguageService extends ChangeNotifier {
   String get uiLanguage => _uiLanguage;
   String get pair => _pair;
   bool get isFa => _uiLanguage == 'fa';
-  TextDirection get direction => isFa ? TextDirection.rtl : TextDirection.ltr;
+  // Layout direction is always LTR; it never flips items.
+  TextDirection get direction => TextDirection.ltr;
 
   Future<void> setUiLanguage(String value) async {
     if (value != 'fa' && value != 'en') return;
@@ -56,6 +59,11 @@ class S {
   final bool fa;
 
   static S of(BuildContext context) => S(context.watch<LanguageService>().isFa);
+
+  /// Alignment for a sentence in the UI language: Persian
+  /// sentences right-aligned, English left-aligned. Buttons
+  /// and layout items never move (Ali, 26 Dec 2026).
+  TextAlign get align => fa ? TextAlign.right : TextAlign.left;
 
   String get home => fa ? 'خانه' : 'Home';
   // Ali, 26 Dec 2026: the Categories button is Phrases / عبارات.
