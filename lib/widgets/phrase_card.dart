@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../models/phrase.dart';
 import '../providers/app_provider.dart';
+import '../services/language_service.dart';
 import '../services/meanings_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
@@ -52,6 +53,10 @@ class _PhraseCardState extends State<PhraseCard>
   late final AnimationController _controller;
   late final Animation<double> _animation;
   bool _flipped = false;
+  // Ali, 26 Dec 2026: repeats stay hidden until the phrase is
+  // sent to a playlist from this card.
+  bool _repeatsOpen = false;
+  bool _addingToPlaylist = false;
 
   @override
   void initState() {
@@ -72,6 +77,8 @@ class _PhraseCardState extends State<PhraseCard>
     // cell must start on its front, not inherit the flip.
     if (oldWidget.phrase.id != widget.phrase.id) {
       _flipped = false;
+      _repeatsOpen = false;
+      _addingToPlaylist = false;
       _controller.value = 0;
     }
   }
@@ -95,7 +102,6 @@ class _PhraseCardState extends State<PhraseCard>
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     final phrase = widget.phrase;
-    final checked = provider.phraseCheckStates[phrase.id] ?? false;
     final imageUrl = phrase.picture != null && phrase.picture!.isNotEmpty
         ? SupabaseService.getPublicUrl(phrase.picture)
         : null;
@@ -128,14 +134,14 @@ class _PhraseCardState extends State<PhraseCard>
               ..rotateY(angle),
             child: showBack
                 ? _buildBack(provider, categoryTitle)
-                : _buildFront(provider, checked, imageUrl),
+                : _buildFront(provider, imageUrl),
           );
         },
       ),
     );
   }
 
-  Widget _buildFront(AppProvider provider, bool checked, String? imageUrl) {
+  Widget _buildFront(AppProvider provider, String? imageUrl) {
     final phrase = widget.phrase;
     return Stack(
       children: [
@@ -176,7 +182,7 @@ class _PhraseCardState extends State<PhraseCard>
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.navy,
-                      fontSize: 14,
+                      fontSize: 16.8,
                       fontWeight: FontWeight.w700,
                       height: 1.25,
                     ),
@@ -201,62 +207,161 @@ class _PhraseCardState extends State<PhraseCard>
                 ),
               ),
               const SizedBox(height: 6),
-              // The card grows by these two rows (Ali's wish);
-              // the grid aspect ratios grew with them, and the
-              // flip back keeps the exact same card size.
-              _RepeatInputs(phrase: phrase),
+              // Ali, 26 Dec 2026: below the picture, a
+              // «برو به پلی‌لیست» button; playlists open like a
+              // select box, and after picking one the two
+              // repeat inputs slide out from under the card.
+              _goToPlaylistButton(provider),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: _repeatsOpen
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: _RepeatInputs(phrase: phrase),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
             ],
           ),
         ),
-        Positioned(
-          top: 0,
-          right: 0,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            // While this check spins, taps are absorbed here:
-            // no repeat toggle, and no fall-through to the flip.
-            onTap: provider.isPhraseTogglePending(phrase.id)
-                ? () {}
-                : () => provider.togglePhraseInPlaylist(phrase),
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              // Spinner instead of the tick while the add/remove
-              // runs (Ali, 18 Dec 2026), same 16px footprint.
-              // Guests never reach pending: they get the login
-              // notice immediately.
-              child: provider.isPhraseTogglePending(phrase.id)
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.text2,
-                      ),
-                    )
-                  : Icon(
-                      Icons.check,
-                      size: 16,
-                      color: checked
-                          ? AppColors.checkOn
-                          : const Color(0xFF666666),
-                    ),
-            ),
-          ),
-        ),
-        // Card number top-left (the picture now fills the card,
-        // so the old bottom-right spot would sit on the slider).
+        // Card number, bottom corner (Ali, 26 Dec 2026).
         Positioned(
           left: 6,
-          top: 4,
+          bottom: 4,
           child: IgnorePointer(
-            child: Text(
-              '${widget.index + 1}',
-              style: const TextStyle(color: AppColors.arrow, fontSize: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: const Color(0xB3FFFFFF),
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: Text(
+                '${widget.index + 1}',
+                style: const TextStyle(color: AppColors.arrow, fontSize: 10),
+              ),
             ),
           ),
         ),
       ],
     );
+  }
+
+
+  Widget _goToPlaylistButton(AppProvider provider) {
+    final s = S.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _addingToPlaylist ? () {} : () => _pickPlaylist(provider),
+      child: Container(
+        height: 36,
+        decoration: BoxDecoration(
+          color: AppColors.secondary,
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_addingToPlaylist)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.navy,
+                ),
+              )
+            else
+              const Icon(
+                Icons.subdirectory_arrow_right,
+                size: 18,
+                color: AppColors.navy,
+              ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                s.goToPlaylist,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPlaylist(AppProvider provider) async {
+    final s = S.of(context);
+    if (!provider.isLoggedIn) {
+      provider.showLoginNotice();
+      return;
+    }
+    final playlists = provider.playlists;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                s.playlists,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (playlists.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                child: Text(
+                  s.noPlaylistsYet,
+                  textAlign: s.align,
+                  style: const TextStyle(color: AppColors.navy),
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: playlists.length,
+                  itemBuilder: (_, i) => ListTile(
+                    leading: const Icon(
+                      Icons.subdirectory_arrow_right,
+                      color: AppColors.text2,
+                    ),
+                    title: Text(playlists[i].title),
+                    onTap: () =>
+                        Navigator.of(sheetContext).pop(playlists[i].id),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    // Loading first, then the add; repeats slide out after.
+    setState(() => _addingToPlaylist = true);
+    await provider.addPhrasesToPlaylist([widget.phrase.id], picked);
+    if (!mounted) return;
+    setState(() {
+      _addingToPlaylist = false;
+      _repeatsOpen = true;
+    });
   }
 
   Widget _buildBack(AppProvider provider, String categoryTitle) {
@@ -630,6 +735,7 @@ class _RepeatInputs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
+    final s = S.of(context);
     final enabled = provider.isLoggedIn;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -643,7 +749,7 @@ class _RepeatInputs extends StatelessWidget {
           children: [
             _RepeatStepperRow(
               phraseId: phrase.id,
-              label: 'First repeat',
+              label: s.meaningRepeat,
               isLoop: false,
               value: provider.effectiveMainLoop(phrase),
               enabled: enabled,
@@ -655,7 +761,7 @@ class _RepeatInputs extends StatelessWidget {
             const SizedBox(height: 4),
             _RepeatStepperRow(
               phraseId: phrase.id,
-              label: 'Loop',
+              label: s.loopRepeat,
               isLoop: true,
               value: provider.effectiveTotalLoop(phrase),
               enabled: enabled,
@@ -775,45 +881,53 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
         color: widget.background,
         border: Border.all(color: AppColors.arrow),
         borderRadius: BorderRadius.circular(7),
       ),
-      child: Row(
+      // Ali, 26 Dec 2026: one line title + icon, next line
+      // the count selector.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Spinner in the repeat icon's exact 18px spot while
-          // this row saves; the new number stays visible.
-          if (widget.saving)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.text2,
+          Row(
+            children: [
+              if (widget.saving)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.text2,
+                  ),
+                )
+              else
+                _RepeatIcon(isLoop: widget.isLoop),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.navy,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-            )
-          else
-            _RepeatIcon(isLoop: widget.isLoop),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              widget.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.navy,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            ],
           ),
-          _stepButton(Icons.remove, -1),
-          const SizedBox(width: 4),
-          SizedBox(
-            width: 38,
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              _stepButton(Icons.remove, -1),
+              const SizedBox(width: 4),
+          Expanded(
+            child: SizedBox(
+            
             height: 26,
             child: TextField(
               controller: _controller,
@@ -865,8 +979,11 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
               onTapOutside: (_) => _focusNode.unfocus(),
             ),
           ),
-          const SizedBox(width: 4),
-          _stepButton(Icons.add, 1),
+            ),
+              const SizedBox(width: 4),
+              _stepButton(Icons.add, 1),
+            ],
+          ),
         ],
       ),
     );

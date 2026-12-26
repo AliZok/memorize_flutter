@@ -169,4 +169,7 @@ class S {
   String get couldNotCreatePlaylist =>
       fa ? 'پلی‌لیست ساخته نشد.' : 'Could not create the playlist.';
   String get noCategory => fa ? 'بدون دسته' : 'No Category';
+  String get goToPlaylist => fa ? 'برو به پلی‌لیست' : 'Go to playlist';
+  String get meaningRepeat => fa ? 'تکرار معنی' : 'Meaning repeat';
+  String get loopRepeat => fa ? 'تکرار حلقه' : 'Loop repeat';
 }
