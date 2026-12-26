@@ -162,8 +162,29 @@ class _PlayerScreenState extends State<PlayerScreen> {
           // the bottom-corner arrows. Shown on the phrase
           // display; the trays get the full height above the nav.
           if (!_categoriesOpen && !_playlistOpen)
-            Container(
-              height: 77,
+            // When the app toolbar slides away, its bottom
+            // safe-area inset collapses with it, which used
+            // to drop this player bar UNDER the Android
+            // system navigation bar (Ali, 26 Dec 2026). The
+            // toolbar leaves the frame, but the player bar
+            // stops at the system bar: it grows by exactly
+            // the system bottom inset (animated with the
+            // toolbar) and keeps its controls in the top
+            // 77dp, fully visible and tappable above the
+            // system bar. Toolbar back = inset back to 0,
+            // player bar above the toolbar again.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeInOut,
+              height: 77 +
+                  (_navVisible
+                      ? 0
+                      : MediaQuery.of(context).viewPadding.bottom),
+              padding: EdgeInsets.only(
+                bottom: _navVisible
+                    ? 0
+                    : MediaQuery.of(context).viewPadding.bottom,
+              ),
               color: AppColors.titleBg,
               child: Stack(
                 alignment: Alignment.center,
