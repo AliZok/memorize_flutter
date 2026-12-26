@@ -168,7 +168,9 @@ class _PhraseCardState extends State<PhraseCard>
               // Side padding keeps the title clear of the playlist
               // check (top-right) so the two taps never overlap.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                // Ali, 26 Dec 2026: 5px padding above and below
+                // the word title.
+                padding: const EdgeInsets.fromLTRB(20, 5, 20, 5),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   // Ali, 18 Dec 2026: tapping the word itself
@@ -182,7 +184,9 @@ class _PhraseCardState extends State<PhraseCard>
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.navy,
-                      fontSize: 16.8,
+                      // Ali, 26 Dec 2026: word title another
+                      // 20% bigger (16.8 -> 20.16).
+                      fontSize: 20.16,
                       fontWeight: FontWeight.w700,
                       height: 1.25,
                     ),
