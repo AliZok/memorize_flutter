@@ -84,30 +84,35 @@ class _LandingScreenState extends State<LandingScreen> {
           colors: [AppColors.primary, AppColors.secondary, AppColors.secondary])),
         child: SafeArea(child: Stack(children: [
           if (loading) const Positioned(top:0,left:0,right:0,child: LoadingProgressBar()),
-          Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Container(
-            constraints: const BoxConstraints(maxWidth: 560),
-            padding: const EdgeInsets.fromLTRB(28,30,28,28),
+          // Buttons at the bottom of the screen, above the bottom
+          // nav; titles/buttons more open (Ali, 26 Dec 2026).
+          Padding(padding: const EdgeInsets.fromLTRB(20,20,20,16), child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight, maxWidth: 560),
+            child: IntrinsicHeight(child: Container(
+            padding: const EdgeInsets.fromLTRB(28,32,28,24),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha:.88), borderRadius: BorderRadius.circular(32), boxShadow: const [BoxShadow(color: Color(0x551173C6), blurRadius: 36, offset: Offset(0,18))]),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.memory(base64Decode(_logoBase64), width: 210, height: 210, fit: BoxFit.cover)),
-              const SizedBox(height: 20),
+            child: Column(children: [
+              ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.memory(base64Decode(_logoBase64), width: 200, height: 200, fit: BoxFit.cover)),
+              const SizedBox(height: 28),
               const Text('راحت به یادآر...', textAlign: TextAlign.center, style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Color(0xFF123A63))),
+              const SizedBox(height: 10),
               const Text('MEMORIZE ME', style: TextStyle(color: AppColors.text2, fontWeight: FontWeight.w800, letterSpacing: 2)),
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
               Container(padding: const EdgeInsets.symmetric(horizontal:16,vertical:10), decoration: BoxDecoration(color: AppColors.secondary.withValues(alpha:.35), border: Border.all(color: AppColors.secondary), borderRadius: BorderRadius.circular(999)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.playlist_play, size:20, color: AppColors.text2),
                   const SizedBox(width:8),
                   Flexible(child: Text(loading ? 'در حال آماده‌سازی پلی‌لیست...' : active != null ? 'پلی‌لیست فعال: ${active.title}' : 'آماده‌ی شروع', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF245B7D)))),
                 ])),
-              const SizedBox(height: 32),
-              // Two big buttons stacked full-width in the lower
+              const Spacer(),
+              const SizedBox(height: 36),
+              // Two big buttons stacked full-width at the bottom
               // half, logo + headline above (Ali, 24 Dec 2026).
               _LandingButton(label:'دیدن عبارات', sub:'VIEW PHRASES', icon:Icons.format_list_bulleted, bg:AppColors.secondary, fg:const Color(0xFF123A63), onTap:()=>open(true)),
-              const SizedBox(height:14),
+              const SizedBox(height:20),
               _LandingButton(label:'شروع', sub:'START', icon:Icons.play_arrow, bg:AppColors.text2, fg:Colors.white, onTap:()=>open(false)),
             ]),
-          ))),
+          )))))),
         ])),
         ),
       ),

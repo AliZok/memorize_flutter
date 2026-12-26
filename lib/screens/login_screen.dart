@@ -135,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                   child: Column(
                     children: [
                       Center(
@@ -143,8 +143,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: double.infinity,
                           constraints: const BoxConstraints(maxWidth: 380),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 28,
-                            vertical: 36,
+                            horizontal: 24,
+                            vertical: 40,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.92),
@@ -168,13 +168,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: AppColors.loadingStart,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 10),
                               const Text(
                                 'Welcome back, log in to continue',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: Color(0xFF5C6B8A)),
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 34),
                               TextField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
@@ -184,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   border: OutlineInputBorder(),
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 18),
                               TextField(
                                 controller: _passwordController,
                                 obscureText: !_showPassword,
@@ -205,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               if (_errorMessage != null) ...[
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 18),
                                 Container(
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(12),
@@ -300,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // Primary submit pinned full-width near the bottom
               // (Ali, 24 Dec 2026); same uploader submit style.
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                 child: SubmitButton(
                   onPressed: _loading ? null : _handleLogin,
                   loading: _loading,

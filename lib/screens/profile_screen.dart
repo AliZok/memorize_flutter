@@ -180,7 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // (Ali, 24 Dec 2026); same button and handler.
           if (!_loading)
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
               child: SizedBox(
                 height: 54,
                 width: double.infinity,
@@ -248,7 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           width: 220,
                           child: LoadingProgressBar(rounded: true),
                         ),
-                        SizedBox(height: 16),
+                        SizedBox(height: 24),
                         Text(
                           'Loading your profile…',
                           style: TextStyle(
@@ -260,7 +260,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   )
                 : ListView(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                     children: [
                       Container(
                         padding: const EdgeInsets.all(22),
@@ -342,7 +342,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 24),
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
@@ -362,13 +362,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       GridView.count(
                         crossAxisCount: 2,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 16,
                         childAspectRatio: 1.45,
                         children: [
                           _stat(
@@ -409,7 +409,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       _panel(
                         title: 'Your level',
                         subtitle:
@@ -426,7 +426,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onChanged: app.setSelectedLevel,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       _panel(
                         title: 'Your playlists',
                         subtitle: app.playlists.isEmpty
@@ -524,7 +524,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String? subtitle,
     required Widget child,
   }) => Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(20),
@@ -542,10 +542,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 5),
+          const SizedBox(height: 10),
           Text(subtitle, style: const TextStyle(color: Color(0xFF52708F))),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 22),
         child,
       ],
     ),

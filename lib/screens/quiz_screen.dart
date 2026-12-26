@@ -389,8 +389,8 @@ class _QuizScreenState extends State<QuizScreen>
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                  horizontal: 20,
+                  vertical: 12,
                 ),
                 child: switch (_phase) {
                   _QuizPhase.setup => _buildSetup(provider),
@@ -424,7 +424,7 @@ class _QuizScreenState extends State<QuizScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 16),
+              const SizedBox(height: 28),
               const Text(
                 'Quiz',
                 textAlign: TextAlign.center,
@@ -434,12 +434,13 @@ class _QuizScreenState extends State<QuizScreen>
                   color: AppColors.loadingStart,
                 ),
               ),
+              const SizedBox(height: 10),
               const Text(
                 'Which picture is this word?',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.loadingStart, fontSize: 15),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 34),
               if (_error != null)
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -535,7 +536,7 @@ class _QuizScreenState extends State<QuizScreen>
                   ),
                 ),
               const Spacer(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 28),
               SubmitButton(
                 onPressed: _loadingSetup || _poolWithPicture < minPool
                     ? null
@@ -565,7 +566,7 @@ class _QuizScreenState extends State<QuizScreen>
                 minHeight: 10,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Text(
               '${_index + 1} / ${_quiz.length}',
               style: const TextStyle(
@@ -651,7 +652,7 @@ class _QuizScreenState extends State<QuizScreen>
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: SizedBox(
                 height: 76,
@@ -775,7 +776,7 @@ class _QuizScreenState extends State<QuizScreen>
                       child: const Icon(Icons.refresh, size: 36),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: SubmitButton(
                       onPressed: () {
@@ -792,7 +793,7 @@ class _QuizScreenState extends State<QuizScreen>
                     ),
                   ),
                   if (_wrongPhraseIds.isNotEmpty) ...[
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: SubmitButton(
                         onPressed: _creatingPlaylist || _playlistCreated

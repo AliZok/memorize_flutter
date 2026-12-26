@@ -118,7 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                   child: Column(
                     children: [
                       Center(
@@ -126,8 +126,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           width: double.infinity,
                           constraints: const BoxConstraints(maxWidth: 380),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 28,
-                            vertical: 36,
+                            horizontal: 24,
+                            vertical: 40,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.92),
@@ -151,13 +151,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   color: AppColors.loadingStart,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 10),
                               const Text(
                                 'Create an account to get started',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: Color(0xFF5C6B8A)),
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 34),
                               TextField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
@@ -167,7 +167,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   border: OutlineInputBorder(),
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 18),
                               TextField(
                                 controller: _passwordController,
                                 obscureText: !_showPassword,
@@ -187,7 +187,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   border: const OutlineInputBorder(),
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 18),
                               TextField(
                                 controller: _repeatController,
                                 obscureText: !_showRepeatPassword,
@@ -211,7 +211,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               ),
                               if (_errorMessage != null) ...[
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 18),
                                 Container(
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(12),
@@ -264,7 +264,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               // Primary submit pinned full-width near the bottom
               // (Ali, 24 Dec 2026); same uploader submit style.
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                 child: SubmitButton(
                   onPressed: _loading ? null : _handleRegister,
                   loading: _loading,
