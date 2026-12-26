@@ -155,4 +155,15 @@ class S {
       ? 'پلی‌لیست «$title» ساخته شد. از صفحه‌ی پخش مرورش کن.'
       : 'Playlist "$title" created. Review it from the player screen.';
   String get pairFaEn => fa ? 'فارسی - انگلیسی' : 'Persian - English';
+  String get noPlaylistsYet => fa
+      ? 'هنوز پلی‌لیستی نداری — + رو بزن و اولیش رو بساز'
+      : 'No playlists yet — press + to create your first one';
+  String get playlistPrefix => fa ? 'پلی‌لیست: ' : 'Playlist: ';
+  String get playlistEmpty =>
+      fa ? 'این پلی‌لیست خالیه' : 'This playlist is empty';
+  String get clickToUpload => fa ? 'برای آپلود بزن' : 'Click to upload';
+  String get playlistName => fa ? 'نام پلی‌لیست' : 'Playlist name';
+  String get couldNotCreatePlaylist =>
+      fa ? 'پلی‌لیست ساخته نشد.' : 'Could not create the playlist.';
+  String get noCategory => fa ? 'بدون دسته' : 'No Category';
 }

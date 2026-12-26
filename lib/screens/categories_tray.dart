@@ -179,7 +179,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
       final cards = <Widget>[
         if (provider.hasVisibleNoCategoryPhrases)
           _CategoryCard(
-            title: 'No Category',
+            title: S.of(context).noCategory,
             icon: Icons.folder_outlined,
             image: null,
             active: false,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
+import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import 'playlist_thumb.dart';
 
@@ -45,9 +46,9 @@ class PlaylistDropdownButton extends StatelessWidget {
     final switching = provider.isAnyPlaylistSelectPending;
 
     return Tooltip(
-      message: 'Playlists',
+      message: S.of(context).playlists,
       child: PopupMenuButton<int>(
-        tooltip: 'Playlists',
+        tooltip: S.of(context).playlists,
         enabled: !switching,
         color: const Color(0x73000000),
         offset: menuAbove ? const Offset(0, 0) : const Offset(0, 52),
@@ -86,10 +87,10 @@ class PlaylistDropdownButton extends StatelessWidget {
           ),
           const PopupMenuDivider(),
           if (provider.playlists.isEmpty)
-            const PopupMenuItem<int>(
+            PopupMenuItem<int>(
               enabled: false,
               child: Text(
-                'No playlists yet',
+                S.of(context).noPlaylistsYet,
                 style: TextStyle(color: AppColors.primary),
               ),
             ),

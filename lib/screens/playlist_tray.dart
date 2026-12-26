@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../models/playlist.dart';
 import '../providers/app_provider.dart';
+import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/category_icon.dart';
@@ -38,6 +39,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
+    final s = S.of(context);
 
     return Material(
       // Warm playlist identity, unlike the sky Categories page
@@ -57,172 +59,174 @@ class _PlaylistTrayState extends State<PlaylistTray> {
           ),
         ),
         child: SafeArea(
-        child: Column(
-          children: [
-            // Top bar: context title and the playlist
-            // quick-select dropdown as the top-right secondary.
-            // No back/close button (Ali, 25 Dec 2026) — every
-            // page lives in the bottom nav now.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(
-                children: [
-                  const SizedBox(width: 48),
-                  const Expanded(
-                    child: Text(
-                      'Playlists',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.navyDeep,
+          child: Column(
+            children: [
+              // Top bar: context title and the playlist
+              // quick-select dropdown as the top-right secondary.
+              // No back/close button (Ali, 25 Dec 2026) — every
+              // page lives in the bottom nav now.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 48),
+                    Expanded(
+                      child: Text(
+                        s.playlists,
+                        textAlign: s.align,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navyDeep,
+                        ),
                       ),
                     ),
-                  ),
-                  PlaylistDropdownButton(onOpenOverview: () {}),
-                ],
+                    PlaylistDropdownButton(onOpenOverview: () {}),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.playlistPanel,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0x8CFFFFFF)),
-                  ),
-                  child: Column(
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Material(
-                          color: AppColors.addPlaylist,
-                          borderRadius: BorderRadius.circular(4),
-                          elevation: 6,
-                          child: InkWell(
-                            onTap: () {
-                              if (!provider.isLoggedIn) {
-                                provider.showLoginNotice();
-                                return;
-                              }
-                              setState(() => _creating = true);
-                            },
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.playlistPanel,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0x8CFFFFFF)),
+                    ),
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Material(
+                            color: AppColors.addPlaylist,
                             borderRadius: BorderRadius.circular(4),
-                            child: const SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: Icon(
-                                Icons.add,
-                                color: Color(0xFF122382),
-                                size: 28,
+                            elevation: 6,
+                            child: InkWell(
+                              onTap: () {
+                                if (!provider.isLoggedIn) {
+                                  provider.showLoginNotice();
+                                  return;
+                                }
+                                setState(() => _creating = true);
+                              },
+                              borderRadius: BorderRadius.circular(4),
+                              child: const SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Icon(
+                                  Icons.add,
+                                  color: Color(0xFF122382),
+                                  size: 28,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // Same arrangement as the categories page
-                      // (Ali, 23 Dec 2026): 2-column square grid,
-                      // 12px spacing, square cards.
-                      GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        childAspectRatio: 1,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        children: [
-                          if (_creating) _draftCard(provider),
-                          ...provider.playlists.map(
-                            (p) => _playlistCard(provider, p),
-                          ),
-                        ],
-                      ),
-                      if (provider.playlists.isEmpty && !_creating)
-                        const Padding(
-                          padding: EdgeInsets.all(28),
-                          child: Text(
-                            'No playlists yet — press + to create your first one',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.navy,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      if (provider.selectedPlaylist != null) ...[
-                        const SizedBox(height: 16),
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              const TextSpan(
-                                text: 'Playlist: ',
-                                style: TextStyle(
-                                  color: AppColors.navy,
-                                  // Web .phrase-uploaded-label is 600.
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              TextSpan(
-                                text: provider.selectedPlaylist!.title,
-                                style: const TextStyle(
-                                  color: AppColors.navyDeep,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 29,
-                                ),
-                              ),
-                            ],
-                          ),
-                          textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 8),
-                        if (provider.playlistPhrases.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Text(
-                              'This playlist is empty',
-                              style: TextStyle(color: AppColors.navy),
+                        // Same arrangement as the categories page
+                        // (Ali, 23 Dec 2026): 2-column square grid,
+                        // 12px spacing, square cards.
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 2,
+                          childAspectRatio: 1,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          children: [
+                            if (_creating) _draftCard(provider),
+                            ...provider.playlists.map(
+                              (p) => _playlistCard(provider, p),
                             ),
-                          )
-                        else
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  // Taller since the repeat inputs joined the card.
-                                  childAspectRatio: 0.50,
-                                  // Web .my-album-wrap on mobile: gap 8px.
-                                  crossAxisSpacing: 8,
-                                  mainAxisSpacing: 8,
-                                ),
-                            itemCount: provider.playlistPhrases.length,
-                            itemBuilder: (context, index) {
-                              return PhraseCard(
-                                phrase: provider.playlistPhrases[index],
-                                index: index,
-                              );
-                            },
+                          ],
+                        ),
+                        if (provider.playlists.isEmpty && !_creating)
+                          Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Text(
+                              s.noPlaylistsYet,
+                              textAlign: s.align,
+                              style: TextStyle(
+                                color: AppColors.navy,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
+                        if (provider.selectedPlaylist != null) ...[
+                          const SizedBox(height: 16),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: s.playlistPrefix,
+                                  style: TextStyle(
+                                    color: AppColors.navy,
+                                    // Web .phrase-uploaded-label is 600.
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: provider.selectedPlaylist!.title,
+                                  style: const TextStyle(
+                                    color: AppColors.navyDeep,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 29,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          if (provider.playlistPhrases.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                s.playlistEmpty,
+                                textAlign: s.align,
+                                style: TextStyle(color: AppColors.navy),
+                              ),
+                            )
+                          else
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    // Taller since the repeat inputs joined the card.
+                                    childAspectRatio: 0.50,
+                                    // Web .my-album-wrap on mobile: gap 8px.
+                                    crossAxisSpacing: 8,
+                                    mainAxisSpacing: 8,
+                                  ),
+                              itemCount: provider.playlistPhrases.length,
+                              itemBuilder: (context, index) {
+                                return PhraseCard(
+                                  phrase: provider.playlistPhrases[index],
+                                  index: index,
+                                );
+                              },
+                            ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _draftCard(AppProvider provider) {
+    final s = S.of(context);
     return GestureDetector(
       onTap: () async {
         final file = await ImagePicker().pickImage(
@@ -249,8 +253,8 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                 color: Colors.white,
                 size: 40,
               ),
-              const Text(
-                'Click to upload',
+              Text(
+                s.clickToUpload,
                 style: TextStyle(color: Colors.white, fontSize: 13),
               ),
             ],
@@ -262,8 +266,8 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                     child: TextField(
                       controller: _titleController,
                       style: const TextStyle(color: Colors.white, fontSize: 14),
-                      decoration: const InputDecoration(
-                        hintText: 'Playlist name',
+                      decoration: InputDecoration(
+                        hintText: s.playlistName,
                         hintStyle: TextStyle(
                           color: Colors.white70,
                           fontSize: 13,
@@ -302,7 +306,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                               if (!mounted) return;
                               showAppNotice(
                                 context,
-                                message: 'Could not create the playlist.',
+                                message: s.couldNotCreatePlaylist,
                                 icon: Icons.error_outline,
                               );
                               return;
