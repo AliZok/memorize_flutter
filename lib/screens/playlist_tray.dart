@@ -15,7 +15,6 @@ import '../widgets/confirm_dialog.dart';
 import '../widgets/delete_button.dart';
 import '../widgets/page_title.dart';
 import '../widgets/phrase_card.dart';
-import '../widgets/playlist_dropdown.dart';
 
 class PlaylistTray extends StatefulWidget {
   final VoidCallback onClose;
@@ -62,24 +61,15 @@ class _PlaylistTrayState extends State<PlaylistTray> {
         child: SafeArea(
           child: Column(
             children: [
-              // Top bar: context title and the playlist
-              // quick-select dropdown as the top-right secondary.
-              // No back/close button (Ali, 25 Dec 2026) — every
-              // page lives in the bottom nav now.
+              // Centred shared page title (Ali, 26 Dec 2026),
+              // same size/spacing as every page. No playlist
+              // dropdown on the Playlists page itself — it is
+              // redundant here (Ali, 26 Dec 2026); the dropdown
+              // stays on the player bar. No back/close button —
+              // every page lives in the bottom nav now.
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                child: Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    // Centred shared page title (Ali, 26 Dec
-                    // 2026), same size/spacing as every page.
-                    PageTitle(s.playlists),
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: PlaylistDropdownButton(onOpenOverview: () {}),
-                    ),
-                  ],
-                ),
+                child: PageTitle(s.playlists),
               ),
               Expanded(
                 child: SingleChildScrollView(
