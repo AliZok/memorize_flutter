@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
+
 import 'providers/app_provider.dart';
 import 'providers/auth_provider.dart';
+import 'services/language_service.dart';
 import 'services/local_storage_service.dart';
 import 'services/meanings_service.dart';
 import 'services/memorize_audio_handler.dart';
@@ -33,19 +35,22 @@ Future<void> main() async {
   );
 
   final session = await AudioSession.instance;
-  await session.configure(const AudioSessionConfiguration(
-    avAudioSessionCategory: AVAudioSessionCategory.playback,
-    avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.none,
-    avAudioSessionMode: AVAudioSessionMode.spokenAudio,
-    avAudioSessionRouteSharingPolicy: AVAudioSessionRouteSharingPolicy.defaultPolicy,
-    avAudioSessionSetActiveOptions: AVAudioSessionSetActiveOptions.none,
-    androidAudioAttributes: AndroidAudioAttributes(
-      contentType: AndroidAudioContentType.speech,
-      usage: AndroidAudioUsage.media,
+  await session.configure(
+    const AudioSessionConfiguration(
+      avAudioSessionCategory: AVAudioSessionCategory.playback,
+      avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.none,
+      avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+      avAudioSessionRouteSharingPolicy:
+          AVAudioSessionRouteSharingPolicy.defaultPolicy,
+      avAudioSessionSetActiveOptions: AVAudioSessionSetActiveOptions.none,
+      androidAudioAttributes: AndroidAudioAttributes(
+        contentType: AndroidAudioContentType.speech,
+        usage: AndroidAudioUsage.media,
+      ),
+      androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+      androidWillPauseWhenDucked: false,
     ),
-    androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
-    androidWillPauseWhenDucked: false,
-  ));
+  );
   await session.setActive(true);
 
   await LocalStorageService.init();
@@ -74,10 +79,11 @@ Future<void> main() async {
     // the beginning (Ali, 25 Dec 2026).
     RestartWidget(
       child: MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => AppProvider()),
-      ],
+        providers: [
+          ChangeNotifierProvider(create: (_) => AuthProvider()),
+          ChangeNotifierProvider(create: (_) => AppProvider()),
+          ChangeNotifierProvider(create: (_) => LanguageService()),
+        ],
         child: const MemorizeApp(),
       ),
     ),
@@ -89,7 +95,15 @@ class MemorizeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageService>();
     return MaterialApp(
+      // UI texts follow the text-language setting: فارسی is
+      // RTL, English is LTR (Ali, 26 Dec 2026). Learning
+      // content keeps its own direction where it is shown.
+      builder: (context, child) => Directionality(
+        textDirection: language.direction,
+        child: child ?? const SizedBox.shrink(),
+      ),
       title: 'Memorize',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

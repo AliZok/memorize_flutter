@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/auth_service.dart';
+import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/submit_button.dart';
 import 'register_screen.dart';
@@ -110,6 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -169,8 +171,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              const Text(
-                                'Welcome back, log in to continue',
+                              Text(
+                                s.welcomeBack,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: Color(0xFF5C6B8A)),
                               ),
@@ -178,9 +180,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               TextField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
-                                decoration: const InputDecoration(
-                                  labelText: 'Email',
-                                  prefixIcon: Icon(Icons.email_outlined),
+                                decoration: InputDecoration(
+                                  labelText: s.email,
+                                  prefixIcon: const Icon(Icons.email_outlined),
                                   border: OutlineInputBorder(),
                                 ),
                               ),
@@ -189,7 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 controller: _passwordController,
                                 obscureText: !_showPassword,
                                 decoration: InputDecoration(
-                                  labelText: 'Password',
+                                  labelText: s.password,
                                   prefixIcon: const Icon(Icons.lock_outlined),
                                   suffixIcon: IconButton(
                                     icon: Icon(
@@ -230,7 +232,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       horizontal: 12,
                                     ),
                                     child: Text(
-                                      'یا',
+                                      s.or,
                                       style: TextStyle(
                                         color: Color(0xFF5C6B8A),
                                         fontSize: 13,
@@ -246,7 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ? null
                                     : _handleGoogleLogin,
                                 loading: _googleLoading,
-                                child: const Row(
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
@@ -258,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     ),
                                     SizedBox(width: 10),
-                                    Text('ورود با گوگل'),
+                                    Text(s.googleLogin),
                                   ],
                                 ),
                               ),
@@ -266,8 +268,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Text(
-                                    "Don't have an account? ",
+                                  Text(
+                                    s.noAccount,
                                     style: TextStyle(color: Color(0xFF5C6B8A)),
                                   ),
                                   GestureDetector(
@@ -279,8 +281,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ),
                                       );
                                     },
-                                    child: const Text(
-                                      'Register',
+                                    child: Text(
+                                      s.register,
                                       style: TextStyle(
                                         color: Color(0xFF2A84CA),
                                         fontWeight: FontWeight.w600,
@@ -304,7 +306,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: SubmitButton(
                   onPressed: _loading ? null : _handleLogin,
                   loading: _loading,
-                  child: const Text('Log In'),
+                  child: Text(s.login),
                 ),
               ),
             ],

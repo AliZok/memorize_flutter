@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/submit_button.dart';
 import '../widgets/app_notice.dart';
@@ -94,6 +95,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -152,8 +154,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              const Text(
-                                'Create an account to get started',
+                              Text(
+                                s.createAccount,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: Color(0xFF5C6B8A)),
                               ),
@@ -161,9 +163,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               TextField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
-                                decoration: const InputDecoration(
-                                  labelText: 'Email',
-                                  prefixIcon: Icon(Icons.email_outlined),
+                                decoration: InputDecoration(
+                                  labelText: s.email,
+                                  prefixIcon: const Icon(Icons.email_outlined),
                                   border: OutlineInputBorder(),
                                 ),
                               ),
@@ -172,7 +174,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 controller: _passwordController,
                                 obscureText: !_showPassword,
                                 decoration: InputDecoration(
-                                  labelText: 'Password',
+                                  labelText: s.password,
                                   prefixIcon: const Icon(Icons.lock_outlined),
                                   suffixIcon: IconButton(
                                     icon: Icon(
@@ -192,7 +194,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 controller: _repeatController,
                                 obscureText: !_showRepeatPassword,
                                 decoration: InputDecoration(
-                                  labelText: 'Repeat Password',
+                                  labelText: s.repeatPassword,
                                   prefixIcon: const Icon(
                                     Icons.lock_outline_rounded,
                                   ),
@@ -231,8 +233,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Text(
-                                    'Already have an account? ',
+                                  Text(
+                                    s.haveAccount,
                                     style: TextStyle(color: Color(0xFF5C6B8A)),
                                   ),
                                   GestureDetector(
@@ -243,8 +245,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         ),
                                       );
                                     },
-                                    child: const Text(
-                                      'Log In',
+                                    child: Text(
+                                      s.login,
                                       style: TextStyle(
                                         color: Color(0xFF2A84CA),
                                         fontWeight: FontWeight.w600,
@@ -268,7 +270,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: SubmitButton(
                   onPressed: _loading ? null : _handleRegister,
                   loading: _loading,
-                  child: const Text('Register'),
+                  child: Text(s.register),
                 ),
               ),
             ],

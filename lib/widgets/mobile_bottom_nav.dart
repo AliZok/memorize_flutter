@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import 'logo_data.dart';
 
@@ -13,7 +14,7 @@ import 'logo_data.dart';
 /// moves where they are tapped. 64dp tall plus the safe-area
 /// inset, five equal slots, icon + 11sp label, >=48dp targets.
 class MobileBottomNav extends StatelessWidget {
-  /// 0 Home, 1 Categories, 2 Playlists, 3 Quiz, 4 Profile.
+  /// 0 Home, 1 Phrases, 2 Playlists, 3 Quiz, 4 Profile.
   final int activeIndex;
   final bool isLoggedIn;
   final ValueChanged<int> onTap;
@@ -27,12 +28,13 @@ class MobileBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final items = <({IconData icon, String label})>[
-      (icon: Icons.home_outlined, label: 'Home'),
-      (icon: Icons.grid_view, label: 'Categories'),
-      (icon: Icons.queue_music, label: 'Playlists'),
-      (icon: Icons.quiz, label: 'Quiz'),
-      (icon: isLoggedIn ? Icons.account_circle : Icons.login, label: 'Profile'),
+      (icon: Icons.home_outlined, label: s.home),
+      (icon: Icons.grid_view, label: s.phrases),
+      (icon: Icons.queue_music, label: s.playlists),
+      (icon: Icons.quiz, label: s.quiz),
+      (icon: isLoggedIn ? Icons.account_circle : Icons.login, label: s.profile),
     ];
     return Material(
       color: Colors.white,

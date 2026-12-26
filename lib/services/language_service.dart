@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'local_storage_service.dart';
+
+/// Language settings (Ali, 26 Dec 2026).
+///
+/// Two separate settings:
+/// 1. UI language — the language of the app's own texts.
+///    فارسی / English now, default فارسی (RTL).
+/// 2. Native -> learning pair — who the app is for. Only
+///    فارسی-انگلیسی (a Persian speaker learning English)
+///    exists now; more pairs come later. This is NOT the
+///    UI language and does not swap voices yet.
+class LanguageService extends ChangeNotifier {
+  LanguageService() {
+    _uiLanguage =
+        LocalStorageService.getSetting('ui_language', defaultValue: 'fa')
+            as String;
+    if (_uiLanguage != 'fa' && _uiLanguage != 'en') _uiLanguage = 'fa';
+    _pair =
+        LocalStorageService.getSetting('language_pair', defaultValue: 'fa-en')
+            as String;
+    if (_pair != 'fa-en') _pair = 'fa-en';
+  }
+
+  String _uiLanguage = 'fa';
+  String _pair = 'fa-en';
+
+  String get uiLanguage => _uiLanguage;
+  String get pair => _pair;
+  bool get isFa => _uiLanguage == 'fa';
+  TextDirection get direction => isFa ? TextDirection.rtl : TextDirection.ltr;
+
+  Future<void> setUiLanguage(String value) async {
+    if (value != 'fa' && value != 'en') return;
+    _uiLanguage = value;
+    notifyListeners();
+    await LocalStorageService.saveSetting('ui_language', value);
+  }
+
+  Future<void> setPair(String value) async {
+    // Only fa-en exists for now; future pairs land here.
+    if (value != 'fa-en') return;
+    _pair = value;
+    notifyListeners();
+    await LocalStorageService.saveSetting('language_pair', value);
+  }
+}
+
+/// Button/label strings for the screens Ali named. Learning
+/// content (the English phrases themselves) is not UI text
+/// and stays as it is.
+class S {
+  S(this.fa);
+  final bool fa;
+
+  static S of(BuildContext context) => S(context.watch<LanguageService>().isFa);
+
+  String get home => fa ? 'خانه' : 'Home';
+  // Ali, 26 Dec 2026: the Categories button is Phrases / عبارات.
+  String get phrases => fa ? 'عبارات' : 'Phrases';
+  String get playlists => fa ? 'پلی‌لیست‌ها' : 'Playlists';
+  String get quiz => fa ? 'آزمون' : 'Quiz';
+  String get profile => fa ? 'پروفایل' : 'Profile';
+  String get start => fa ? 'شروع' : 'Start';
+  String get viewPhrases => fa ? 'دیدن عبارات' : 'View phrases';
+  String get headline => fa ? 'راحت به یادآر...' : 'Remember easily...';
+  String get preparingPlaylist =>
+      fa ? 'در حال آماده‌سازی پلی‌لیست...' : 'Preparing playlist...';
+  String activePlaylist(String title) =>
+      fa ? 'پلی‌لیست فعال: $title' : 'Active playlist: $title';
+  String get readyToStart => fa ? 'آماده‌ی شروع' : 'Ready to start';
+  String get startQuiz => fa ? 'شروع آزمون' : 'Start Quiz';
+  String get whichPicture =>
+      fa ? 'این کلمه کدوم عکسه؟' : 'Which picture is this word?';
+  String get allPhrases => fa ? 'همه‌ی عبارات' : 'All phrases';
+  String level(String l) => fa ? 'سطح $l' : 'Level $l';
+  String get comingSoon => fa ? 'به‌زودی' : 'Coming soon';
+  String playlistLabel(String t) => fa ? 'پلی‌لیست: $t' : 'Playlist: $t';
+  String get loadingQuiz => fa ? 'در حال آماده‌سازی آزمون...' : 'Loading quiz…';
+  String poolInfo(int n, int due, int streak) => fa
+      ? '$n عبارت عکس‌دار در این بخش.'
+            '${due > 0 ? ' $due تا برای مرور آماده‌ست.' : ''}'
+            '${streak > 0 ? ' روزهای پشت سر هم: $streak روز.' : ''}'
+      : '$n phrases with pictures in this scope.'
+            '${due > 0 ? ' $due due for review.' : ''}'
+            '${streak > 0 ? ' Your daily streak: $streak days.' : ''}';
+  String get needFour => fa
+      ? 'برای شروع آزمون حداقل ۴ عبارت عکس‌دار لازمه.'
+      : 'At least 4 phrases with pictures are needed to start a quiz.';
+  String get login => fa ? 'ورود' : 'Log In';
+  String get register => fa ? 'ثبت‌نام' : 'Register';
+  String get logout => fa ? 'خروج' : 'Log out';
+  String get myProfile => fa ? 'پروفایل من' : 'My profile';
+  String get loadingProfile =>
+      fa ? 'در حال آماده‌سازی پروفایل...' : 'Loading your profile…';
+  String get signedIn => fa ? 'وارد شده‌ای' : 'SIGNED IN';
+  String get learner => fa ? 'زبان‌آموز' : 'Learner';
+  String memberSince(String d) => fa ? 'عضو از $d' : 'Member since $d';
+  String get wordsInPlaylists =>
+      fa ? 'کلمه در پلی‌لیست‌ها' : 'Words in playlists';
+  String get repeatSettings =>
+      fa ? 'تنظیم تکرار شخصی' : 'Personal repeat settings';
+  String get dayStreak => fa ? 'روز پشت سر هم' : 'Day streak';
+  String get practiced =>
+      fa ? 'کلمه‌ی تمرین‌شده در آزمون' : 'Words practiced in quiz';
+  String get learned => fa ? 'کلمه‌ی یادگرفته‌شده' : 'Learned words';
+  String get dueReview => fa ? 'آماده‌ی مرور' : 'Due for review';
+  String get currentLevel => fa ? 'سطح فعلی' : 'Current level';
+  String get yourLevel => fa ? 'سطح تو' : 'Your level';
+  String get yourLevelSub => fa
+      ? 'سطحی رو انتخاب کن که توی لیست دسته‌ها نشون داده می‌شه.'
+      : 'Choose the level shown in the category list.';
+  String get yourPlaylists => fa ? 'پلی‌لیست‌های تو' : 'Your playlists';
+  String get noPlaylists => fa
+      ? 'هنوز پلی‌لیستی نداری. پنل پلی‌لیست رو باز کن و اولیش رو بساز.'
+      : 'No playlists yet. Open the playlist panel and create your first one.';
+  String wordsCount(int n) => fa ? '$n کلمه' : '$n words';
+  String get uiLanguageTitle => fa ? 'زبان نوشته‌ها' : 'Text language';
+  String get uiLanguageSub => fa
+      ? 'زبان دکمه‌ها و نوشته‌های خود اپ.'
+      : 'Language of the app buttons and texts.';
+  String get pairTitle =>
+      fa ? 'زبان مادری و زبان یادگیری' : 'Native and learning language';
+  String get pairSub => fa
+      ? 'الان فقط فارسی-انگلیسی هست: فارسی‌زبانی که انگلیسی یاد می‌گیره. جفت‌های دیگه بعدن اضافه می‌شن.'
+      : 'Only Persian-English for now: a Persian speaker learning English. More pairs come later.';
+  String get welcomeBack => fa
+      ? 'خوش برگشتی، برای ادامه وارد شو'
+      : 'Welcome back, log in to continue';
+  String get createAccount =>
+      fa ? 'برای شروع یه حساب بساز' : 'Create an account to get started';
+  String get email => fa ? 'ایمیل' : 'Email';
+  String get password => fa ? 'رمز عبور' : 'Password';
+  String get repeatPassword => fa ? 'تکرار رمز عبور' : 'Repeat Password';
+  String get or => fa ? 'یا' : 'or';
+  String get googleLogin => fa ? 'ورود با گوگل' : 'Continue with Google';
+  String get noAccount => fa ? 'حساب نداری؟ ' : "Don't have an account? ";
+  String get haveAccount => fa ? 'حساب داری؟ ' : 'Already have an account? ';
+  String correctOf(int c, int n) => fa ? '$c از $n درست' : '$c of $n correct';
+  String score(int v) => fa ? 'امتیاز: $v' : 'Score: $v';
+  String negative(int n) => fa
+      ? 'نمره‌ی منفی: $n — $n سؤال رو بی‌جواب رد کردی.'
+      : 'Negative marks: $n — you skipped $n question${n == 1 ? '' : 's'} unanswered.';
+  String playlistCreated(String title) => fa
+      ? 'پلی‌لیست «$title» ساخته شد. از صفحه‌ی پخش مرورش کن.'
+      : 'Playlist "$title" created. Review it from the player screen.';
+  String get pairFaEn => fa ? 'فارسی - انگلیسی' : 'Persian - English';
+}

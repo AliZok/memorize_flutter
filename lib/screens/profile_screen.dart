@@ -5,6 +5,7 @@ import '../models/phrase.dart';
 import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
+import '../services/language_service.dart';
 import '../services/quiz_progress_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
@@ -15,7 +16,7 @@ import 'login_screen.dart';
 
 // Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
 // current level, playlists, personal repeat settings and quiz
-// progress. English UI text for future multilingual support.
+// progress. UI text follows the text-language setting (fa RTL default).
 // No admin functionality lives in the app — admin stays web-only.
 class ProfileScreen extends StatefulWidget {
   /// Bottom-nav taps other than Profile: pop back to the
@@ -70,8 +71,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : Future.value(app.phrases),
         user == null
             ? Future.value([])
-            : SupabaseService.getUserPhraseRepeats(user.id)
-                  .catchError((_) => []),
+            : SupabaseService.getUserPhraseRepeats(
+                user.id,
+              ).catchError((_) => []),
         QuizProgressService.loadProgress(),
       ]);
       if (!mounted) return;
@@ -152,6 +154,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final language = context.watch<LanguageService>();
+    final s = S(language.isFa);
     final app = context.watch<AppProvider>();
     final user = auth.user;
     final email = user?.email ?? '';
@@ -165,7 +169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? 'Boss'
         : _role == 'admin'
         ? 'Admin'
-        : 'Learner';
+        : s.learner;
     final playlistWords = _playlistCounts.values.fold<int>(
       0,
       (sum, count) => sum + count,
@@ -199,8 +203,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: LoadingProgressBar(height: 6, rounded: true),
                         )
                       : const Icon(Icons.logout),
-                  label: const Text(
-                    'Log out',
+                  label: Text(
+                    s.logout,
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -227,242 +231,263 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: AppColors.secondary,
         foregroundColor: AppColors.navy,
         elevation: 0,
-        title: const Text(
-          'My profile',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
+        title: Text(s.myProfile, style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => setState(() => _navVisible = !_navVisible),
         child: Column(
-        children: [
-          if (_loading) const LoadingProgressBar(),
-          Expanded(
-            child: _loading
-                ? const Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_loading) const LoadingProgressBar(),
+            Expanded(
+              child: _loading
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 220,
+                            child: LoadingProgressBar(rounded: true),
+                          ),
+                          SizedBox(height: 24),
+                          Text(
+                            s.loadingProfile,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                       children: [
-                        SizedBox(
-                          width: 220,
-                          child: LoadingProgressBar(rounded: true),
+                        Container(
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: AppColors.secondary),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 42,
+                                    backgroundColor: AppColors.text2,
+                                    backgroundImage: avatarUrl == null
+                                        ? null
+                                        : NetworkImage(avatarUrl),
+                                    child: avatarUrl == null
+                                        ? Text(
+                                            name.isEmpty
+                                                ? 'M'
+                                                : name[0].toUpperCase(),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 34,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              width: 11,
+                                              height: 11,
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFF22C55E),
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 7),
+                                            Text(
+                                              s.signedIn,
+                                              style: TextStyle(
+                                                color: AppColors.noticeTealDeep,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 1,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          name,
+                                          style: const TextStyle(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.w900,
+                                            color: AppColors.navy,
+                                          ),
+                                        ),
+                                        Text(
+                                          email,
+                                          style: const TextStyle(
+                                            color: AppColors.noticeTeal,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 24),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _badge(roleLabel, AppColors.accent),
+                                  _badge(
+                                    s.level(app.selectedLevelTitle),
+                                    const Color(0xFFE0F2FE),
+                                  ),
+                                  if (_memberSince != null)
+                                    _badge(
+                                      s.memberSince(_memberSince!),
+                                      const Color(0xFFE0F2FE),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                        SizedBox(height: 24),
-                        Text(
-                          'Loading your profile…',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.navy,
+                        const SizedBox(height: 24),
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 16,
+                          childAspectRatio: 1.45,
+                          children: [
+                            _stat(
+                              Icons.queue_music,
+                              '${app.playlists.length}',
+                              s.playlists,
+                            ),
+                            _stat(
+                              Icons.style,
+                              '$playlistWords',
+                              s.wordsInPlaylists,
+                            ),
+                            _stat(
+                              Icons.repeat,
+                              '$_repeatCount',
+                              s.repeatSettings,
+                            ),
+                            _stat(
+                              Icons.local_fire_department,
+                              '$_streak',
+                              s.dayStreak,
+                            ),
+                            _stat(Icons.school, '$_practiced', s.practiced),
+                            _stat(Icons.verified, '$_learned', s.learned),
+                            _stat(Icons.event_available, '$_due', s.dueReview),
+                            _stat(
+                              Icons.track_changes,
+                              app.selectedLevelTitle,
+                              s.currentLevel,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        _panel(
+                          title: s.yourLevel,
+                          subtitle: s.yourLevelSub,
+                          child: HoverSelect(
+                            value: app.selectedLevel,
+                            options: [
+                              for (final option in app.visibleLevelOptions)
+                                HoverSelectOption(
+                                  value: option.value,
+                                  label: option.title,
+                                ),
+                            ],
+                            onChanged: app.setSelectedLevel,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        // Two language settings (Ali, 26 Dec 2026):
+                        // 1) text language fa/en, 2) native->learning
+                        // pair, only fa-en for now.
+                        _panel(
+                          title: s.uiLanguageTitle,
+                          subtitle: s.uiLanguageSub,
+                          child: HoverSelect(
+                            value: language.uiLanguage,
+                            options: const [
+                              HoverSelectOption(value: 'fa', label: 'فارسی'),
+                              HoverSelectOption(value: 'en', label: 'English'),
+                            ],
+                            onChanged: (v) => language.setUiLanguage(v),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        _panel(
+                          title: s.pairTitle,
+                          subtitle: s.pairSub,
+                          child: HoverSelect(
+                            value: language.pair,
+                            options: [
+                              HoverSelectOption(
+                                value: 'fa-en',
+                                label: s.pairFaEn,
+                              ),
+                            ],
+                            onChanged: (v) => language.setPair(v),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        _panel(
+                          title: s.yourPlaylists,
+                          subtitle: app.playlists.isEmpty
+                              ? s.noPlaylists
+                              : null,
+                          child: Column(
+                            children: [
+                              for (final playlist in app.playlists)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.queue_music,
+                                    color: AppColors.text2,
+                                  ),
+                                  title: Text(
+                                    playlist.title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.navy,
+                                    ),
+                                  ),
+                                  trailing: Text(
+                                    s.wordsCount(
+                                      _playlistCounts[playlist.id] ?? 0,
+                                    ),
+                                    style: const TextStyle(
+                                      color: AppColors.noticeTeal,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(22),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: AppColors.secondary),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 42,
-                                  backgroundColor: AppColors.text2,
-                                  backgroundImage: avatarUrl == null
-                                      ? null
-                                      : NetworkImage(avatarUrl),
-                                  child: avatarUrl == null
-                                      ? Text(
-                                          name.isEmpty
-                                              ? 'M'
-                                              : name[0].toUpperCase(),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 34,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            width: 11,
-                                            height: 11,
-                                            decoration: const BoxDecoration(
-                                              color: Color(0xFF22C55E),
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 7),
-                                          const Text(
-                                            'SIGNED IN',
-                                            style: TextStyle(
-                                              color: AppColors.noticeTealDeep,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 1,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        name,
-                                        style: const TextStyle(
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.navy,
-                                        ),
-                                      ),
-                                      Text(
-                                        email,
-                                        style: const TextStyle(
-                                          color: AppColors.noticeTeal,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 24),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                _badge(roleLabel, AppColors.accent),
-                                _badge(
-                                  'Level ${app.selectedLevelTitle}',
-                                  const Color(0xFFE0F2FE),
-                                ),
-                                if (_memberSince != null)
-                                  _badge(
-                                    'Member since $_memberSince',
-                                    const Color(0xFFE0F2FE),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      GridView.count(
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 16,
-                        crossAxisSpacing: 16,
-                        childAspectRatio: 1.45,
-                        children: [
-                          _stat(
-                            Icons.queue_music,
-                            '${app.playlists.length}',
-                            'Playlists',
-                          ),
-                          _stat(
-                            Icons.style,
-                            '$playlistWords',
-                            'Words in playlists',
-                          ),
-                          _stat(
-                            Icons.repeat,
-                            '$_repeatCount',
-                            'Personal repeat settings',
-                          ),
-                          _stat(
-                            Icons.local_fire_department,
-                            '$_streak',
-                            'Day streak',
-                          ),
-                          _stat(
-                            Icons.school,
-                            '$_practiced',
-                            'Words practiced in quiz',
-                          ),
-                          _stat(Icons.verified, '$_learned', 'Learned words'),
-                          _stat(
-                            Icons.event_available,
-                            '$_due',
-                            'Due for review',
-                          ),
-                          _stat(
-                            Icons.track_changes,
-                            app.selectedLevelTitle,
-                            'Current level',
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      _panel(
-                        title: 'Your level',
-                        subtitle:
-                            'Choose the level shown in the category list.',
-                        child: HoverSelect(
-                          value: app.selectedLevel,
-                          options: [
-                            for (final option in app.visibleLevelOptions)
-                              HoverSelectOption(
-                                value: option.value,
-                                label: option.title,
-                              ),
-                          ],
-                          onChanged: app.setSelectedLevel,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _panel(
-                        title: 'Your playlists',
-                        subtitle: app.playlists.isEmpty
-                            ? 'No playlists yet. Open the playlist panel and create your first one.'
-                            : null,
-                        child: Column(
-                          children: [
-                            for (final playlist in app.playlists)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const Icon(
-                                  Icons.queue_music,
-                                  color: AppColors.text2,
-                                ),
-                                title: Text(
-                                  playlist.title,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.navy,
-                                  ),
-                                ),
-                                trailing: Text(
-                                  '${_playlistCounts[playlist.id] ?? 0} words',
-                                  style: const TextStyle(
-                                    color: AppColors.noticeTeal,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ],
+            ),
+          ],
         ),
       ),
     );

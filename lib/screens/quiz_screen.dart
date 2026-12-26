@@ -27,6 +27,7 @@ import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../providers/auth_provider.dart';
+import '../services/language_service.dart';
 import '../widgets/submit_button.dart';
 import '../utils/quiz_logic.dart';
 
@@ -342,71 +343,93 @@ class _QuizScreenState extends State<QuizScreen>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
+    final s = S.of(context);
     return Scaffold(
       // Same background as the profile page (Ali, 24 Dec 2026).
       backgroundColor: const Color(0xFFEAF8FF),
-      bottomNavigationBar: CollapsibleMobileBottomNav(
-        visible: _navVisible,
-        child: MobileBottomNav(
-          activeIndex: 3,
-          isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
-          onTap: (index) {
-            if (index == 3) return;
-            _audioPlayer.stop();
-            Navigator.of(context).pop();
-            widget.onNavigate?.call(index);
-          },
-        ),
+      // Start Quiz is pinned HERE, in the Scaffold bottom
+      // area above the bottom nav — not inside the scrolling
+      // setup list, where a Spacer collapsed and the button
+      // never reached the bottom (Ali, 26 Dec 2026).
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_phase == _QuizPhase.setup)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: SubmitButton(
+                onPressed: _loadingSetup || _poolWithPicture < minPool
+                    ? null
+                    : _startQuiz,
+                loading: _startingQuiz,
+                child: Text(s.startQuiz),
+              ),
+            ),
+          CollapsibleMobileBottomNav(
+            visible: _navVisible,
+            child: MobileBottomNav(
+              activeIndex: 3,
+              isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
+              onTap: (index) {
+                if (index == 3) return;
+                _audioPlayer.stop();
+                Navigator.of(context).pop();
+                widget.onNavigate?.call(index);
+              },
+            ),
+          ),
+        ],
       ),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => setState(() => _navVisible = !_navVisible),
         child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Row(
-                children: [
-                  // No close button (Ali, 25 Dec 2026): every
-                  // page lives in the bottom nav now.
-                  const SizedBox(width: 48),
-                  const Expanded(
-                    child: Text(
-                      'Quiz',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.loadingStart,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: Row(
+                  children: [
+                    // No close button (Ali, 25 Dec 2026): every
+                    // page lives in the bottom nav now.
+                    const SizedBox(width: 48),
+                    Expanded(
+                      child: Text(
+                        s.quiz,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.loadingStart,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
+                    const SizedBox(width: 48),
+                  ],
                 ),
-                child: switch (_phase) {
-                  _QuizPhase.setup => _buildSetup(provider),
-                  _QuizPhase.quiz => _buildQuizStage(),
-                  _QuizPhase.result => _buildResult(),
-                },
               ),
-            ),
-          ],
-        ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  child: switch (_phase) {
+                    _QuizPhase.setup => _buildSetup(provider),
+                    _QuizPhase.quiz => _buildQuizStage(),
+                    _QuizPhase.result => _buildResult(),
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildSetup(AppProvider provider) {
+    final s = S.of(context);
     // Manager-only scope (None / hidden playlist) resets for
     // normal/guest users if the role changes while quiz is open.
     if (!provider.canManage &&
@@ -425,8 +448,8 @@ class _QuizScreenState extends State<QuizScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 28),
-              const Text(
-                'Quiz',
+              Text(
+                s.quiz,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 32,
@@ -435,8 +458,8 @@ class _QuizScreenState extends State<QuizScreen>
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
-                'Which picture is this word?',
+              Text(
+                s.whichPicture,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.loadingStart, fontSize: 15),
               ),
@@ -461,33 +484,33 @@ class _QuizScreenState extends State<QuizScreen>
                 options: [
                   HoverSelectOption(
                     value: 'all',
-                    label: 'All phrases',
+                    label: s.allPhrases,
                     note: '(${_picturedCount(provider.phrases)})',
                   ),
                   for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
                     HoverSelectOption(
                       value: 'level:$level',
-                      label: 'Level $level',
+                      label: s.level(level),
                       note:
                           '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
                     ),
                   if (provider.canManage)
                     HoverSelectOption(
                       value: 'level:none',
-                      label: 'Level None',
+                      label: s.level('None'),
                       note:
                           '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
                     ),
-                  const HoverSelectOption(
+                  HoverSelectOption(
                     value: 'level:C2',
-                    label: 'Level C2',
-                    note: 'Coming soon',
+                    label: s.level('C2'),
+                    note: s.comingSoon,
                     disabled: true,
                   ),
                   ...provider.playlists.map(
                     (p) => HoverSelectOption(
                       value: 'playlist:${p.id}',
-                      label: 'Playlist: ${p.title}',
+                      label: s.playlistLabel(p.title),
                       note:
                           '(${_picturedCount(provider.phrasesForPlaylist(p.id))})',
                     ),
@@ -508,8 +531,8 @@ class _QuizScreenState extends State<QuizScreen>
               if (_loadingSetup) ...[
                 const LoadingProgressBar(rounded: true),
                 const SizedBox(height: 12),
-                const Text(
-                  'Loading quiz…',
+                Text(
+                  s.loadingQuiz,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.loadingStart),
                 ),
@@ -517,17 +540,15 @@ class _QuizScreenState extends State<QuizScreen>
               ],
               if (!_loadingSetup)
                 Text(
-                  '$_poolWithPicture phrases with pictures in this scope.'
-                  '${_dueCount > 0 ? ' $_dueCount due for review.' : ''}'
-                  '${_streak > 0 ? ' Your daily streak: $_streak days.' : ''}',
+                  s.poolInfo(_poolWithPicture, _dueCount, _streak),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.loadingStart),
                 ),
               if (!_loadingSetup && _poolWithPicture < minPool)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    'At least 4 phrases with pictures are needed to start a quiz.',
+                    s.needFour,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Color(0xFFC62828),
@@ -535,15 +556,7 @@ class _QuizScreenState extends State<QuizScreen>
                     ),
                   ),
                 ),
-              const Spacer(),
               const SizedBox(height: 28),
-              SubmitButton(
-                onPressed: _loadingSetup || _poolWithPicture < minPool
-                    ? null
-                    : _startQuiz,
-                loading: _startingQuiz,
-                child: const Text('Start Quiz'),
-              ),
             ],
           ),
         ),
@@ -685,6 +698,7 @@ class _QuizScreenState extends State<QuizScreen>
   }
 
   Widget _buildResult() {
+    final s = S.of(context);
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -721,7 +735,7 @@ class _QuizScreenState extends State<QuizScreen>
               ),
               const SizedBox(height: 16),
               Text(
-                '$_correctCount of ${_quiz.length} correct',
+                s.correctOf(_correctCount, _quiz.length),
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -729,7 +743,7 @@ class _QuizScreenState extends State<QuizScreen>
                 ),
               ),
               Text(
-                'Score: $_score',
+                s.score(_score),
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
@@ -740,8 +754,7 @@ class _QuizScreenState extends State<QuizScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'Negative marks: $_skippedCount — you skipped $_skippedCount '
-                    'question${_skippedCount == 1 ? '' : 's'} unanswered.',
+                    s.negative(_skippedCount),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Color(0xFFC62828),
@@ -810,7 +823,7 @@ class _QuizScreenState extends State<QuizScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
                   child: Text(
-                    'Playlist "$_createdPlaylistTitle" created. Review it from the player screen.',
+                    s.playlistCreated(_createdPlaylistTitle),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Color(0xFF2E7D32),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
+import '../services/language_service.dart';
 import '../providers/app_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
@@ -49,9 +50,9 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Categories',
+                          S.of(context).phrases,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
@@ -524,7 +525,6 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
-
 
 class _PhraseSentenceSwitch extends StatelessWidget {
   final AppProvider provider;
