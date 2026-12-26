@@ -13,7 +13,6 @@ import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/page_title.dart';
-import '../widgets/submit_button.dart';
 import '../widgets/app_notice.dart';
 import 'bottom_nav_navigation.dart';
 import 'login_screen.dart';
@@ -103,25 +102,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final s = S.of(context);
     return Scaffold(
       // Bottom toolbar visible here too, same as login
-      // (Ali, 26 Dec 2026); submit pinned above it.
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: SubmitButton(
-              onPressed: _loading ? null : _handleRegister,
-              loading: _loading,
-              child: Text(s.register),
-            ),
-          ),
-          MobileBottomNav(
-            activeIndex: 4,
-            isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
-            onTap: (index) =>
-                handleAuthBottomNavTap(context, index, fromRegister: true),
-          ),
-        ],
+      // (Ali, 26 Dec 2026); no big submit bar pinned at
+      // the page bottom — register lives inside the form.
+      bottomNavigationBar: MobileBottomNav(
+        activeIndex: 4,
+        isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
+        onTap: (index) =>
+            handleAuthBottomNavTap(context, index, fromRegister: true),
       ),
       body: Container(
         width: double.infinity,
@@ -253,6 +240,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                 ),
                               ],
+                              const SizedBox(height: 24),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: ElevatedButton(
+                                  onPressed:
+                                      _loading ? null : _handleRegister,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF8ADAF0),
+                                    foregroundColor: const Color(0xFF374F96),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(7),
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  child: _loading
+                                      ? const SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: Color(0xFF374F96),
+                                          ),
+                                        )
+                                      : Text(s.register),
+                                ),
+                              ),
                               const SizedBox(height: 20),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,

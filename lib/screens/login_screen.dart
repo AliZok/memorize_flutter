@@ -12,7 +12,7 @@ import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/page_title.dart';
-import '../widgets/submit_button.dart';
+import '../widgets/google_sign_in_button.dart';
 import 'bottom_nav_navigation.dart';
 import 'register_screen.dart';
 
@@ -119,25 +119,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final s = S.of(context);
     return Scaffold(
       // Bottom toolbar visible on login too (Ali, 26 Dec
-      // 2026); logged out its last button is Login, and the
-      // submit button sits pinned above the toolbar.
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: SubmitButton(
-              onPressed: _loading ? null : _handleLogin,
-              loading: _loading,
-              child: Text(s.login),
-            ),
-          ),
-          MobileBottomNav(
-            activeIndex: 4,
-            isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
-            onTap: (index) => handleAuthBottomNavTap(context, index),
-          ),
-        ],
+      // 2026); logged out its last button is Login. No big
+      // submit bar pinned at the page bottom (Ali, 26 Dec
+      // 2026) — login lives inside the form.
+      bottomNavigationBar: MobileBottomNav(
+        activeIndex: 4,
+        isLoggedIn: context.watch<AuthProvider>().isLoggedIn,
+        onTap: (index) => handleAuthBottomNavTap(context, index),
       ),
       body: Container(
         width: double.infinity,
@@ -247,6 +235,38 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               ],
+                              const SizedBox(height: 24),
+                              // Email login: normal button inside
+                              // the form, not pinned at the page
+                              // bottom (Ali, 26 Dec 2026).
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: ElevatedButton(
+                                  onPressed: _loading ? null : _handleLogin,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF8ADAF0),
+                                    foregroundColor: const Color(0xFF374F96),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(7),
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  child: _loading
+                                      ? const SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: Color(0xFF374F96),
+                                          ),
+                                        )
+                                      : Text(s.login),
+                                ),
+                              ),
                               const SizedBox(height: 20),
                               Row(
                                 children: [
@@ -267,26 +287,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ],
                               ),
                               const SizedBox(height: 16),
-                              SubmitButton(
+                              // Google: just the G icon button;
+                              // small Persian label under it when
+                              // the UI is Persian (Ali, 26 Dec 2026).
+                              GoogleSignInButton(
                                 onPressed: (_loading || _googleLoading)
                                     ? null
                                     : _handleGoogleLogin,
                                 loading: _googleLoading,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'G',
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFFEA4335),
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Text(s.googleLogin),
-                                  ],
-                                ),
+                                showPersianLabel: s.fa,
                               ),
                               const SizedBox(height: 20),
                               Row(
