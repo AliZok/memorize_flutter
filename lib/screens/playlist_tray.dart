@@ -27,6 +27,10 @@ class PlaylistTray extends StatefulWidget {
 
 class _PlaylistTrayState extends State<PlaylistTray> {
   bool _creating = false;
+  // Phrases stay hidden until a playlist is tapped, like the
+  // عبارات page where tapping a category reveals its words
+  // (Ali, 26 Dec 2026). Null = only the playlists are shown.
+  int? _revealedPlaylistId;
   final _titleController = TextEditingController();
   File? _cover;
 
@@ -141,7 +145,13 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                               ),
                             ),
                           ),
-                        if (provider.selectedPlaylist != null) ...[
+                        // Words appear only after tapping that
+                        // playlist (Ali, 26 Dec 2026); before any
+                        // tap, and after tapping it again, only
+                        // the playlists themselves are shown.
+                        if (provider.selectedPlaylist != null &&
+                            _revealedPlaylistId ==
+                                provider.selectedPlaylist!.id) ...[
                           const SizedBox(height: 16),
                           Text.rich(
                             TextSpan(
@@ -354,7 +364,15 @@ class _PlaylistTrayState extends State<PlaylistTray> {
     return GestureDetector(
       onTap: selecting || deleting
           ? null
-          : () => provider.selectPlaylist(playlist),
+          : () {
+              // Tap reveals this playlist's phrases and makes
+              // it the active playlist, as before; tapping the
+              // already-revealed playlist again hides its
+              // phrases while it stays active (Ali, 26 Dec 2026).
+              final reveal = _revealedPlaylistId != playlist.id;
+              setState(() => _revealedPlaylistId = reveal ? playlist.id : null);
+              if (!active) provider.selectPlaylist(playlist);
+            },
       // Active display like a category card: full square card,
       // cyan border when active, darker cover when inactive.
       child: Container(
