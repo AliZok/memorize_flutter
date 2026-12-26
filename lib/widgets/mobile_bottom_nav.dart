@@ -54,58 +54,72 @@ class MobileBottomNav extends StatelessWidget {
                   Expanded(
                     child: InkWell(
                       onTap: () => onTap(i),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: i == activeIndex
-                                  ? AppColors.secondary.withValues(alpha: 0.45)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            // Site logo is the Home button (Ali,
-                            // 25 Dec 2026), same as web mobile.
-                            child: i == 0
-                                ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Image.memory(
-                                      base64Decode(memorizeLogoBase64),
-                                      width: 24,
-                                      height: 24,
-                                      fit: BoxFit.cover,
-                                      semanticLabel: 'Memorize Me home',
+                      // Site logo IS the Home button (Ali, 25 Dec
+                      // 2026): it fills the whole button slot, no
+                      // label under it (Ali, 26 Dec 2026). Cover
+                      // fit fills without deforming the logo; the
+                      // inset border marks the selected state.
+                      child: i == 0
+                          ? Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.memory(
+                                  base64Decode(memorizeLogoBase64),
+                                  fit: BoxFit.cover,
+                                  semanticLabel: 'Memorize Me home',
+                                ),
+                                if (activeIndex == 0)
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: AppColors.secondary,
+                                        width: 3,
+                                      ),
                                     ),
-                                  )
-                                : Icon(
+                                  ),
+                              ],
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: i == activeIndex
+                                        ? AppColors.secondary.withValues(
+                                            alpha: 0.45,
+                                          )
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Icon(
                                     items[i].icon,
                                     size: 24,
                                     color: i == activeIndex
                                         ? AppColors.navyDeep
                                         : const Color(0xFF5C6B8A),
                                   ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            items[i].label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: i == activeIndex
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: i == activeIndex
-                                  ? AppColors.navyDeep
-                                  : const Color(0xFF5C6B8A),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  items[i].label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: i == activeIndex
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: i == activeIndex
+                                        ? AppColors.navyDeep
+                                        : const Color(0xFF5C6B8A),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
               ],
