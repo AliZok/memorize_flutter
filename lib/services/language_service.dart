@@ -68,6 +68,9 @@ class S {
   String get home => fa ? 'خانه' : 'Home';
   // Ali, 26 Dec 2026: the Categories button is Phrases / عبارات.
   String get phrases => fa ? 'عبارات' : 'Phrases';
+  String get searchPhrase => fa ? 'جستجوی عبارت...' : 'Search Phrase';
+  String get phrase => fa ? 'عبارت' : 'Phrase';
+  String get sentence => fa ? 'جمله' : 'Sentence';
   String get playlists => fa ? 'پلی‌لیست‌ها' : 'Playlists';
   String get quiz => fa ? 'آزمون' : 'Quiz';
   String get profile => fa ? 'پروفایل' : 'Profile';

@@ -555,11 +555,19 @@ class _PhraseSentenceSwitch extends StatelessWidget {
                       : null,
                 ),
                 child: Text(
-                  mc.title.toUpperCase(),
+                  // Phrase/Sentence toggle translated in
+                  // Persian UI (Ali, 26 Dec 2026); English
+                  // UI keeps the category titles.
+                  S.of(context).fa
+                      ? (mc.id == 2
+                            ? S.of(context).sentence
+                            : S.of(context).phrase)
+                      : mc.title.toUpperCase(),
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.5,
+                    letterSpacing: S.of(context).fa ? 0 : 0.5,
                     color: active ? Colors.white : const Color(0xFF666666),
                   ),
                 ),
