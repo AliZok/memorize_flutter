@@ -224,97 +224,82 @@ class _PlaylistTrayState extends State<PlaylistTray> {
     // creating with a picture errors (Ali, 26 Dec 2026).
     // Name-only creation; playlist icon as the cover.
     return Container(
-        decoration: BoxDecoration(
-          color: const Color(0xCC5AB3D0),
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: AppColors.lime, width: 2),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.queue_music,
-              color: Colors.white,
-              size: 48,
-            ),
-            Padding(
-              padding: const EdgeInsets.all(6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _titleController,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                      decoration: InputDecoration(
-                        hintText: s.playlistName,
-                        hintStyle: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                        ),
-                        isDense: true,
-                        border: InputBorder.none,
-                      ),
+      decoration: BoxDecoration(
+        color: const Color(0xCC5AB3D0),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: AppColors.lime, width: 2),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.queue_music, color: Colors.white, size: 48),
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _titleController,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: s.playlistName,
+                      hintStyle: TextStyle(color: Colors.white70, fontSize: 13),
+                      isDense: true,
+                      border: InputBorder.none,
                     ),
                   ),
-                  IconButton(
-                    // Spinner instead of the tick while the
-                    // playlist is being created (Ali, 18 Dec
-                    // 2026); the button stays disabled meanwhile.
-                    icon: provider.isCreatingPlaylist
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.check,
+                ),
+                IconButton(
+                  // Spinner instead of the tick while the
+                  // playlist is being created (Ali, 18 Dec
+                  // 2026); the button stays disabled meanwhile.
+                  icon: provider.isCreatingPlaylist
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
                             color: Colors.white,
-                            size: 18,
                           ),
-                    onPressed: provider.isBusy
-                        ? null
-                        : () async {
-                            final title = _titleController.text.trim();
-                            if (title.isEmpty) return;
-                            try {
-                              await provider.createNewPlaylist(title, null);
-                            } catch (_) {
-                              if (!mounted) return;
-                              showAppNotice(
-                                context,
-                                message: s.couldNotCreatePlaylist,
-                                icon: Icons.error_outline,
-                              );
-                              return;
-                            }
-                            setState(() {
-                              _creating = false;
-                              _titleController.clear();
-                            });
-                          },
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.close,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                    // No cancelling the draft mid-creation.
-                    onPressed: provider.isCreatingPlaylist
-                        ? null
-                        : () => setState(() {
+                        )
+                      : const Icon(Icons.check, color: Colors.white, size: 18),
+                  onPressed: provider.isBusy
+                      ? null
+                      : () async {
+                          final title = _titleController.text.trim();
+                          if (title.isEmpty) return;
+                          try {
+                            await provider.createNewPlaylist(title, null);
+                          } catch (_) {
+                            if (!mounted) return;
+                            showAppNotice(
+                              context,
+                              message: s.couldNotCreatePlaylist,
+                              icon: Icons.error_outline,
+                            );
+                            return;
+                          }
+                          setState(() {
                             _creating = false;
                             _titleController.clear();
-                          }),
-                  ),
-                ],
-              ),
+                          });
+                        },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                  // No cancelling the draft mid-creation.
+                  onPressed: provider.isCreatingPlaylist
+                      ? null
+                      : () => setState(() {
+                          _creating = false;
+                          _titleController.clear();
+                        }),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -502,15 +487,28 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       return;
     }
     final wordCount = provider.playlistWordCount(playlist);
+    final s = S.of(context);
     await showBeautifulConfirmDialog(
       context,
-      title: 'حذف پلی‌لیست؟',
-      message: wordCount == 0
+      // Default playlist (greeting-a1): removing it only takes
+      // it out of this account, it stays for everyone else
+      // (Ali, 27 Dec 2026). Guests never reach here — they get
+      // the login notice above.
+      title: playlist.isDefault
+          ? (s.fa ? 'از حساب تو برداشته شود؟' : 'Remove from your account?')
+          : 'حذف پلی‌لیست؟',
+      message: playlist.isDefault
+          ? (s.fa
+                ? 'پلی‌لیست «${playlist.title}» فقط از حساب تو برداشته '
+                      'می‌شود و برای بقیه سر جایش می‌ماند. مطمئنی؟'
+                : '"${playlist.title}" will only be removed from your '
+                      'account; it stays for everyone else. Sure?')
+          : wordCount == 0
           ? 'پلی‌لیست «${playlist.title}» خالی است و حذف می‌شود. مطمئنی؟'
           : 'پلی‌لیست «${playlist.title}» شامل $wordCount کلمه است. '
                 'با حذف آن، هر $wordCount کلمه از این پلی‌لیست جدا '
                 'می‌شوند. مطمئنی؟',
-      confirmLabel: 'حذف کن',
+      confirmLabel: playlist.isDefault ? (s.fa ? 'بردار' : 'Remove') : 'حذف کن',
       cancelLabel: 'انصراف',
       loadingLabel: 'در حال حذف…',
       icon: Icons.delete_outline,

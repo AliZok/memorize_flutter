@@ -1,5 +1,7 @@
 import 'dart:io';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/playlist.dart';
 import '../models/phrase.dart';
 import '../models/category.dart';
@@ -21,16 +23,73 @@ class SupabaseService {
   // user_id filter/insert is defence in depth; guests have none.
   static String? get _currentUserId => client.auth.currentUser?.id;
 
-  // Fetch Playlists (only the logged-in user's own)
+  // Fetch Playlists: the logged-in user's own PLUS the default
+  // playlist(s) (Ali, 27 Dec 2026: greeting-a1 shows by default
+  // even without login). Guests get only the default. The
+  // default query is guarded: before Ali runs
+  // memorize-default-greeting-playlist.sql (is_default column +
+  // public-read policy for that row only) it simply returns
+  // nothing instead of breaking playlist loading.
   static Future<List<Playlist>> getAllPlaylists() async {
     final userId = _currentUserId;
-    if (userId == null) return [];
-    final response = await client
-        .from('playlists')
-        .select()
-        .eq('user_id', userId)
-        .order('created_at', ascending: false);
-    return (response as List).map((json) => Playlist.fromJson(json)).toList();
+    var own = <Playlist>[];
+    if (userId != null) {
+      final response = await client
+          .from('playlists')
+          .select()
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+      own = (response as List).map((json) => Playlist.fromJson(json)).toList();
+    }
+    var defaults = <Playlist>[];
+    try {
+      final response = await client
+          .from('playlists')
+          .select()
+          .eq('is_default', true)
+          .order('created_at', ascending: true);
+      defaults = (response as List)
+          .map((json) => Playlist.fromJson(json))
+          .toList();
+    } catch (_) {
+      defaults = [];
+    }
+    final ownIds = own.map((p) => p.id).toSet();
+    return [...defaults.where((p) => !ownIds.contains(p.id)), ...own];
+  }
+
+  // Default playlists this user removed from their own account
+  // (hide only, never delete for everyone). Guarded the same
+  // way: no table yet -> empty set, local copy still applies.
+  static Future<Set<int>> getHiddenPlaylistIds() async {
+    final userId = _currentUserId;
+    if (userId == null) return {};
+    try {
+      final response = await client
+          .from('user_hidden_playlists')
+          .select('playlist_id')
+          .eq('user_id', userId);
+      return (response as List)
+          .map(
+            (row) => row['playlist_id'] is int
+                ? row['playlist_id'] as int
+                : int.parse(row['playlist_id'].toString()),
+          )
+          .toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> hidePlaylistForUser(int playlistId) async {
+    final userId = _currentUserId;
+    if (userId == null) {
+      throw StateError('Login required to remove a playlist');
+    }
+    await client.from('user_hidden_playlists').upsert({
+      'user_id': userId,
+      'playlist_id': playlistId,
+    }, onConflict: 'user_id,playlist_id');
   }
 
   // Create Playlist
@@ -246,16 +305,13 @@ class SupabaseService {
     required int mainLoop,
     required int totalLoop,
   }) async {
-    await client.from('user_phrase_repeats').upsert(
-      {
-        'user_id': userId,
-        'phrase_id': phraseId,
-        'main_loop': mainLoop,
-        'total_loop': totalLoop,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      },
-      onConflict: 'user_id,phrase_id',
-    );
+    await client.from('user_phrase_repeats').upsert({
+      'user_id': userId,
+      'phrase_id': phraseId,
+      'main_loop': mainLoop,
+      'total_loop': totalLoop,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'user_id,phrase_id');
   }
 
   // File Upload (Images/Audio)

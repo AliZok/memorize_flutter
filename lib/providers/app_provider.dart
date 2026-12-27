@@ -101,9 +101,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get canManage => _role == 'admin' || _role == 'boss';
   bool isManagerOnlyPlaylist(Playlist playlist) =>
       managerOnlyPlaylistTitles.contains(playlist.title.trim().toLowerCase());
-  List<Playlist> get visiblePlaylists => canManage
-      ? _playlists
-      : _playlists.where((p) => !isManagerOnlyPlaylist(p)).toList();
+  // Default playlist(s) this user removed from their own
+  // account (Ali, 27 Dec 2026): greeting-a1 shows to everyone,
+  // guests included; a logged-in user can hide it for
+  // themselves only. Persisted per user (server table + local
+  // copy keyed by user id).
+  Set<int> _hiddenPlaylistIds = {};
+  List<Playlist> get visiblePlaylists => _playlists
+      .where((p) => canManage || !isManagerOnlyPlaylist(p))
+      .where((p) => !(p.isDefault && _hiddenPlaylistIds.contains(p.id)))
+      .toList();
   List<({String value, String title})> get visibleLevelOptions => canManage
       ? levelOptions
       : levelOptions.where((o) => o.value != 'none').toList();
@@ -364,7 +371,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     final selected = _selectedPlaylist;
     if (!canManage && selected != null && isManagerOnlyPlaylist(selected)) {
-      final fallback = visiblePlaylists.isNotEmpty ? visiblePlaylists.first : null;
+      final fallback = visiblePlaylists.isNotEmpty
+          ? visiblePlaylists.first
+          : null;
       _forcedPlaylistFallbackId = fallback?.id;
       if (fallback != null) {
         selectPlaylist(fallback, notify: false, persistPreference: false);
@@ -839,7 +848,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// instead of silently failing or silently allowing it.
   /// Dismissing it changes nothing; learning stays open.
   void showLoginNotice() {
-    _notice = 'برای این کار باید وارد حسابت بشی';
+    _notice =
+        LocalStorageService.getSetting('ui_language', defaultValue: 'fa') ==
+            'en'
+        ? 'Log in first to do that'
+        : 'حاجی، برای این کار اول وارد حسابت شو';
     _noticePlaylist = null;
     _noticeNeedsLogin = true;
     notifyListeners();
@@ -871,8 +884,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _rebuildSearchIndex();
     _categories = LocalStorageService.getCategories();
     _mainCategories = LocalStorageService.getMainCategories();
-    _playlistLinks =
-        cacheIsOwn ? LocalStorageService.getPlaylistLinks() : {};
+    _playlistLinks = cacheIsOwn ? LocalStorageService.getPlaylistLinks() : {};
     final storedLevel = LocalStorageService.getSetting('memorize-level-filter');
     if (storedLevel == 'C2') {
       // C2 was selected before it was deactivated: fall back to C1
@@ -943,6 +955,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       final fetchedMainCategories =
           await SupabaseService.getAllMainCategories();
       final linksRaw = await SupabaseService.getAllPhrasePlaylistLinks();
+      final serverHidden = await SupabaseService.getHiddenPlaylistIds();
+      final uid = AuthService.currentUser?.id;
+      final localHidden = uid == null
+          ? const <int>{}
+          : ((LocalStorageService.getSetting('hiddenPlaylists:$uid') as List?)
+                    ?.map((e) => e is int ? e : int.parse(e.toString()))
+                    .toSet() ??
+                const <int>{});
+      _hiddenPlaylistIds = {...serverHidden, ...localHidden};
 
       _playlists = fetchedPlaylists;
       // Server already filters is_oxford5000=true; re-check here
@@ -1008,7 +1029,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
             }
           }
         }
-        final savedIsHidden = found == null &&
+        final savedIsHidden =
+            found == null &&
             _playlists.any(
               (p) => p.id == savedPlaylistId && isManagerOnlyPlaylist(p),
             );
@@ -1036,7 +1058,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> selectPlaylist(Playlist playlist, {bool notify = true, bool persistPreference = true}) async {
+  Future<void> selectPlaylist(
+    Playlist playlist, {
+    bool notify = true,
+    bool persistPreference = true,
+  }) async {
     // The switch itself applies from cache at once; the spinner
     // (on the tapped playlist card / dropdown button) covers the
     // phrase-id fetch that follows, until it lands or fails.
@@ -1268,8 +1294,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         ..sort((a, b) {
           final ai = levelOrder.indexOf(a);
           final bi = levelOrder.indexOf(b);
-          return (ai == -1 ? levelOrder.length : ai)
-              .compareTo(bi == -1 ? levelOrder.length : bi);
+          return (ai == -1 ? levelOrder.length : ai).compareTo(
+            bi == -1 ? levelOrder.length : bi,
+          );
         });
       return sorted;
     }
@@ -1285,7 +1312,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (isManagerOnlyPlaylist(playlist) && !canManage) continue;
       final titleKey = playlist.title.trim().toLowerCase();
       if (!categoryTitles.contains(titleKey)) continue;
-      final ids = (_playlistLinks[playlist.id] ?? const <int>[]).toSet().toList();
+      final ids = (_playlistLinks[playlist.id] ?? const <int>[])
+          .toSet()
+          .toList();
       final groups = <String, List<int>>{};
       var qualifies = true;
       for (final phraseId in ids) {
@@ -1298,7 +1327,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         groups.putIfAbsent(phrase.normalizedLevel, () => []).add(phraseId);
       }
       if (!qualifies) continue;
-      entriesByTitle.putIfAbsent(titleKey, () => []).add(
+      entriesByTitle
+          .putIfAbsent(titleKey, () => [])
+          .add(
             _CategoryPlaylistEntry(
               playlist: playlist,
               ids: ids,
@@ -1316,8 +1347,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       // needs splitting even when the counts happen to match.
       final alreadySplit =
           (levels.isEmpty && entries.length == 1) ||
-              (entries.length == levels.length &&
-                  entries.every((entry) => entry.levels.length == 1));
+          (entries.length == levels.length &&
+              entries.every((entry) => entry.levels.length == 1));
       if (alreadySplit) continue;
 
       try {
@@ -1383,8 +1414,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
           final target = targets[level]!;
           final wanted = unionByLevel[level]!.toList();
           final existing = (_playlistLinks[target.id] ?? const <int>[]).toSet();
-          final missing =
-              wanted.where((id) => !existing.contains(id)).toList();
+          final missing = wanted.where((id) => !existing.contains(id)).toList();
           if (missing.isNotEmpty) {
             await SupabaseService.addPhrasesToPlaylist(missing, target.id);
           }
@@ -1394,12 +1424,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         // From here the per-level playlists are complete; map any
         // saved/selected merged row to the selected level's option.
         for (final entry in entries) {
-          final replacement = targets[_selectedLevel] ??
+          final replacement =
+              targets[_selectedLevel] ??
               (entry.levels.isNotEmpty ? targets[entry.levels.first] : null) ??
               (levels.isNotEmpty ? targets[levels.first] : null) ??
               targets[null];
-          if (replacement != null &&
-              replacement.id != entry.playlist.id) {
+          if (replacement != null && replacement.id != entry.playlist.id) {
             replacements[entry.playlist.id] = replacement.id;
           }
         }
@@ -1408,7 +1438,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         for (final entry in entries) {
           if (targetIds.contains(entry.playlist.id)) continue;
           await SupabaseService.deletePlaylist(entry.playlist.id);
-          _playlists.removeWhere((playlist) => playlist.id == entry.playlist.id);
+          _playlists.removeWhere(
+            (playlist) => playlist.id == entry.playlist.id,
+          );
           _playlistLinks.remove(entry.playlist.id);
         }
         for (final level in levels) {
@@ -1480,9 +1512,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     // replaced (local load / refresh), not on every card build.
     if (_levelByPhraseId == null || !identical(_levelCacheSource, _phrases)) {
       _levelCacheSource = _phrases;
-      _levelByPhraseId = {
-        for (final ph in _phrases) ph.id: ph.normalizedLevel,
-      };
+      _levelByPhraseId = {for (final ph in _phrases) ph.id: ph.normalizedLevel};
     }
     final levels = <String>{};
     for (final id in ids) {
@@ -1600,8 +1630,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     // A sole same-title playlist with no phrases yet has no
     // label; reuse it instead of creating a duplicate empty one.
-    if (sameTitle.length == 1 &&
-        playlistLevelLabel(sameTitle.first) == null) {
+    if (sameTitle.length == 1 && playlistLevelLabel(sameTitle.first) == null) {
       return sameTitle.first;
     }
     return null;
@@ -1719,13 +1748,35 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _isBusy = true;
     notifyListeners();
     try {
-      await SupabaseService.deletePlaylist(playlist.id);
-      _playlists.removeWhere((p) => p.id == playlist.id);
+      if (playlist.isDefault) {
+        // Default playlist: remove from THIS account only,
+        // never delete it for everyone (Ali, 27 Dec 2026).
+        _hiddenPlaylistIds = {..._hiddenPlaylistIds, playlist.id};
+        final uid = AuthService.currentUser?.id;
+        if (uid != null) {
+          await LocalStorageService.saveSetting(
+            'hiddenPlaylists:$uid',
+            _hiddenPlaylistIds.toList(),
+          );
+        }
+        try {
+          await SupabaseService.hidePlaylistForUser(playlist.id);
+        } catch (e) {
+          // Table not created yet (SQL pending): the local
+          // per-user copy above still keeps it hidden here.
+          debugPrint('Hide default playlist (server): $e');
+        }
+      } else {
+        await SupabaseService.deletePlaylist(playlist.id);
+        _playlists.removeWhere((p) => p.id == playlist.id);
+      }
       _playlistLinks.remove(playlist.id);
       await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
       if (_selectedPlaylist?.id == playlist.id) {
-        _selectedPlaylist = visiblePlaylists.isNotEmpty ? visiblePlaylists.first : null;
+        _selectedPlaylist = visiblePlaylists.isNotEmpty
+            ? visiblePlaylists.first
+            : null;
         if (_selectedPlaylist != null) {
           LocalStorageService.saveSetting(
             'selectedPlaylistId',
@@ -1734,7 +1785,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         }
       }
       _applyPlaylistPhrasesFromCache();
-      showNotice('your Playlist deleted', playlist: playlist);
+      showNotice(
+        playlist.isDefault ? 'از حساب تو برداشته شد' : 'your Playlist deleted',
+        playlist: playlist,
+      );
     } catch (e) {
       debugPrint('Error deleting playlist: $e');
     } finally {
