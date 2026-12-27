@@ -107,10 +107,67 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // themselves only. Persisted per user (server table + local
   // copy keyed by user id).
   Set<int> _hiddenPlaylistIds = {};
-  List<Playlist> get visiblePlaylists => _playlists
-      .where((p) => canManage || !isManagerOnlyPlaylist(p))
-      .where((p) => !(p.isDefault && _hiddenPlaylistIds.contains(p.id)))
-      .toList();
+
+  // The A1 category Greetings & Introductions IS a default
+  // playlist (Ali, 27 Dec 2026), shown to guests too WITHOUT
+  // any SQL/DB playlist row: it is synthesized in the app from
+  // that category's Oxford A1 phrases, which guests can already
+  // read. Negative id = app-only, never a database row. If Ali
+  // later runs the SQL and a real default/greeting playlist
+  // exists, the synthesized one is dropped (no duplicate).
+  static const int greetingsPlaylistId = -7001;
+  static const int greetingsCategoryId = 7;
+  static const String greetingsPlaylistTitle =
+      'Greetings & Introductions';
+
+  Playlist get _greetingsPlaylist {
+    String? image;
+    for (final c in _categories) {
+      if (c.id == greetingsCategoryId) {
+        image = c.image;
+        break;
+      }
+    }
+    return Playlist(
+      id: greetingsPlaylistId,
+      title: greetingsPlaylistTitle,
+      image: image,
+      isDefault: true,
+    );
+  }
+
+  bool get _hasRealGreetingsPlaylist => _playlists.any((p) {
+    final t = p.title.trim().toLowerCase().replaceAll(' ', '');
+    return p.isDefault ||
+        t == 'greeting-a1' ||
+        t == 'greetings&introductions';
+  });
+
+  // (Re)build the synthesized playlist's phrase links from the
+  // loaded Oxford phrases: category 7, level A1 only.
+  void _syncGreetingsPlaylistLinks() {
+    _playlistLinks[greetingsPlaylistId] = _phrases
+        .where(
+          (ph) =>
+              ph.categoryId == greetingsCategoryId &&
+              ph.normalizedLevel == 'A1' &&
+              ph.isOxford5000,
+        )
+        .map((ph) => ph.id)
+        .toList();
+  }
+
+  List<Playlist> get visiblePlaylists {
+    final real = _playlists
+        .where((p) => canManage || !isManagerOnlyPlaylist(p))
+        .where((p) => !(p.isDefault && _hiddenPlaylistIds.contains(p.id)))
+        .toList();
+    if (_hasRealGreetingsPlaylist ||
+        _hiddenPlaylistIds.contains(greetingsPlaylistId)) {
+      return real;
+    }
+    return [_greetingsPlaylist, ...real];
+  }
   List<({String value, String title})> get visibleLevelOptions => canManage
       ? levelOptions
       : levelOptions.where((o) => o.value != 'none').toList();
@@ -885,6 +942,16 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _categories = LocalStorageService.getCategories();
     _mainCategories = LocalStorageService.getMainCategories();
     _playlistLinks = cacheIsOwn ? LocalStorageService.getPlaylistLinks() : {};
+    _syncGreetingsPlaylistLinks();
+    final localUid = AuthService.currentUser?.id;
+    if (localUid != null) {
+      _hiddenPlaylistIds =
+          ((LocalStorageService.getSetting('hiddenPlaylists:$localUid')
+                      as List?)
+                  ?.map((e) => e is int ? e : int.parse(e.toString()))
+                  .toSet() ??
+              const <int>{});
+    }
     final storedLevel = LocalStorageService.getSetting('memorize-level-filter');
     if (storedLevel == 'C2') {
       // C2 was selected before it was deactivated: fall back to C1
@@ -987,6 +1054,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         _playlistLinks[playlistId]!.add(phraseId);
       }
 
+      _syncGreetingsPlaylistLinks();
+
       // Split old merged category playlists BEFORE caching/selecting
       // (Ali, 24 Dec 2026): Food & Drink must appear as two options,
       // A2 and B1, never one "A2 · B1" option. Writes, so logged-in
@@ -1083,6 +1152,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     try {
+      if (playlist.id == greetingsPlaylistId) {
+        // Synthesized from the category; no DB row to fetch.
+        _syncGreetingsPlaylistLinks();
+        _applyPlaylistPhrasesFromCache();
+        notifyListeners();
+        return;
+      }
       final ids = await SupabaseService.getPhraseIdsInPlaylist(playlist.id);
       _playlistLinks[playlist.id] = ids;
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
@@ -1539,6 +1615,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Add phrases to a playlist (used by the quiz for the wrong-answers
   /// playlist). No-ops for phrases already in the playlist.
   Future<void> addPhrasesToPlaylist(List<int> phraseIds, int playlistId) async {
+    if (playlistId == greetingsPlaylistId) return;
     if (!_isLoggedIn) {
       showLoginNotice();
       return;
@@ -1806,6 +1883,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final playlist = _selectedPlaylist;
     if (playlist == null) {
       showNotice('Select a playlist first');
+      return;
+    }
+    if (playlist.id == greetingsPlaylistId) {
+      showNotice('این پلی‌لیست پیش‌فرضه و قابل تغییر نیست');
       return;
     }
     // Repeat taps on this card's check while it spins do nothing.
