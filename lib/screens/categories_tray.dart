@@ -391,9 +391,9 @@ class _CategoryCard extends StatelessWidget {
                               : const Color(0x66FFFFFF),
                         ),
                       ),
-                      // Spinner instead of the tick while the
+                      // Spinner instead of the arrow while the
                       // action runs (Ali, 18 Dec 2026), same
-                      // box, tick-sized, in the tick's colour.
+                      // box, arrow-sized, in the arrow's colour.
                       child: tickPending
                           ? const Center(
                               child: SizedBox(
@@ -406,7 +406,7 @@ class _CategoryCard extends StatelessWidget {
                               ),
                             )
                           : Icon(
-                              Icons.check,
+                              Icons.subdirectory_arrow_right,
                               size: 20,
                               color: hasPlaylist
                                   ? AppColors.checkOn
