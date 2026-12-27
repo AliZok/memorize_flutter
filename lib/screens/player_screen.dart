@@ -410,6 +410,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
               width: MediaQuery.of(context).size.width,
               child: PlaylistTray(
                 onClose: () => setState(() => _playlistOpen = false),
+                // Empty playlist -> عبارات page (Ali, 27 Dec 2026).
+                onGoToPhrases: () => setState(() {
+                  _playlistOpen = false;
+                  _categoriesOpen = true;
+                }),
               ),
             ),
             if (provider.isLoading) ...[

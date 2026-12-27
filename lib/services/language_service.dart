@@ -164,6 +164,10 @@ class S {
   String get playlistPrefix => fa ? 'پلی‌لیست: ' : 'Playlist: ';
   String get playlistEmpty =>
       fa ? 'این پلی‌لیست خالیه' : 'This playlist is empty';
+  String get playlistEmptyHint => fa
+      ? 'برو به عبارات و پلی‌لیستت رو پر کن'
+      : 'Go to phrases and fill your playlist';
+  String get goToPhrases => fa ? 'برو به عبارات' : 'Go to phrases';
   String get clickToUpload => fa ? 'برای آپلود بزن' : 'Click to upload';
   String get playlistName => fa ? 'نام پلی‌لیست' : 'Playlist name';
   String get couldNotCreatePlaylist =>

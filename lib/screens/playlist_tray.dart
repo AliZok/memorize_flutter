@@ -15,8 +15,11 @@ import '../widgets/phrase_card.dart';
 
 class PlaylistTray extends StatefulWidget {
   final VoidCallback onClose;
+  // Empty playlist sends the user to the عبارات page to
+  // fill it from there (Ali, 27 Dec 2026).
+  final VoidCallback? onGoToPhrases;
 
-  const PlaylistTray({super.key, required this.onClose});
+  const PlaylistTray({super.key, required this.onClose, this.onGoToPhrases});
 
   @override
   State<PlaylistTray> createState() => _PlaylistTrayState();
@@ -176,12 +179,70 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                           ),
                           const SizedBox(height: PageTitle.spacingAfter),
                           if (provider.playlistPhrases.isEmpty)
+                            // Empty state (Ali, 27 Dec 2026): say
+                            // the playlist is empty and send the
+                            // user to عبارات to fill it.
                             Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Text(
-                                s.playlistEmpty,
-                                textAlign: s.align,
-                                style: TextStyle(color: AppColors.navy),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 84,
+                                    height: 84,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.queue_music,
+                                      size: 44,
+                                      color: AppColors.text2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    s.playlistEmpty,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AppColors.navyDeep,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    s.playlistEmptyHint,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AppColors.navy,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 56,
+                                    child: ElevatedButton.icon(
+                                      onPressed: widget.onGoToPhrases,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.saveBtn,
+                                        foregroundColor:
+                                            const Color(0xFF374F96),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(7),
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.library_books),
+                                      label: Text(s.goToPhrases),
+                                    ),
+                                  ),
+                                ],
                               ),
                             )
                           else
