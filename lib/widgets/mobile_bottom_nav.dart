@@ -64,14 +64,13 @@ class MobileBottomNav extends StatelessWidget {
                 for (var i = 0; i < items.length; i++)
                   Expanded(
                     // Active page: the WHOLE button background
-                    // is lime accent #CDDC39 (Ali, 26 Dec 2026:
-                    // blue was rejected) — theme lime, clearly
-                    // distinct from the sky page wash, navy
+                    // is very light blue #D6F0FD (Ali, 27 Dec
+                    // 2026, replacing lime #CDDC39) — navy
                     // icon/label stays readable on it. Not a
                     // pill around the icon, not a border ring.
                     child: Ink(
                       color: i == activeIndex
-                          ? AppColors.accent
+                          ? const Color(0xFFD6F0FD)
                           : Colors.white,
                       child: InkWell(
                         onTap: () => onTap(i),
@@ -80,9 +79,9 @@ class MobileBottomNav extends StatelessWidget {
                         // slot, no label under it, and NO blue
                         // border around it when active (Ali, 26
                         // Dec 2026). When Home is the active
-                        // page the whole slot background is lime
-                        // and the logo sits contained on it, so
-                        // the lime shows around the logo.
+                        // page the whole slot background is very
+                        // light blue and the logo sits contained
+                        // on it, so the blue shows around it.
                         child: i == 0
                             ? SizedBox.expand(
                                 child: Image.memory(
