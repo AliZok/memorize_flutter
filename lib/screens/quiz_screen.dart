@@ -368,6 +368,20 @@ class _QuizScreenState extends State<QuizScreen>
               },
             ),
           ),
+          // When the app toolbar slides away, its bottom
+          // safe-area inset collapses with it, which dropped
+          // this page (Start Quiz / quiz content) UNDER the
+          // Android system navigation bar (Ali, 27 Dec 2026).
+          // Same fix as the player bar: reserve exactly the
+          // system bottom inset, animated in sync with the
+          // toolbar, so the page ends AT the phone toolbar —
+          // never under it, no dead gap. Toolbar back = its
+          // own safe-area inset takes over again.
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOut,
+            height: _navVisible ? 0 : MediaQuery.of(context).viewPadding.bottom,
+          ),
         ],
       ),
       body: GestureDetector(
