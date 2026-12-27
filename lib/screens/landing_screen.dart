@@ -9,7 +9,6 @@ import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
-import '../widgets/page_title.dart';
 import '../widgets/submit_button.dart';
 import '../widgets/slide_routes.dart';
 import 'login_screen.dart';
@@ -966,6 +965,7 @@ class _LandingScreenState extends State<LandingScreen> {
     final provider = context.watch<AppProvider>();
     final auth = context.watch<AuthProvider>();
     final s = S.of(context);
+    final lang = context.watch<LanguageService>();
     final active = provider.selectedPlaylist;
     final loading = provider.isLoading;
     void open(bool categories) => Navigator.of(context).pushReplacement(
@@ -1072,8 +1072,8 @@ class _LandingScreenState extends State<LandingScreen> {
                               // sits directly on the page.
                               child: Image.memory(
                                 base64Decode(_logoBase64),
-                                width: 148,
-                                height: 148,
+                                width: 296,
+                                height: 296,
                                 fit: BoxFit.contain,
                               ),
                             ),
@@ -1084,7 +1084,9 @@ class _LandingScreenState extends State<LandingScreen> {
                             // the brand name, not UI text.
                             Directionality(
                               textDirection: TextDirection.ltr,
-                              child: ShaderMask(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: ShaderMask(
                                 shaderCallback: (bounds) =>
                                     const LinearGradient(
                                       colors: [
@@ -1094,21 +1096,28 @@ class _LandingScreenState extends State<LandingScreen> {
                                       ],
                                     ).createShader(bounds),
                                 child: const Text(
-                                  'MEMORIZE ME',
+                                  'Memorize Me',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 22,
+                                    fontSize: 44,
                                     fontWeight: FontWeight.w900,
-                                    letterSpacing: 3,
+                                    letterSpacing: 1,
                                   ),
+                                ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: PageTitle.spacingAfter),
-                            PageTitle(
+                            const SizedBox(height: 8),
+                            Text(
                               s.headline,
-                              color: const Color(0xFF123A63),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF123A63),
+                              ),
                             ),
+                            const Spacer(),
                             // Active playlist: tapping goes to
                             // the Playlists page (Ali, 26 Dec).
                             InkWell(
@@ -1154,25 +1163,44 @@ class _LandingScreenState extends State<LandingScreen> {
                                 ),
                               ),
                             ),
-                            const Spacer(),
-                            const SizedBox(height: 20),
-                            // دیدن عبارات: second colour (lime
-                            // accent); شروع uses the exact Start Quiz model. No
-                            // English sub-labels (Ali, 26 Dec).
-                            SubmitButton(
-                              onPressed: () => open(true),
-                              backgroundColor: AppColors.accent,
-                              foregroundColor: const Color(0xFF123A63),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.format_list_bulleted),
-                                  const SizedBox(width: 10),
-                                  Text(s.viewPhrases),
-                                ],
+                            const SizedBox(height: 12),
+                            // دیدن عبارات: small normal light-blue
+                            // button; only شروع stays big
+                            // (Ali, 27 Dec 2026).
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: ElevatedButton(
+                                onPressed: () => open(true),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD6F0FD),
+                                  foregroundColor: const Color(0xFF1173C6),
+                                  elevation: 0,
+                                  side: const BorderSide(
+                                    color: AppColors.secondary,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.format_list_bulleted,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(s.viewPhrases),
+                                  ],
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 12),
                             SubmitButton(
                               onPressed: () => open(false),
                               child: Row(
@@ -1182,6 +1210,46 @@ class _LandingScreenState extends State<LandingScreen> {
                                   const SizedBox(width: 10),
                                   Text(s.start),
                                 ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Small language-change button in the corner
+                // (Ali, 27 Dec 2026).
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: .85),
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () =>
+                          lang.setUiLanguage(lang.isFa ? 'en' : 'fa'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.language,
+                              size: 16,
+                              color: Color(0xFF1173C6),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              lang.isFa ? 'EN' : 'فا',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1173C6),
                               ),
                             ),
                           ],

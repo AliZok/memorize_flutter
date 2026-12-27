@@ -76,7 +76,7 @@ class S {
   String get profile => fa ? 'پروفایل' : 'Profile';
   String get start => fa ? 'شروع' : 'Start';
   String get viewPhrases => fa ? 'دیدن عبارات' : 'View phrases';
-  String get headline => fa ? 'راحت به یادآر...' : 'Remember easily...';
+  String get headline => fa ? 'راحت و سریع به یاد بسپار...' : 'Remember easily and quickly...';
   String get preparingPlaylist =>
       fa ? 'در حال آماده‌سازی پلی‌لیست...' : 'Preparing playlist...';
   String activePlaylist(String title) =>
