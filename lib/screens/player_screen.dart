@@ -138,7 +138,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: AppColors.stageBg,
+      backgroundColor: AppColors.titleBg,
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -147,6 +147,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           // play-pause button (centred) / next, relocated.
           // Bar +5dp taller with widths scaled in proportion
           // (Ali, 25 Dec 2026): 72->77, side 48->51, play 56->60.
+          // Bar height doubled, play/prev/next ~15% wider
+          // (Ali, 27 Dec 2026): 77->154, prev/next 51->59,
+          // play 60->69; shuffle/dropdown unchanged. Page
+          // background = bar background (titleBg) everywhere,
+          // including under the picture.
           // from the top-left stack, the controls dropdown and
           // the bottom-corner arrows. Shown on the phrase
           // display; the trays get the full height above the nav.
@@ -159,13 +164,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
             // stops at the system bar: it grows by exactly
             // the system bottom inset (animated with the
             // toolbar) and keeps its controls in the top
-            // 77dp, fully visible and tappable above the
+            // 154dp, fully visible and tappable above the
             // system bar. Toolbar back = inset back to 0,
             // player bar above the toolbar again.
             AnimatedContainer(
               duration: const Duration(milliseconds: 350),
               curve: Curves.easeInOut,
-              height: 77 +
+              height: 154 +
                   (_navVisible
                       ? 0
                       : MediaQuery.of(context).viewPadding.bottom),
@@ -181,16 +186,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 12),
+                      padding: const EdgeInsets.only(left: 8),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _SideButton(
                             icon: Icons.chevron_left,
+                            size: 59,
+                            iconSize: 35,
                             blueTint: true,
                             onTap: () => provider.goToPrevious(playMain: true),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           _SideButton(
                             icon: Icons.shuffle,
                             playing: provider.isRandom,
@@ -202,14 +209,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                   _SideButton(
                     icon: Icons.play_arrow,
-                    size: 60,
+                    size: 69,
+                    iconSize: 35,
                     playing: provider.isAutoplay && !provider.isUserPaused,
                     onTap: provider.togglePlay,
                   ),
                   Align(
                     alignment: Alignment.centerRight,
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsets.only(right: 8),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -225,9 +233,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             onOpenOverview: () =>
                                 setState(() => _playlistOpen = true),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           _SideButton(
                             icon: Icons.chevron_right,
+                            size: 59,
+                            iconSize: 35,
                             blueTint: true,
                             onTap: () =>
                                 provider.goToNext(playMain: true),
@@ -286,11 +296,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       fit: BoxFit.contain,
                       alignment: Alignment.center,
                       placeholder: (_, _) =>
-                          const ColoredBox(color: AppColors.stageBg),
+                          const ColoredBox(color: AppColors.titleBg),
                       errorWidget: (_, _, _) =>
-                          const ColoredBox(color: AppColors.stageBg),
+                          const ColoredBox(color: AppColors.titleBg),
                     )
-                  : const ColoredBox(color: AppColors.stageBg),
+                  : const ColoredBox(color: AppColors.titleBg),
             ),
             if (phrase != null && !_playlistOpen)
               Positioned(
@@ -428,6 +438,7 @@ class _SideButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool playing;
   final double size;
+  final double iconSize;
 
   /// Prev/next (Ali, 25 Dec 2026): a little of the app theme
   /// blue, keeping the same low opacity as before.
@@ -438,6 +449,7 @@ class _SideButton extends StatelessWidget {
     required this.onTap,
     this.playing = false,
     this.size = 51,
+    this.iconSize = 30,
     this.blueTint = false,
   });
 
@@ -465,7 +477,7 @@ class _SideButton extends StatelessWidget {
                 : blueTint
                 ? AppColors.secondary.withValues(alpha: 0.9)
                 : AppColors.grayIcon,
-            size: 30,
+            size: iconSize,
           ),
         ),
       ),
