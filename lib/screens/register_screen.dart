@@ -14,6 +14,7 @@ import '../theme/app_colors.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/page_title.dart';
 import '../widgets/app_notice.dart';
+import '../widgets/slide_routes.dart';
 import 'bottom_nav_navigation.dart';
 import 'login_screen.dart';
 
@@ -75,9 +76,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               'then log in.',
           icon: Icons.mark_email_read_outlined,
         );
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-        );
+        Navigator.of(context).pushReplacement(slideUpRoute(const LoginScreen()));
       }
     } catch (e) {
       setState(() => _errorMessage = _friendlyError(e));
@@ -281,9 +280,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   GestureDetector(
                                     onTap: () {
                                       Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute(
-                                          builder: (_) => const LoginScreen(),
-                                        ),
+                                        slideUpRoute(const LoginScreen()),
                                       );
                                     },
                                     child: Text(

@@ -13,6 +13,7 @@ import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/page_title.dart';
+import '../widgets/slide_routes.dart';
 import 'login_screen.dart';
 
 // Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
@@ -146,7 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       Navigator.of(
         context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      ).pushReplacement(slideUpRoute(const LoginScreen()));
     } catch (_) {
       if (mounted) setState(() => _signingOut = false);
     }

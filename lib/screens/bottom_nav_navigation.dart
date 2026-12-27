@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/slide_routes.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
@@ -42,8 +43,8 @@ void handleAuthBottomNavTap(
       );
     case 3:
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => QuizScreen(
+        slideFromLeftRoute(
+          QuizScreen(
             onNavigate: (i) {
               // Quiz already popped itself; slot 4 logged out
               // lands back on the login screen underneath.
@@ -56,9 +57,7 @@ void handleAuthBottomNavTap(
       if (!auth.isLoggedIn) {
         // Already on login; from register, go to login.
         if (fromRegister) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-          );
+          Navigator.of(context).pushReplacement(slideUpRoute(const LoginScreen()));
         }
         return;
       }

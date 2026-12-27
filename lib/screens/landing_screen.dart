@@ -11,6 +11,7 @@ import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/page_title.dart';
 import '../widgets/submit_button.dart';
+import '../widgets/slide_routes.dart';
 import 'login_screen.dart';
 import 'player_screen.dart';
 import 'profile_screen.dart';
@@ -993,28 +994,15 @@ class _LandingScreenState extends State<LandingScreen> {
           );
         case 3:
           Navigator.of(context).push(
-            PageRouteBuilder(
-              pageBuilder: (_, _, _) => QuizScreen(onNavigate: onNavTap),
-              transitionsBuilder: (_, animation, _, child) => SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: const Offset(1, 0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                    ),
-                child: child,
-              ),
-              transitionDuration: const Duration(milliseconds: 300),
-            ),
+            slideFromLeftRoute(QuizScreen(onNavigate: onNavTap)),
           );
         case 4:
           Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => auth.isLoggedIn
-                  ? ProfileScreen(onNavigate: onNavTap)
-                  : const LoginScreen(),
-            ),
+            auth.isLoggedIn
+                ? MaterialPageRoute(
+                    builder: (_) => ProfileScreen(onNavigate: onNavTap),
+                  )
+                : slideUpRoute(const LoginScreen()),
           );
       }
     }

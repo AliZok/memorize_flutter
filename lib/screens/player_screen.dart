@@ -13,6 +13,7 @@ import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/playlist_dropdown.dart';
 import '../widgets/playlist_thumb.dart';
 import '../widgets/restart_widget.dart';
+import '../widgets/slide_routes.dart';
 import 'categories_tray.dart';
 import 'login_screen.dart';
 import 'playlist_tray.dart';
@@ -71,7 +72,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       onAction: needsLogin
           ? () {
               Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+                  .push(slideUpRoute(const LoginScreen()));
             }
           : null,
     );
@@ -102,19 +103,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _openQuiz() {
-    Navigator.of(context).push(
-      PageRouteBuilder(
-        pageBuilder: (_, _, _) => QuizScreen(onNavigate: _onNavTap),
-        transitionsBuilder: (_, animation, _, child) => SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
-          child: child,
-        ),
-        transitionDuration: const Duration(milliseconds: 300),
-      ),
-    );
+    Navigator.of(context).push(slideFromLeftRoute(QuizScreen(onNavigate: _onNavTap)));
   }
 
   void _openAccount() {
@@ -123,11 +112,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     // lives inside the profile page itself.
     final auth = context.read<AuthProvider>();
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => auth.isLoggedIn
-            ? ProfileScreen(onNavigate: _onNavTap)
-            : const LoginScreen(),
-      ),
+      auth.isLoggedIn
+          ? MaterialPageRoute(
+              builder: (_) => ProfileScreen(onNavigate: _onNavTap),
+            )
+          : slideUpRoute(const LoginScreen()),
     );
   }
 
