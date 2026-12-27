@@ -6,7 +6,7 @@ class Playlist {
   // Owner (Ali, 25 Dec 2026): playlists are per-user.
   final String? userId;
   // Default playlist shown to everyone, guests included
-  // (Ali, 27 Dec 2026: greeting-a1). Removing it only hides
+  // (Ali, 27 Dec 2026). Removing it only hides
   // it from that user's own account.
   final bool isDefault;
 

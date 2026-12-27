@@ -24,11 +24,11 @@ class SupabaseService {
   static String? get _currentUserId => client.auth.currentUser?.id;
 
   // Fetch Playlists: the logged-in user's own PLUS the default
-  // playlist(s) (Ali, 27 Dec 2026: greeting-a1 shows by default
-  // even without login). Guests get only the default. The
-  // default query is guarded: before Ali runs
-  // memorize-default-greeting-playlist.sql (is_default column +
-  // public-read policy for that row only) it simply returns
+  // playlist(s) (Ali, 27 Dec 2026: the Greetings &
+  // Introductions A1 category playlist shows by default even
+  // without login; the app also synthesizes it from the
+  // category, so no SQL is needed). The default query is
+  // guarded: without the is_default column it simply returns
   // nothing instead of breaking playlist loading.
   static Future<List<Playlist>> getAllPlaylists() async {
     final userId = _currentUserId;

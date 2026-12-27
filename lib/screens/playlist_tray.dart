@@ -490,7 +490,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
     final s = S.of(context);
     await showBeautifulConfirmDialog(
       context,
-      // Default playlist (greeting-a1): removing it only takes
+      // Default playlist: removing it only takes
       // it out of this account, it stays for everyone else
       // (Ali, 27 Dec 2026). Guests never reach here — they get
       // the login notice above.

@@ -102,19 +102,21 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool isManagerOnlyPlaylist(Playlist playlist) =>
       managerOnlyPlaylistTitles.contains(playlist.title.trim().toLowerCase());
   // Default playlist(s) this user removed from their own
-  // account (Ali, 27 Dec 2026): greeting-a1 shows to everyone,
+  // account (Ali, 27 Dec 2026): the Greetings &
+  // Introductions A1 category playlist shows to everyone,
   // guests included; a logged-in user can hide it for
   // themselves only. Persisted per user (server table + local
   // copy keyed by user id).
   Set<int> _hiddenPlaylistIds = {};
 
   // The A1 category Greetings & Introductions IS a default
-  // playlist (Ali, 27 Dec 2026), shown to guests too WITHOUT
-  // any SQL/DB playlist row: it is synthesized in the app from
-  // that category's Oxford A1 phrases, which guests can already
-  // read. Negative id = app-only, never a database row. If Ali
-  // later runs the SQL and a real default/greeting playlist
-  // exists, the synthesized one is dropped (no duplicate).
+  // playlist (Ali, 27 Dec 2026): exactly the playlist the
+  // category checkbox creates — category title, category
+  // picture, A1 badge from its phrases — shown to guests too
+  // WITHOUT any SQL/DB playlist row: it is synthesized in the
+  // app from that category's Oxford A1 phrases, which guests
+  // can already read. Negative id = app-only, never a
+  // database row.
   static const int greetingsPlaylistId = -7001;
   static const int greetingsCategoryId = 7;
   static const String greetingsPlaylistTitle =
@@ -136,12 +138,31 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  bool get _hasRealGreetingsPlaylist => _playlists.any((p) {
+  // A real DB playlist carrying the old wrong name (created by
+  // the SQL Ali ran on 27 Dec 2026) must never be shown: the
+  // category playlist above replaces it. This literal is a
+  // match key only, never displayed.
+  bool _isOldGreetingPlaylist(Playlist p) {
     final t = p.title.trim().toLowerCase().replaceAll(' ', '');
-    return p.isDefault ||
-        t == 'greeting-a1' ||
-        t == 'greetings&introductions';
-  });
+    return t == 'greeting-a1' || t == 'greetings-a1';
+  }
+
+  // A real category-checkbox playlist with the category title
+  // (e.g. Ali ticked Greetings & Introductions in A1 himself)
+  // is the same playlist; prefer it over the synthesized one
+  // so there is never a duplicate card.
+  bool get _hasRealGreetingsPlaylist => _playlists.any(
+    (p) =>
+        !_isOldGreetingPlaylist(p) &&
+        p.title.trim().toLowerCase() ==
+            greetingsPlaylistTitle.toLowerCase(),
+  );
+
+  bool get _greetingsHidden =>
+      _hiddenPlaylistIds.contains(greetingsPlaylistId) ||
+      _playlists.any(
+        (p) => _isOldGreetingPlaylist(p) && _hiddenPlaylistIds.contains(p.id),
+      );
 
   // (Re)build the synthesized playlist's phrase links from the
   // loaded Oxford phrases: category 7, level A1 only.
@@ -159,11 +180,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   List<Playlist> get visiblePlaylists {
     final real = _playlists
+        .where((p) => !_isOldGreetingPlaylist(p))
         .where((p) => canManage || !isManagerOnlyPlaylist(p))
         .where((p) => !(p.isDefault && _hiddenPlaylistIds.contains(p.id)))
         .toList();
-    if (_hasRealGreetingsPlaylist ||
-        _hiddenPlaylistIds.contains(greetingsPlaylistId)) {
+    if (_hasRealGreetingsPlaylist || _greetingsHidden) {
       return real;
     }
     return [_greetingsPlaylist, ...real];
