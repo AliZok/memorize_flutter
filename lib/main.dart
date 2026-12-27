@@ -103,12 +103,24 @@ class MemorizeApp extends StatelessWidget {
       // text is not Persian, everything is LTR/left-aligned.
       builder: (context, child) => Directionality(
         textDirection: TextDirection.ltr,
-        child: child ?? const SizedBox.shrink(),
+        // App font (Ali, 27 Dec 2026): IRANSansDN first,
+        // Tahoma fallback. Font files are not bundled
+        // (commercial fonts, no legitimate free source);
+        // the names apply where the device provides them.
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(
+            fontFamily: 'IRANSansDN',
+            fontFamilyFallback: ['Tahoma'],
+          ),
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       title: 'Memorize',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        fontFamily: 'IRANSansDN',
+        fontFamilyFallback: const ['Tahoma'],
         // Match the web Vuetify theme (src/main.js): primary #cfffeb mint,
         // secondary #86d4f8 sky, accent #cddc39 lime, text blue #1173c6.
         // primary is the action blue; the mint/sky/lime surfaces are used
