@@ -959,13 +959,37 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
           child: Center(
             child: AspectRatio(
               aspectRatio: 1,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+              // Rounded from the very first frame (Ali, 28 Dec
+              // 2026): the frame itself clips anti-aliased with
+              // radius 16, placeholder/error carry the same
+              // radius, and fade-in is zero so corners never
+              // show sharp first and round afterwards.
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECEFF1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: CachedNetworkImage(
                   imageUrl: correctImage,
                   fit: BoxFit.cover,
+                  fadeInDuration: Duration.zero,
+                  fadeOutDuration: Duration.zero,
+                  placeholder: (_, __) => Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECEFF1),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  imageBuilder: (_, imageProvider) => ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image(image: imageProvider, fit: BoxFit.cover),
+                  ),
                   errorWidget: (_, __, ___) => Container(
-                    color: const Color(0xFFECEFF1),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECEFF1),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     alignment: Alignment.center,
                     child: const Icon(
                       Icons.image_outlined,
@@ -1322,10 +1346,15 @@ class _QuizOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No frame around options in the normal state (Ali,
+    // 28 Dec 2026): the border only appears with correct /
+    // wrong feedback. Correct = site theme teal #14B8A6,
+    // wrong = modern coral red #FF5A5F. Idle/dimmed keep a
+    // transparent border of the same width so nothing jumps.
     final borderColor = switch (state) {
-      _OptionState.correct => const Color(0xFF2E7D32),
-      _OptionState.wrong => const Color(0xFFFF5252),
-      _ => const Color(0x590B307B),
+      _OptionState.correct => const Color(0xFF14B8A6),
+      _OptionState.wrong => const Color(0xFFFF5A5F),
+      _ => Colors.transparent,
     };
     final tile = Opacity(
       opacity: state == _OptionState.dimmed ? 0.3 : 1,
@@ -1344,13 +1373,13 @@ class _QuizOptionTile extends StatelessWidget {
               ),
               if (state == _OptionState.correct)
                 BoxShadow(
-                  color: const Color(0xFF2E7D32).withValues(alpha: 0.4),
+                  color: const Color(0xFF14B8A6).withValues(alpha: 0.4),
                   blurRadius: 0,
                   spreadRadius: 3,
                 ),
               if (state == _OptionState.wrong)
                 BoxShadow(
-                  color: const Color(0xFFFF5252).withValues(alpha: 0.4),
+                  color: const Color(0xFFFF5A5F).withValues(alpha: 0.4),
                   blurRadius: 0,
                   spreadRadius: 3,
                 ),
@@ -1388,8 +1417,8 @@ class _QuizOptionTile extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         color: state == _OptionState.correct
-                            ? const Color(0xFF2E7D32)
-                            : const Color(0xFFC62828),
+                            ? const Color(0xFF14B8A6)
+                            : const Color(0xFFFF5A5F),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
