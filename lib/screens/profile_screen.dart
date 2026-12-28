@@ -183,51 +183,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFEAF8FF),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Log out pinned at the bottom, above the nav
-          // (Ali, 24 Dec 2026); same button and handler.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: SizedBox(
-              height: 54,
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _signingOut ? null : _signOut,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFC2187A),
-                  side: const BorderSide(color: Color(0x73EC55A5), width: 2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                ),
-                icon: _signingOut
-                    ? const SizedBox(
-                        width: 44,
-                        child: LoadingProgressBar(height: 6, rounded: true),
-                      )
-                    : const Icon(Icons.logout),
-                label: FaText(
-                  s.logout,
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ),
-            ),
-          ),
-          CollapsibleMobileBottomNav(
-            visible: _navVisible,
-            child: MobileBottomNav(
-              activeIndex: 4,
-              isLoggedIn: auth.isLoggedIn,
-              onTap: (index) {
-                if (index == 4) return;
-                Navigator.of(context).pop();
-                widget.onNavigate?.call(index);
-              },
-            ),
-          ),
-        ],
+      // Bottom nav only — log out is NOT pinned here any
+      // more (Ali, 28 Dec 2026); it sits at the very end of
+      // the profile scroll, seen after scrolling down.
+      bottomNavigationBar: CollapsibleMobileBottomNav(
+        visible: _navVisible,
+        child: MobileBottomNav(
+          activeIndex: 4,
+          isLoggedIn: auth.isLoggedIn,
+          onTap: (index) {
+            if (index == 4) return;
+            Navigator.of(context).pop();
+            widget.onNavigate?.call(index);
+          },
+        ),
       ),
       appBar: AppBar(
         // No back/close button (Ali, 25 Dec 2026): every page
@@ -503,6 +472,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                  // Log out at the very end of the scroll (Ali,
+                  // 28 Dec 2026): not fixed, seen after scrolling
+                  // to the bottom. Same button and handler.
+                  const SizedBox(height: 24),
+                  Padding(
+                    padding: EdgeInsets.zero,
+                    child: SizedBox(
+                      height: 54,
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _signingOut ? null : _signOut,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFC2187A),
+                          side: const BorderSide(
+                            color: Color(0x73EC55A5),
+                            width: 2,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                        ),
+                        icon: _signingOut
+                            ? const SizedBox(
+                                width: 44,
+                                child: LoadingProgressBar(
+                                  height: 6,
+                                  rounded: true,
+                                ),
+                              )
+                            : const Icon(Icons.logout),
+                        label: FaText(
+                          s.logout,
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
                     ),
                   ),
                 ],
