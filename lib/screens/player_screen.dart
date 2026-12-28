@@ -19,6 +19,7 @@ import 'login_screen.dart';
 import 'playlist_tray.dart';
 import 'profile_screen.dart';
 import 'quiz_screen.dart';
+import '../widgets/fa_text.dart';
 
 class PlayerScreen extends StatefulWidget {
   const PlayerScreen({
@@ -71,8 +72,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       actionLabel: needsLogin ? 'ورود' : null,
       onAction: needsLogin
           ? () {
-              Navigator.of(context)
-                  .push(slideUpRoute(const LoginScreen()));
+              Navigator.of(context).push(slideUpRoute(const LoginScreen()));
             }
           : null,
     );
@@ -103,7 +103,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _openQuiz() {
-    Navigator.of(context).push(slideFromLeftRoute(QuizScreen(onNavigate: _onNavTap)));
+    Navigator.of(
+      context,
+    ).push(slideFromLeftRoute(QuizScreen(onNavigate: _onNavTap)));
   }
 
   void _openAccount() {
@@ -174,10 +176,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 350),
               curve: Curves.easeInOut,
-              height: 154 +
-                  (_navVisible
-                      ? 0
-                      : MediaQuery.of(context).viewPadding.bottom),
+              height:
+                  154 +
+                  (_navVisible ? 0 : MediaQuery.of(context).viewPadding.bottom),
               padding: EdgeInsets.only(
                 bottom: _navVisible
                     ? 0
@@ -307,143 +308,143 @@ class _PlayerScreenState extends State<PlayerScreen> {
             }
           },
           child: Stack(
-          children: [
-            Positioned.fill(
-              child: imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      fit: BoxFit.contain,
-                      alignment: Alignment.center,
-                      placeholder: (_, _) =>
-                          const ColoredBox(color: AppColors.titleBg),
-                      errorWidget: (_, _, _) =>
-                          const ColoredBox(color: AppColors.titleBg),
-                    )
-                  : const ColoredBox(color: AppColors.titleBg),
-            ),
-            if (phrase != null && !_playlistOpen)
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 8,
-                left: 16,
-                right: 16,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.titleBg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      phrase.phrase,
-                      textAlign: TextAlign.center,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.titleText,
-                        fontSize: 45,
-                        fontWeight: FontWeight.bold,
-                        height: 1.1,
-                        shadows: [
-                          Shadow(
-                            offset: Offset(5, 3),
-                            blurRadius: 8,
-                            color: Color(0xFF192023),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+            children: [
+              Positioned.fill(
+                child: imageUrl != null
+                    ? CachedNetworkImage(
+                        imageUrl: imageUrl,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.center,
+                        placeholder: (_, _) =>
+                            const ColoredBox(color: AppColors.titleBg),
+                        errorWidget: (_, _, _) =>
+                            const ColoredBox(color: AppColors.titleBg),
+                      )
+                    : const ColoredBox(color: AppColors.titleBg),
               ),
-            if (phrase == null && !provider.isLoading && !_playlistOpen)
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 24,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x8C111B1F),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.queue_music,
-                        color: AppColors.titleText,
-                        size: 48,
+              if (phrase != null && !_playlistOpen)
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 8,
+                  left: 16,
+                  right: 16,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 4,
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        provider.selectedPlaylist != null
-                            ? '"${provider.selectedPlaylist!.title}" is empty'
-                            : 'No playlist selected',
+                      decoration: BoxDecoration(
+                        color: AppColors.titleBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: FaText(
+                        phrase.phrase,
                         textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.titleText,
-                          // Web .empty-playlist-text is 26px.
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 45,
+                          fontWeight: FontWeight.bold,
+                          height: 1.1,
+                          shadows: [
+                            Shadow(
+                              offset: Offset(5, 3),
+                              blurRadius: 8,
+                              color: Color(0xFF192023),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Add phrases to it from the playlist panel',
-                        // Web .empty-playlist-hint is 15px.
-                        style: TextStyle(
-                          color: AppColors.titleText,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              top: _categoriesOpen ? 0 : -MediaQuery.of(context).size.height,
-              left: 0,
-              right: 0,
-              bottom: _categoriesOpen ? 0 : null,
-              height: _categoriesOpen
-                  ? null
-                  : MediaQuery.of(context).size.height,
-              child: CategoriesTray(
-                onClose: () => setState(() => _categoriesOpen = false),
-              ),
-            ),
-            // Item 4: the overall playlist tray slides in from the
-            // RIGHT; its back button slides it out again.
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              top: 0,
-              bottom: 0,
-              left: _playlistOpen ? 0 : MediaQuery.of(context).size.width,
-              width: MediaQuery.of(context).size.width,
-              child: PlaylistTray(
-                onClose: () => setState(() => _playlistOpen = false),
-                // Empty playlist -> عبارات page (Ali, 27 Dec 2026).
-                onGoToPhrases: () => setState(() {
-                  _playlistOpen = false;
-                  _categoriesOpen = true;
-                }),
-              ),
-            ),
-            if (provider.isLoading) ...[
-              const Positioned.fill(child: LoadingLayer()),
-              const Positioned(
-                top: 0,
+              if (phrase == null && !provider.isLoading && !_playlistOpen)
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 24,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x8C111B1F),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.queue_music,
+                          color: AppColors.titleText,
+                          size: 48,
+                        ),
+                        const SizedBox(height: 6),
+                        FaText(
+                          provider.selectedPlaylist != null
+                              ? '"${provider.selectedPlaylist!.title}" is empty'
+                              : 'No playlist selected',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.titleText,
+                            // Web .empty-playlist-text is 26px.
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const FaText(
+                          'Add phrases to it from the playlist panel',
+                          // Web .empty-playlist-hint is 15px.
+                          style: TextStyle(
+                            color: AppColors.titleText,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+                top: _categoriesOpen ? 0 : -MediaQuery.of(context).size.height,
                 left: 0,
                 right: 0,
-                child: LoadingProgressBar(),
+                bottom: _categoriesOpen ? 0 : null,
+                height: _categoriesOpen
+                    ? null
+                    : MediaQuery.of(context).size.height,
+                child: CategoriesTray(
+                  onClose: () => setState(() => _categoriesOpen = false),
+                ),
               ),
-            ],
+              // Item 4: the overall playlist tray slides in from the
+              // RIGHT; its back button slides it out again.
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+                top: 0,
+                bottom: 0,
+                left: _playlistOpen ? 0 : MediaQuery.of(context).size.width,
+                width: MediaQuery.of(context).size.width,
+                child: PlaylistTray(
+                  onClose: () => setState(() => _playlistOpen = false),
+                  // Empty playlist -> عبارات page (Ali, 27 Dec 2026).
+                  onGoToPhrases: () => setState(() {
+                    _playlistOpen = false;
+                    _categoriesOpen = true;
+                  }),
+                ),
+              ),
+              if (provider.isLoading) ...[
+                const Positioned.fill(child: LoadingLayer()),
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: LoadingProgressBar(),
+                ),
+              ],
             ],
           ),
         ),

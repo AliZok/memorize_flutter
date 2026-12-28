@@ -10,6 +10,7 @@ import '../widgets/category_icon.dart';
 import '../widgets/page_title.dart';
 import '../widgets/phrase_card.dart';
 import '../widgets/search_box.dart';
+import '../widgets/fa_text.dart';
 
 // Categories tray, learner-facing. Mobile layout (Ali, 24 Dec
 // 2026): title-only top bar, sticky filter group (search, level
@@ -116,7 +117,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
             child: Column(
               children: [
-                Text(
+                FaText(
                   '${_persianDigits(results.length)} نتیجه برای '
                   '"${provider.activeSearchQuery}"',
                   textDirection: TextDirection.rtl,
@@ -130,7 +131,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                   ),
                 ),
                 if (results.length > shown)
-                  const Text(
+                  const FaText(
                     '۲۰۰ تای اول نمایش داده شد',
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
@@ -146,7 +147,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           Expanded(
             child: results.isEmpty
                 ? const Center(
-                    child: Text(
+                    child: FaText(
                       'چیزی پیدا نشد',
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
@@ -261,7 +262,7 @@ class _LevelButton extends StatelessWidget {
             .map(
               (o) => PopupMenuItem<String>(
                 value: o.value,
-                child: Text(
+                child: FaText(
                   o.title,
                   style: TextStyle(
                     color: provider.selectedLevel == o.value
@@ -285,7 +286,7 @@ class _LevelButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
+              FaText(
                 provider.selectedLevelTitle,
                 style: const TextStyle(
                   fontSize: 14,
@@ -371,7 +372,9 @@ class _CategoryCard extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: Tooltip(
-                  message: 'برو به پلی‌لیست',
+                  richMessage: const WidgetSpan(
+                    child: FaText('برو به پلی‌لیست'),
+                  ),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     // Inner gesture wins: the tick never opens
@@ -456,7 +459,7 @@ class _SelectedCategoryBar extends StatelessWidget {
               const Icon(Icons.arrow_back, size: 18, color: Color(0xFF3988B6)),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
+                child: FaText(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -497,7 +500,7 @@ class _EmptyState extends StatelessWidget {
               color: const Color(0xFF3988B6).withValues(alpha: 0.75),
             ),
             const SizedBox(height: 10),
-            Text(
+            FaText(
               provider.categoriesEmptyText,
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.center,
@@ -555,7 +558,7 @@ class _PhraseSentenceSwitch extends StatelessWidget {
                         ]
                       : null,
                 ),
-                child: Text(
+                child: FaText(
                   // Phrase/Sentence toggle translated in
                   // Persian UI (Ali, 26 Dec 2026); English
                   // UI keeps the category titles.

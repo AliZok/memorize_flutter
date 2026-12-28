@@ -17,6 +17,7 @@ import '../widgets/page_title.dart';
 import '../widgets/quiz_history_chart.dart';
 import '../widgets/slide_routes.dart';
 import 'login_screen.dart';
+import '../widgets/fa_text.dart';
 
 // Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
 // current level, playlists, personal repeat settings and quiz
@@ -77,8 +78,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : Future.value(app.phrases),
         user == null
             ? Future.value([])
-            : SupabaseService.getUserPhraseRepeats(user.id)
-                  .catchError((_) => []),
+            : SupabaseService.getUserPhraseRepeats(
+                user.id,
+              ).catchError((_) => []),
         QuizProgressService.loadProgress(),
       ]);
       if (!mounted) return;
@@ -206,7 +208,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: LoadingProgressBar(height: 6, rounded: true),
                       )
                     : const Icon(Icons.logout),
-                label: Text(
+                label: FaText(
                   s.logout,
                   style: TextStyle(fontWeight: FontWeight.w900),
                 ),
@@ -237,7 +239,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Centred page title, like every page (Ali, 26 Dec
         // 2026).
         centerTitle: true,
-        title: Text(
+        title: FaText(
           s.myProfile,
           textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.w800),
@@ -281,7 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ? null
                                   : NetworkImage(avatarUrl),
                               child: avatarUrl == null
-                                  ? Text(
+                                  ? FaText(
                                       name.isEmpty
                                           ? 'M'
                                           : name[0].toUpperCase(),
@@ -309,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 7),
-                                      Text(
+                                      FaText(
                                         s.signedIn,
                                         style: TextStyle(
                                           color: AppColors.noticeTealDeep,
@@ -321,7 +323,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
+                                  FaText(
                                     name,
                                     style: const TextStyle(
                                       fontSize: 28,
@@ -329,7 +331,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       color: AppColors.navy,
                                     ),
                                   ),
-                                  Text(
+                                  FaText(
                                     email,
                                     style: const TextStyle(
                                       color: AppColors.noticeTeal,
@@ -481,14 +483,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Icons.queue_music,
                               color: AppColors.text2,
                             ),
-                            title: Text(
+                            title: FaText(
                               playlist.title,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.navy,
                               ),
                             ),
-                            trailing: Text(
+                            trailing: FaText(
                               _loading
                                   ? ''
                                   : s.wordsCount(
@@ -517,7 +519,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Row(
       children: [
         Expanded(
-          child: Text(
+          child: FaText(
             label,
             textAlign: s.align,
             style: const TextStyle(
@@ -527,7 +529,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(width: 12),
-        Text(
+        FaText(
           value,
           style: const TextStyle(
             color: AppColors.navy,
@@ -545,7 +547,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       color: color,
       borderRadius: BorderRadius.circular(999),
     ),
-    child: Text(
+    child: FaText(
       text,
       style: const TextStyle(
         color: AppColors.navy,
@@ -568,7 +570,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Icon(icon, color: AppColors.text2, size: 27),
         const SizedBox(height: 6),
-        Text(
+        FaText(
           value,
           style: const TextStyle(
             fontSize: 29,
@@ -578,7 +580,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
+        FaText(
           label,
           style: const TextStyle(
             color: Color(0xFF52708F),
@@ -608,7 +610,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           SizedBox(
             width: double.infinity,
-            child: Text(
+            child: FaText(
               title,
               // Titles centred on every page (Ali, 26 Dec
               // 2026); the subtitle sentence below stays
@@ -625,7 +627,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: PageTitle.spacingAfter),
             SizedBox(
               width: double.infinity,
-              child: Text(
+              child: FaText(
                 subtitle,
                 textAlign: s.align,
                 style: const TextStyle(color: Color(0xFF52708F)),

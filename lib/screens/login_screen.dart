@@ -15,6 +15,7 @@ import '../widgets/app_logo.dart';
 import '../widgets/google_sign_in_button.dart';
 import 'bottom_nav_navigation.dart';
 import 'register_screen.dart';
+import '../widgets/fa_text.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -196,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 textDirection: TextDirection.ltr,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(
+                                  child: FaText(
                                     'Memorize Me',
                                     style: TextStyle(
                                       color: Color(0xFF123A63),
@@ -208,7 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(
+                              FaText(
                                 s.welcomeBack,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
@@ -222,7 +223,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 decoration: InputDecoration(
-                                  labelText: s.email,
+                                  label: FaText(s.email),
                                   prefixIcon: const Icon(Icons.email_outlined),
                                   border: OutlineInputBorder(),
                                 ),
@@ -232,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 controller: _passwordController,
                                 obscureText: !_showPassword,
                                 decoration: InputDecoration(
-                                  labelText: s.password,
+                                  label: FaText(s.password),
                                   prefixIcon: const Icon(Icons.lock_outlined),
                                   suffixIcon: IconButton(
                                     icon: Icon(
@@ -256,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     color: const Color(0xFFFDECEA),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
-                                  child: Text(
+                                  child: FaText(
                                     _errorMessage!,
                                     style: const TextStyle(
                                       color: Color(0xFFC62828),
@@ -293,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             color: Color(0xFF374F96),
                                           ),
                                         )
-                                      : Text(s.login),
+                                      : FaText(s.login),
                                 ),
                               ),
                               const SizedBox(height: 20),
@@ -304,7 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
-                                    child: Text(
+                                    child: FaText(
                                       s.or,
                                       style: TextStyle(
                                         color: Color(0xFF5C6B8A),
@@ -330,7 +331,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(
+                                  FaText(
                                     s.noAccount,
                                     style: TextStyle(color: Color(0xFF5C6B8A)),
                                   ),
@@ -343,7 +344,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ),
                                       );
                                     },
-                                    child: Text(
+                                    child: FaText(
                                       s.register,
                                       style: TextStyle(
                                         color: Color(0xFF2A84CA),
@@ -356,10 +357,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                         ),
-                        ),
                       ),
                     ),
                   ),
+                ),
               ),
             ],
           ),

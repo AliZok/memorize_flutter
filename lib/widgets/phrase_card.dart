@@ -12,6 +12,7 @@ import '../services/language_service.dart';
 import '../services/meanings_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
+import 'fa_text.dart';
 
 // Learner-facing phrase card, mirroring the web PhraseCard as a
 // client sees it: title, picture, the play / Persian voice
@@ -191,7 +192,7 @@ class _PhraseCardState extends State<PhraseCard>
                   // shows its own card, flip-animated (toggle).
                   // Playback stays on the one play button.
                   onTap: _toggleFlip,
-                  child: Text(
+                  child: FaText(
                     phrase.phrase,
                     textAlign: TextAlign.center,
                     maxLines: 2,
@@ -261,7 +262,6 @@ class _PhraseCardState extends State<PhraseCard>
     );
   }
 
-
   Widget _goToPlaylistButton(AppProvider provider) {
     final s = S.of(context);
     return GestureDetector(
@@ -293,7 +293,7 @@ class _PhraseCardState extends State<PhraseCard>
               ),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(
+              child: FaText(
                 s.goToPlaylist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -336,20 +336,13 @@ class _PhraseCardState extends State<PhraseCard>
               const SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: accent,
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2, color: accent),
               )
             else
-              const Icon(
-                Icons.playlist_remove,
-                size: 20,
-                color: accent,
-              ),
+              const Icon(Icons.playlist_remove, size: 20, color: accent),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(
+              child: FaText(
                 s.removeFromPlaylist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -399,7 +392,7 @@ class _PhraseCardState extends State<PhraseCard>
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
+              child: FaText(
                 s.playlists,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -412,7 +405,7 @@ class _PhraseCardState extends State<PhraseCard>
             if (playlists.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                child: Text(
+                child: FaText(
                   s.noPlaylistsYet,
                   textAlign: s.align,
                   style: const TextStyle(color: AppColors.navy),
@@ -428,7 +421,7 @@ class _PhraseCardState extends State<PhraseCard>
                       Icons.subdirectory_arrow_right,
                       color: AppColors.text2,
                     ),
-                    title: Text(playlists[i].title),
+                    title: FaText(playlists[i].title),
                     onTap: () =>
                         Navigator.of(sheetContext).pop(playlists[i].id),
                   ),
@@ -495,7 +488,7 @@ class _PhraseCardState extends State<PhraseCard>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Flexible(
-                        child: Text(
+                        child: FaText(
                           phrase.phrase,
                           textAlign: TextAlign.center,
                           maxLines: 3,
@@ -522,7 +515,7 @@ class _PhraseCardState extends State<PhraseCard>
                                 (loaded
                                     ? 'معنی فارسی هنوز ثبت نشده'
                                     : 'در حال بارگذاری معنی…');
-                            return Text(
+                            return FaText(
                               text,
                               textAlign: TextAlign.center,
                               textDirection: TextDirection.rtl,
@@ -560,7 +553,7 @@ class _PhraseCardState extends State<PhraseCard>
                                 ),
                                 const SizedBox(width: 4),
                                 Flexible(
-                                  child: Text(
+                                  child: FaText(
                                     categoryTitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -577,7 +570,7 @@ class _PhraseCardState extends State<PhraseCard>
                         ),
                       ],
                       const SizedBox(height: 8),
-                      Text(
+                      FaText(
                         'تکرار اول: ${provider.effectiveMainLoop(phrase)} • حلقه: ${provider.effectiveTotalLoop(phrase)}',
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
@@ -993,7 +986,7 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
                 _RepeatIcon(isLoop: widget.isLoop),
               const SizedBox(width: 4),
               Expanded(
-                child: Text(
+                child: FaText(
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1011,61 +1004,60 @@ class _RepeatStepperRowState extends State<_RepeatStepperRow> {
             children: [
               _stepButton(Icons.remove, -1),
               const SizedBox(width: 4),
-          Expanded(
-            child: SizedBox(
-            
-            height: 26,
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              enabled: widget.enabled && !widget.saving,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.text2,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(2),
-              ],
-              decoration: InputDecoration(
-                isDense: true,
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: EdgeInsets.zero,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(7),
-                  borderSide: const BorderSide(color: AppColors.arrow),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(7),
-                  borderSide: const BorderSide(color: AppColors.arrow),
-                ),
-                disabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(7),
-                  borderSide: BorderSide(
-                    color: AppColors.grayIcon.withValues(alpha: 0.6),
+              Expanded(
+                child: SizedBox(
+                  height: 26,
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    enabled: widget.enabled && !widget.saving,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.text2,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(2),
+                    ],
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: EdgeInsets.zero,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(7),
+                        borderSide: const BorderSide(color: AppColors.arrow),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(7),
+                        borderSide: const BorderSide(color: AppColors.arrow),
+                      ),
+                      disabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(7),
+                        borderSide: BorderSide(
+                          color: AppColors.grayIcon.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(7),
+                        borderSide: const BorderSide(
+                          color: AppColors.text2,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    onSubmitted: (_) {
+                      _commit();
+                      _focusNode.unfocus();
+                    },
+                    onTapOutside: (_) => _focusNode.unfocus(),
                   ),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(7),
-                  borderSide: const BorderSide(
-                    color: AppColors.text2,
-                    width: 1.5,
-                  ),
-                ),
               ),
-              onSubmitted: (_) {
-                _commit();
-                _focusNode.unfocus();
-              },
-              onTapOutside: (_) => _focusNode.unfocus(),
-            ),
-          ),
-            ),
               const SizedBox(width: 4),
               _stepButton(Icons.add, 1),
             ],
@@ -1095,7 +1087,7 @@ class _Badge extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(7),
       ),
-      child: Text(
+      child: FaText(
         text,
         style: TextStyle(
           color: foreground,

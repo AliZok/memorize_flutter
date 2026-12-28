@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
+import 'fa_text.dart';
 
 class SearchBox extends StatefulWidget {
   final String value;
@@ -54,7 +55,7 @@ class _SearchBoxState extends State<SearchBox> {
       onChanged: widget.onChanged,
       style: const TextStyle(color: Color(0xFF0E0B3B), fontSize: 16),
       decoration: InputDecoration(
-        labelText: s.searchPhrase,
+        label: FaText(s.searchPhrase),
         labelStyle: const TextStyle(color: Color(0xFF084A90)),
         filled: true,
         fillColor: AppColors.searchField,

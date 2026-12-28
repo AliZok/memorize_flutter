@@ -12,6 +12,7 @@ import '../widgets/confirm_dialog.dart';
 import '../widgets/delete_button.dart';
 import '../widgets/page_title.dart';
 import '../widgets/phrase_card.dart';
+import '../widgets/fa_text.dart';
 
 class PlaylistTray extends StatefulWidget {
   final VoidCallback onClose;
@@ -135,7 +136,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         if (provider.playlists.isEmpty && !_creating)
                           Padding(
                             padding: const EdgeInsets.all(28),
-                            child: Text(
+                            child: FaText(
                               s.noPlaylistsYet,
                               textAlign: s.align,
                               style: TextStyle(
@@ -176,6 +177,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                               ],
                             ),
                             textAlign: TextAlign.center,
+                            textDirection: FaText.directionOf(s.playlistPrefix),
                           ),
                           const SizedBox(height: PageTitle.spacingAfter),
                           if (provider.playlistPhrases.isEmpty)
@@ -200,7 +202,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                     ),
                                   ),
                                   const SizedBox(height: 16),
-                                  Text(
+                                  FaText(
                                     s.playlistEmpty,
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
@@ -210,7 +212,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(
+                                  FaText(
                                     s.playlistEmptyHint,
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
@@ -227,11 +229,13 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                       onPressed: widget.onGoToPhrases,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.saveBtn,
-                                        foregroundColor:
-                                            const Color(0xFF374F96),
+                                        foregroundColor: const Color(
+                                          0xFF374F96,
+                                        ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(7),
+                                          borderRadius: BorderRadius.circular(
+                                            7,
+                                          ),
                                         ),
                                         textStyle: const TextStyle(
                                           fontSize: 18,
@@ -239,7 +243,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                         ),
                                       ),
                                       icon: const Icon(Icons.library_books),
-                                      label: Text(s.goToPhrases),
+                                      label: FaText(s.goToPhrases),
                                     ),
                                   ),
                                 ],
@@ -309,7 +313,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                     controller: _titleController,
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                     decoration: InputDecoration(
-                      hintText: s.playlistName,
+                      hint: FaText(s.playlistName),
                       hintStyle: TextStyle(color: Colors.white70, fontSize: 13),
                       isDense: true,
                       border: InputBorder.none,
@@ -447,7 +451,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                     ? const Color(0x80000000)
                     : const Color(0x66000000),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Text(
+                child: FaText(
                   playlist.title,
                   textAlign: TextAlign.center,
                   maxLines: 1,
@@ -507,7 +511,7 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                         color: AppColors.arrow,
                       ),
                       const SizedBox(width: 3),
-                      Text(
+                      FaText(
                         levelLabel,
                         style: const TextStyle(
                           color: AppColors.arrow,

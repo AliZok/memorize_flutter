@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'fa_text.dart';
 
 /// Google sign-in as just the familiar multicolour "G" icon
 /// button (Ali, 26 Dec 2026) — the standard public Google
@@ -25,9 +26,7 @@ class GoogleSignInButton extends StatelessWidget {
       children: [
         Material(
           color: Colors.white,
-          shape: const CircleBorder(
-            side: BorderSide(color: Color(0xFFDADCE0)),
-          ),
+          shape: const CircleBorder(side: BorderSide(color: Color(0xFFDADCE0))),
           elevation: 1,
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -52,7 +51,7 @@ class GoogleSignInButton extends StatelessWidget {
         ),
         if (showPersianLabel) ...[
           const SizedBox(height: 6),
-          const Text(
+          const FaText(
             'ورود با گوگل',
             style: TextStyle(color: Color(0xFF5C6B8A), fontSize: 12),
           ),
@@ -82,14 +81,34 @@ class _GoogleGPainter extends CustomPainter {
       ..strokeWidth = stroke;
 
     // Angles in radians, 0 = 3 o'clock, clockwise.
-    canvas.drawArc(rect, -0.35 * math.pi, 0.75 * math.pi, false,
-        arc(const Color(0xFFEA4335))); // red, top
-    canvas.drawArc(rect, 0.40 * math.pi, 0.65 * math.pi, false,
-        arc(const Color(0xFFFBBC05))); // yellow, left
-    canvas.drawArc(rect, 1.05 * math.pi, 0.60 * math.pi, false,
-        arc(const Color(0xFF34A853))); // green, bottom
-    canvas.drawArc(rect, 1.65 * math.pi, 0.35 * math.pi, false,
-        arc(const Color(0xFF4285F4))); // blue, right
+    canvas.drawArc(
+      rect,
+      -0.35 * math.pi,
+      0.75 * math.pi,
+      false,
+      arc(const Color(0xFFEA4335)),
+    ); // red, top
+    canvas.drawArc(
+      rect,
+      0.40 * math.pi,
+      0.65 * math.pi,
+      false,
+      arc(const Color(0xFFFBBC05)),
+    ); // yellow, left
+    canvas.drawArc(
+      rect,
+      1.05 * math.pi,
+      0.60 * math.pi,
+      false,
+      arc(const Color(0xFF34A853)),
+    ); // green, bottom
+    canvas.drawArc(
+      rect,
+      1.65 * math.pi,
+      0.35 * math.pi,
+      false,
+      arc(const Color(0xFF4285F4)),
+    ); // blue, right
     // Blue horizontal bar of the G.
     final bar = Paint()..color = const Color(0xFF4285F4);
     canvas.drawRect(

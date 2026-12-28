@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'loading_progress_bar.dart';
+import 'fa_text.dart';
 
 /// One option of [HoverSelect], mirroring the web HoverSelect
 /// option shape: value + label, an optional yellow [note] at the
@@ -198,7 +199,7 @@ class _HoverSelectState extends State<HoverSelect> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Flexible(
-                  child: Text(
+                  child: FaText(
                     _selectedLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -296,7 +297,7 @@ class _HoverSelectState extends State<HoverSelect> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: FaText(
                     option.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -309,7 +310,7 @@ class _HoverSelectState extends State<HoverSelect> {
                 ),
                 if (option.note.isNotEmpty) ...[
                   const SizedBox(width: 8),
-                  Text(
+                  FaText(
                     option.note,
                     style: const TextStyle(
                       color: Color(0xFFFFD166),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/language_service.dart';
 import '../services/quiz_history_service.dart';
 import '../theme/app_colors.dart';
+import 'fa_text.dart';
 
 /// Quiz scores over time for the profile (Ali, 28 Dec
 /// 2026): time on the horizontal axis, percent vertical,
@@ -20,7 +21,7 @@ class QuizHistoryChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     if (entries.isEmpty) {
-      return Text(
+      return FaText(
         s.quizHistoryEmpty,
         textAlign: s.align,
         style: const TextStyle(color: Color(0xFF52708F), height: 1.6),
@@ -53,7 +54,7 @@ class QuizHistoryChart extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            FaText(
               _date(entries.first.at),
               style: const TextStyle(
                 color: Color(0xFF52708F),
@@ -62,7 +63,7 @@ class QuizHistoryChart extends StatelessWidget {
               ),
             ),
             if (entries.length > 1)
-              Text(
+              FaText(
                 _date(entries.last.at),
                 style: const TextStyle(
                   color: Color(0xFF52708F),
@@ -78,7 +79,7 @@ class QuizHistoryChart extends StatelessWidget {
 
   Widget _stat(String label, String value) => Column(
     children: [
-      Text(
+      FaText(
         value,
         style: const TextStyle(
           fontSize: 24,
@@ -86,7 +87,7 @@ class QuizHistoryChart extends StatelessWidget {
           color: AppColors.navy,
         ),
       ),
-      Text(
+      FaText(
         label,
         style: const TextStyle(
           color: Color(0xFF52708F),

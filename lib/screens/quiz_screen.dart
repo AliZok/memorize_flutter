@@ -39,6 +39,7 @@ import '../providers/auth_provider.dart';
 import '../services/language_service.dart';
 import '../widgets/submit_button.dart';
 import '../utils/quiz_logic.dart';
+import '../widgets/fa_text.dart';
 
 class _QuizAnswer {
   final int phraseId;
@@ -583,7 +584,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                     ? null
                     : _startQuiz,
                 loading: _startingQuiz,
-                child: Text(s.startQuiz),
+                child: FaText(s.startQuiz),
               ),
             ),
           CollapsibleMobileBottomNav(
@@ -675,7 +676,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                     color: const Color(0xFFFDECEA),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(
+                  child: FaText(
                     _error!,
                     style: const TextStyle(color: Color(0xFFC62828)),
                   ),
@@ -803,7 +804,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(width: 16),
-              Text(
+              FaText(
                 '${_index + 1} / ${_quiz.length}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
@@ -829,7 +830,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                   ),
                 ],
               ),
-              child: Text(
+              child: FaText(
                 q.wordEnglish,
                 textAlign: TextAlign.center,
                 maxLines: 3,
@@ -942,7 +943,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
         slots.add(
           SizedBox(
             width: 16,
-            child: Text(
+            child: FaText(
               ch,
               textAlign: TextAlign.center,
               style: const TextStyle(
@@ -970,7 +971,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text(
+              FaText(
                 hasLetter ? typed[pos].toLowerCase() : '',
                 style: TextStyle(
                   fontSize: 30,
@@ -1068,7 +1069,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
             ),
             if (_feedback != null) ...[
               const SizedBox(width: 16),
-              Text(
+              FaText(
                 _feedback!.isCorrect ? '✓' : '✕',
                 style: TextStyle(
                   fontSize: 36,
@@ -1083,7 +1084,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
         ),
         const SizedBox(height: 10),
         if (!answered)
-          Text(
+          FaText(
             s.dictationHint,
             textAlign: s.align,
             style: const TextStyle(color: AppColors.loadingStart, fontSize: 15),
@@ -1190,7 +1191,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Flexible(
-                    child: Text(
+                    child: FaText(
                       q.wordEnglish,
                       textAlign: TextAlign.center,
                       maxLines: 3,
@@ -1216,7 +1217,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                             (loaded
                                 ? 'معنی فارسی هنوز ثبت نشده'
                                 : 'در حال بارگذاری معنی…');
-                        return Text(
+                        return FaText(
                           text,
                           textAlign: TextAlign.center,
                           textDirection: TextDirection.rtl,
@@ -1256,7 +1257,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                             ),
                             const SizedBox(width: 4),
                             Flexible(
-                              child: Text(
+                              child: FaText(
                                 categoryTitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1322,7 +1323,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (_isPerfect) ...[
-                Text(
+                FaText(
                   s.perfectScore,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -1349,7 +1350,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                         backgroundColor: const Color(0x331F307B),
                       ),
                     ),
-                    Text(
+                    FaText(
                       '$_correctPercent%',
                       style: const TextStyle(
                         fontSize: 28,
@@ -1361,7 +1362,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
+              FaText(
                 s.correctOf(_correctCount, _quiz.length),
                 style: const TextStyle(
                   fontSize: 22,
@@ -1369,7 +1370,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                   color: AppColors.loadingStart,
                 ),
               ),
-              Text(
+              FaText(
                 s.score(_score),
                 style: const TextStyle(
                   fontSize: 20,
@@ -1380,7 +1381,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
               if (_skippedCount > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(
+                  child: FaText(
                     s.negative(_skippedCount),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
@@ -1390,7 +1391,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text(
+              FaText(
                 motivationalMessage(_correctPercent),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -1401,7 +1402,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text(
+                  child: FaText(
                     _error!,
                     style: const TextStyle(color: Color(0xFFC62828)),
                   ),
@@ -1452,7 +1453,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
               if (_playlistCreated)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
-                  child: Text(
+                  child: FaText(
                     s.playlistCreated(_createdPlaylistTitle),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
@@ -1514,7 +1515,7 @@ class _MethodTile extends StatelessWidget {
             children: [
               Icon(icon, size: 32, color: AppColors.loadingStart),
               const SizedBox(height: 6),
-              Text(
+              FaText(
                 label,
                 style: const TextStyle(
                   fontSize: 18,
@@ -1609,7 +1610,7 @@ class _QuizOptionTile extends StatelessWidget {
                     errorWidget: (_, __, ___) => Container(
                       color: const Color(0xFFECEFF1),
                       alignment: Alignment.center,
-                      child: Text(
+                      child: FaText(
                         option.wordEnglish.isNotEmpty
                             ? option.wordEnglish[0].toUpperCase()
                             : '?',
@@ -1635,7 +1636,7 @@ class _QuizOptionTile extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: Text(
+                        child: FaText(
                           state == _OptionState.correct ? '✓' : '✕',
                           style: const TextStyle(
                             color: Colors.white,
@@ -1707,8 +1708,9 @@ class _QuizNavButtonState extends State<_QuizNavButton> {
             child: Icon(
               widget.icon,
               size: 44,
-              color: const Color(0xFFD5FBFE)
-                  .withValues(alpha: enabled ? 1 : 0.6),
+              color: const Color(
+                0xFFD5FBFE,
+              ).withValues(alpha: enabled ? 1 : 0.6),
             ),
           ),
         ),
@@ -2035,7 +2037,7 @@ class _SpecBadge extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(7),
       ),
-      child: Text(
+      child: FaText(
         text,
         style: TextStyle(
           color: foreground,

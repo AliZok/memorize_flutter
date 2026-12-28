@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fa_text.dart';
 
 /// The app's notification / snackbar (Ali, 21 Dec 2026), in the
 /// site theme so it matches the web: teal/green-blue body
@@ -64,7 +65,7 @@ SnackBar appNoticeSnackBar({
                 ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: FaText(
                   message,
                   style: const TextStyle(
                     color: Colors.white,
@@ -90,7 +91,7 @@ SnackBar appNoticeSnackBar({
                         horizontal: 16,
                         vertical: 9,
                       ),
-                      child: Text(
+                      child: FaText(
                         actionLabel,
                         style: const TextStyle(
                           color: AppColors.navyDeep,

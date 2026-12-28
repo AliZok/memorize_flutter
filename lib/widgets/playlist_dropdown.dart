@@ -5,6 +5,7 @@ import '../providers/app_provider.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import 'playlist_thumb.dart';
+import 'fa_text.dart';
 
 // Item 4 (Ali, 18 Dec 2026): the playlist button is a dropdown
 // showing only the playlists, each with its picture/icon. One
@@ -46,9 +47,9 @@ class PlaylistDropdownButton extends StatelessWidget {
     final switching = provider.isAnyPlaylistSelectPending;
 
     return Tooltip(
-      message: S.of(context).playlists,
+      richMessage: WidgetSpan(child: FaText(S.of(context).playlists)),
       child: PopupMenuButton<int>(
-        tooltip: S.of(context).playlists,
+        tooltip: '',
         enabled: !switching,
         color: const Color(0x73000000),
         offset: menuAbove ? const Offset(0, 0) : const Offset(0, 52),
@@ -74,7 +75,7 @@ class PlaylistDropdownButton extends StatelessWidget {
               children: [
                 Icon(Icons.grid_view, size: 20, color: AppColors.primary),
                 SizedBox(width: 10),
-                Text(
+                FaText(
                   'نمای کلی پلی‌لیست',
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
@@ -89,7 +90,7 @@ class PlaylistDropdownButton extends StatelessWidget {
           if (provider.playlists.isEmpty)
             PopupMenuItem<int>(
               enabled: false,
-              child: Text(
+              child: FaText(
                 S.of(context).noPlaylistsYet,
                 style: TextStyle(color: AppColors.primary),
               ),
@@ -107,7 +108,7 @@ class PlaylistDropdownButton extends StatelessWidget {
                   const SizedBox(width: 10),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 180),
-                    child: Text(
+                    child: FaText(
                       p.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -128,7 +129,7 @@ class PlaylistDropdownButton extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: AppColors.arrow),
                       ),
-                      child: Text(
+                      child: FaText(
                         levelLabel,
                         style: const TextStyle(
                           color: AppColors.arrow,

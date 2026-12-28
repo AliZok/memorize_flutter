@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fa_text.dart';
 
 /// The one delete button for the whole app (Ali, 21 Dec 2026):
 /// every delete action uses this widget so they all look the
@@ -72,7 +73,7 @@ class DeleteButton extends StatelessWidget {
                       ),
                       if (loadingLabel != null) ...[
                         const SizedBox(width: 8),
-                        Text(
+                        FaText(
                           loadingLabel!,
                           style: const TextStyle(
                             color: Colors.white,
@@ -83,7 +84,7 @@ class DeleteButton extends StatelessWidget {
                       ],
                     ],
                   )
-                : Text(
+                : FaText(
                     label!,
                     style: const TextStyle(
                       color: Colors.white,

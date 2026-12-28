@@ -15,6 +15,7 @@ import 'login_screen.dart';
 import 'player_screen.dart';
 import 'profile_screen.dart';
 import 'quiz_screen.dart';
+import '../widgets/fa_text.dart';
 
 const _logoBase64 =
     'iVBORw0KGgoAAAANSUhEUgAAAUAAAAFACAYAAADNkKWqAADPFklEQVR4nOy9d7xlVXn//15r7Xb6'
@@ -1034,9 +1035,9 @@ class _LandingScreenState extends State<LandingScreen> {
             ),
           );
         case 3:
-          Navigator.of(context).push(
-            slideFromLeftRoute(QuizScreen(onNavigate: onNavTap)),
-          );
+          Navigator.of(
+            context,
+          ).push(slideFromLeftRoute(QuizScreen(onNavigate: onNavTap)));
         case 4:
           Navigator.of(context).push(
             auth.isLoggedIn
@@ -1149,7 +1150,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                     textDirection: TextDirection.ltr,
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
-                                      child: Text(
+                                      child: FaText(
                                         'Memorize Me',
                                         style: TextStyle(
                                           color: Color(0xFF123A63),
@@ -1161,7 +1162,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(
+                                  FaText(
                                     s.headline,
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
@@ -1202,7 +1203,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                           ),
                                           const SizedBox(width: 8),
                                           Flexible(
-                                            child: Text(
+                                            child: FaText(
                                               loading
                                                   ? s.preparingPlaylist
                                                   : active != null
@@ -1301,7 +1302,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                                               const EdgeInsets.symmetric(
                                                                 horizontal: 6,
                                                               ),
-                                                          child: Text(
+                                                          child: FaText(
                                                             'OXFORD',
                                                             style: TextStyle(
                                                               color:
@@ -1327,7 +1328,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                                           0xFFF5C518,
                                                         ),
                                                       ),
-                                                      Text(
+                                                      FaText(
                                                         '5000',
                                                         style: TextStyle(
                                                           color: Color(
@@ -1356,7 +1357,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                                     children: [
                                                       FittedBox(
                                                         fit: BoxFit.scaleDown,
-                                                        child: Text(
+                                                        child: FaText(
                                                           s.oxfordWords,
                                                           textAlign: s.align,
                                                           style:
@@ -1387,7 +1388,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                                           const SizedBox(
                                                             width: 7,
                                                           ),
-                                                          Text(
+                                                          FaText(
                                                             s.viewPhrases,
                                                             textAlign: s.align,
                                                             style:
@@ -1428,7 +1429,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                       children: [
                                         const _HollowPlayIcon(),
                                         const SizedBox(width: 12),
-                                        Text(s.start),
+                                        FaText(s.start),
                                       ],
                                     ),
                                   ),
@@ -1470,7 +1471,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                           else
                                             const SizedBox(width: 20),
                                           const SizedBox(width: 8),
-                                          const Text('فارسی'),
+                                          const FaText('فارسی'),
                                         ],
                                       ),
                                     ),
@@ -1487,7 +1488,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                           else
                                             const SizedBox(width: 20),
                                           const SizedBox(width: 8),
-                                          const Text('English'),
+                                          const FaText('English'),
                                         ],
                                       ),
                                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
+import 'fa_text.dart';
 
 /// Canonical mobile bottom navigation (Ali, 24 Dec 2026): the
 /// frequent destinations that used to sit in the top corners
@@ -100,7 +101,7 @@ class MobileBottomNav extends StatelessWidget {
                                       : const Color(0xFF5C6B8A),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
+                                FaText(
                                   items[i].label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'delete_button.dart';
+import 'fa_text.dart';
 
 /// Beautiful confirm dialog (Ali, 21 Dec 2026), shared by every
 /// destructive learner action so they all look the same: mint/sky
@@ -147,7 +148,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                 child: Icon(widget.icon, color: Colors.white, size: 34),
               ),
               const SizedBox(height: 16),
-              Text(
+              FaText(
                 widget.title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -159,7 +160,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
-                child: Text(
+                child: FaText(
                   widget.message,
                   textAlign: TextAlign.right,
                   style: const TextStyle(
@@ -188,7 +189,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
-                      child: Text(
+                      child: FaText(
                         widget.cancelLabel,
                         style: const TextStyle(
                           fontSize: 15,

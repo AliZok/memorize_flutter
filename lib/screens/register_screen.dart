@@ -17,6 +17,7 @@ import '../widgets/app_notice.dart';
 import '../widgets/slide_routes.dart';
 import 'bottom_nav_navigation.dart';
 import 'login_screen.dart';
+import '../widgets/fa_text.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -76,7 +77,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               'then log in.',
           icon: Icons.mark_email_read_outlined,
         );
-        Navigator.of(context).pushReplacement(slideUpRoute(const LoginScreen()));
+        Navigator.of(
+          context,
+        ).pushReplacement(slideUpRoute(const LoginScreen()));
       }
     } catch (e) {
       setState(() => _errorMessage = _friendlyError(e));
@@ -185,7 +188,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 textDirection: TextDirection.ltr,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(
+                                  child: FaText(
                                     'Memorize Me',
                                     style: TextStyle(
                                       color: Color(0xFF123A63),
@@ -197,7 +200,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(
+                              FaText(
                                 s.createAccount,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
@@ -211,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 decoration: InputDecoration(
-                                  labelText: s.email,
+                                  label: FaText(s.email),
                                   prefixIcon: const Icon(Icons.email_outlined),
                                   border: OutlineInputBorder(),
                                 ),
@@ -221,7 +224,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 controller: _passwordController,
                                 obscureText: !_showPassword,
                                 decoration: InputDecoration(
-                                  labelText: s.password,
+                                  label: FaText(s.password),
                                   prefixIcon: const Icon(Icons.lock_outlined),
                                   suffixIcon: IconButton(
                                     icon: Icon(
@@ -241,7 +244,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 controller: _repeatController,
                                 obscureText: !_showRepeatPassword,
                                 decoration: InputDecoration(
-                                  labelText: s.repeatPassword,
+                                  label: FaText(s.repeatPassword),
                                   prefixIcon: const Icon(
                                     Icons.lock_outline_rounded,
                                   ),
@@ -268,7 +271,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     color: const Color(0xFFFDECEA),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
-                                  child: Text(
+                                  child: FaText(
                                     _errorMessage!,
                                     style: const TextStyle(
                                       color: Color(0xFFC62828),
@@ -281,8 +284,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 width: double.infinity,
                                 height: 52,
                                 child: ElevatedButton(
-                                  onPressed:
-                                      _loading ? null : _handleRegister,
+                                  onPressed: _loading ? null : _handleRegister,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFF8ADAF0),
                                     foregroundColor: const Color(0xFF374F96),
@@ -303,14 +305,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             color: Color(0xFF374F96),
                                           ),
                                         )
-                                      : Text(s.register),
+                                      : FaText(s.register),
                                 ),
                               ),
                               const SizedBox(height: 20),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(
+                                  FaText(
                                     s.haveAccount,
                                     style: TextStyle(color: Color(0xFF5C6B8A)),
                                   ),
@@ -320,7 +322,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         slideUpRoute(const LoginScreen()),
                                       );
                                     },
-                                    child: Text(
+                                    child: FaText(
                                       s.login,
                                       style: TextStyle(
                                         color: Color(0xFF2A84CA),
@@ -333,10 +335,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ],
                           ),
                         ),
-                        ),
                       ),
                     ),
                   ),
+                ),
               ),
             ],
           ),

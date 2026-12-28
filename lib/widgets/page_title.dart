@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fa_text.dart';
 
 /// One shared page-title style for every page (Ali, 26 Dec
 /// 2026): the title sits in the centre and the gap to the
@@ -34,7 +35,7 @@ class PageTitle extends StatelessWidget {
       children: [
         SizedBox(
           width: double.infinity,
-          child: Text(
+          child: FaText(
             text,
             textAlign: TextAlign.center,
             style: TextStyle(
