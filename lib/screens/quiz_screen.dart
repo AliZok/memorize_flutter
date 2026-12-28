@@ -25,6 +25,8 @@ import 'package:provider/provider.dart';
 
 import '../models/phrase.dart';
 import '../providers/app_provider.dart';
+import '../services/applause_sound.dart';
+import '../services/quiz_history_service.dart';
 import '../services/quiz_progress_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_logo.dart';
@@ -73,8 +75,7 @@ class QuizScreen extends StatefulWidget {
   State<QuizScreen> createState() => _QuizScreenState();
 }
 
-class _QuizScreenState extends State<QuizScreen>
-    with SingleTickerProviderStateMixin {
+class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
   _QuizPhase _phase = _QuizPhase.setup;
   // Method picked on the setup page (Ali, 28 Dec 2026):
   // picture (the original) or dictation (type the word).
@@ -96,6 +97,9 @@ class _QuizScreenState extends State<QuizScreen>
   Timer? _revealTimer;
   final AudioPlayer _audioPlayer = AudioPlayer();
   late final AnimationController _shakeController;
+  // Perfect-score confetti (Ali, 28 Dec 2026).
+  late final AnimationController _confettiController;
+  bool _historyRecorded = false;
 
   bool _loadingSetup = true;
   String? _error;
@@ -113,6 +117,10 @@ class _QuizScreenState extends State<QuizScreen>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
+    _confettiController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2800),
+    );
     _refreshSetupInfo();
   }
 
@@ -120,6 +128,7 @@ class _QuizScreenState extends State<QuizScreen>
   void dispose() {
     _revealTimer?.cancel();
     _shakeController.dispose();
+    _confettiController.dispose();
     _dictationController.dispose();
     _dictationFocus.dispose();
     _audioPlayer.dispose();
@@ -290,6 +299,9 @@ class _QuizScreenState extends State<QuizScreen>
       });
       return;
     }
+    _audioPlayer.stop();
+    _confettiController.reset();
+    _historyRecorded = false;
     setState(() {
       _quiz = buildQuiz(pool);
       _answers = List<_QuizAnswer?>.filled(_quiz.length, null);
@@ -326,6 +338,60 @@ class _QuizScreenState extends State<QuizScreen>
     await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
   }
 
+  bool get _isPerfect => _quiz.isNotEmpty && _correctCount == _quiz.length;
+
+  String _scopeLabel() {
+    final s = S.of(context);
+    if (_scope == 'all') return s.allPhrases;
+    if (_scope.startsWith('level:')) {
+      return s.level(_scope.substring('level:'.length));
+    }
+    if (_scope.startsWith('playlist:')) {
+      final id = int.tryParse(_scope.substring('playlist:'.length));
+      for (final playlist in context.read<AppProvider>().playlists) {
+        if (playlist.id == id) return s.playlistLabel(playlist.title);
+      }
+    }
+    return _scope;
+  }
+
+  // Quiz completed (Ali, 28 Dec 2026): save it to the
+  // on-device history for the profile chart, and celebrate
+  // a perfect score with confetti + crowd cheering.
+  void _finishQuiz() {
+    setState(() => _phase = _QuizPhase.result);
+    if (!_historyRecorded && _quiz.isNotEmpty) {
+      _historyRecorded = true;
+      unawaited(
+        QuizHistoryService.record(
+          QuizHistoryEntry(
+            at: DateTime.now(),
+            score: _score,
+            correct: _correctCount,
+            total: _quiz.length,
+            percent: _correctPercent,
+            method: _method == _QuizMethod.dictation ? 'dictation' : 'picture',
+            scope: _scopeLabel(),
+          ),
+        ),
+      );
+    }
+    if (_isPerfect) {
+      _confettiController.forward(from: 0);
+      unawaited(_playApplause());
+    }
+  }
+
+  Future<void> _playApplause() async {
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.setFilePath(await ApplauseSound.filePath());
+      await _audioPlayer.play();
+    } catch (_) {
+      // Celebration sound is a bonus; the result still shows.
+    }
+  }
+
   // Advance after a reveal pause, to the next question (or
   // the result on the last one) / back to the previous one.
   void _advanceAfterReveal(int dir) {
@@ -334,7 +400,7 @@ class _QuizScreenState extends State<QuizScreen>
     _audioPlayer.stop();
     if (dir > 0) {
       if (_isLast) {
-        setState(() => _phase = _QuizPhase.result);
+        _finishQuiz();
       } else {
         _showQuestion(_index + 1);
       }
@@ -982,6 +1048,27 @@ class _QuizScreenState extends State<QuizScreen>
   }
 
   Widget _buildResult() {
+    // Perfect score (Ali, 28 Dec 2026): colored paper rains
+    // over the result for ~2.8s, never blocking the buttons.
+    return Stack(
+      children: [
+        _buildResultContent(),
+        if (_isPerfect)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _confettiController,
+                builder: (context, _) => CustomPaint(
+                  painter: _ConfettiPainter(_confettiController.value),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildResultContent() {
     final s = S.of(context);
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
@@ -990,6 +1077,18 @@ class _QuizScreenState extends State<QuizScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (_isPerfect) ...[
+                Text(
+                  s.perfectScore,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF2E7D32),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               SizedBox(
                 width: 140,
                 height: 140,
@@ -1077,6 +1176,8 @@ class _QuizScreenState extends State<QuizScreen>
                   Expanded(
                     child: SubmitButton(
                       onPressed: () {
+                        _audioPlayer.stop();
+                        _confettiController.reset();
                         setState(() {
                           _phase = _QuizPhase.setup;
                           _quiz = [];
@@ -1384,4 +1485,59 @@ class _SquareIconButton extends StatelessWidget {
       ),
     );
   }
+}
+
+// Colored-paper confetti for a perfect score (Ali, 28 Dec
+// 2026): deterministic pieces fall, spin and fade over the
+// animation value 0..1. Theme + festive colors.
+class _ConfettiPainter extends CustomPainter {
+  final double t;
+  const _ConfettiPainter(this.t);
+
+  static const _colors = [
+    Color(0xFF86D4F8),
+    Color(0xFFCDDC39),
+    Color(0xFF6CD4E7),
+    Color(0xFFF5C518),
+    Color(0xFFEC55A5),
+    Color(0xFF7CB342),
+    Color(0xFFFF8A65),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0 || t >= 1) return;
+    final random = math.Random(20261228);
+    final paint = Paint();
+    for (var i = 0; i < 130; i++) {
+      final startX = random.nextDouble() * size.width;
+      final delay = random.nextDouble() * 0.35;
+      final fall = ((t - delay) / (1 - delay)).clamp(0.0, 1.0);
+      final w = 6 + random.nextDouble() * 7;
+      final h = 4 + random.nextDouble() * 8;
+      final spin = random.nextDouble() * math.pi;
+      if (fall <= 0) continue;
+      final y = -20 + fall * (size.height + 40);
+      final sway = math.sin((fall * 6 + i) * math.pi) * 18;
+      final angle = spin + fall * 6;
+      paint.color = _colors[i % _colors.length].withValues(
+        alpha: fall > 0.85 ? (1 - fall) / 0.15 : 1,
+      );
+      canvas.save();
+      canvas.translate(startX + sway, y);
+      canvas.rotate(angle);
+      if (i % 4 == 0) {
+        canvas.drawCircle(Offset.zero, w / 2, paint);
+      } else {
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset.zero, width: w, height: h),
+          paint,
+        );
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => old.t != t;
 }

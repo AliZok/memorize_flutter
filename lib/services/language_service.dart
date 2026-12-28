@@ -16,13 +16,15 @@ import 'local_storage_service.dart';
 ///    UI language and does not swap voices yet.
 class LanguageService extends ChangeNotifier {
   LanguageService() {
-    _uiLanguage =
-        LocalStorageService.getSetting('ui_language', defaultValue: 'fa')
-            as String;
+    _uiLanguage = LocalStorageService.getSetting(
+      'ui_language',
+      defaultValue: 'fa',
+    ) as String;
     if (_uiLanguage != 'fa' && _uiLanguage != 'en') _uiLanguage = 'fa';
-    _pair =
-        LocalStorageService.getSetting('language_pair', defaultValue: 'fa-en')
-            as String;
+    _pair = LocalStorageService.getSetting(
+      'language_pair',
+      defaultValue: 'fa-en',
+    ) as String;
     if (_pair != 'fa-en') _pair = 'fa-en';
   }
 
@@ -78,7 +80,8 @@ class S {
   String get viewPhrases => fa ? 'دیدن عبارات' : 'View phrases';
   // Oxford emphasis on the home phrases tile (Ali, 28 Dec 2026).
   String get oxfordWords => fa ? '۵۰۰۰ لغت آکسفورد' : '5000 Oxford words';
-  String get headline => fa ? 'راحت و سریع به یاد بسپار...' : 'Remember easily and quickly...';
+  String get headline =>
+      fa ? 'راحت و سریع به یاد بسپار...' : 'Remember easily and quickly...';
   String get preparingPlaylist =>
       fa ? 'در حال آماده‌سازی پلی‌لیست...' : 'Preparing playlist...';
   String activePlaylist(String title) =>
@@ -191,4 +194,15 @@ class S {
       fa ? 'حذف از پلی‌لیست' : 'Remove from playlist';
   String get meaningRepeat => fa ? 'تکرار معنی' : 'Meaning repeat';
   String get loopRepeat => fa ? 'تکرار حلقه' : 'Loop repeat';
+  // Quiz history chart + perfect-score celebration
+  // (Ali, 28 Dec 2026).
+  String get quizHistory => fa ? 'روند نمره‌های آزمون' : 'Quiz score history';
+  String get quizHistoryEmpty => fa
+      ? 'هنوز آزمونی ثبت نشده است. اولین آزمون را انجام دهید تا روند نمره‌ها اینجا نمایش داده شود.'
+      : 'No quizzes recorded yet. Take your first quiz and your score trend will appear here.';
+  String get latestScore => fa ? 'آخرین نمره' : 'Latest';
+  String get bestScore => fa ? 'بهترین' : 'Best';
+  String get averageScore => fa ? 'میانگین' : 'Average';
+  String get perfectScore =>
+      fa ? 'تبریک! نمرهٔ کامل گرفتی 🎉' : 'Congratulations! Perfect score 🎉';
 }

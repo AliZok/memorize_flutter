@@ -6,6 +6,7 @@ import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
+import '../services/quiz_history_service.dart';
 import '../services/quiz_progress_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
@@ -14,6 +15,7 @@ import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/page_title.dart';
+import '../widgets/quiz_history_chart.dart';
 import '../widgets/slide_routes.dart';
 import 'login_screen.dart';
 
@@ -46,6 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _learned = 0;
   int _due = 0;
   Map<int, int> _playlistCounts = {};
+  List<QuizHistoryEntry> _quizHistory = [];
 
   @override
   void initState() {
@@ -113,6 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? null
             : '${date.day}/${date.month}/${date.year}';
         _playlistCounts = counts;
+        _quizHistory = QuizHistoryService.load();
         _repeatCount = repeats.where((row) {
           final phraseId = row['phrase_id'] is int
               ? row['phrase_id'] as int
@@ -146,9 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       await context.read<AuthProvider>().signOut();
       if (!mounted) return;
-      Navigator.of(
-        context,
-      ).pushReplacement(slideUpRoute(const LoginScreen()));
+      Navigator.of(context).pushReplacement(slideUpRoute(const LoginScreen()));
     } catch (_) {
       if (mounted) setState(() => _signingOut = false);
     }
@@ -426,6 +428,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         s.currentLevel,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 24),
+                  // Quiz scores over time (Ali, 28 Dec 2026):
+                  // every completed quiz, time on the
+                  // horizontal axis.
+                  _panel(
+                    title: s.quizHistory,
+                    child: _loading
+                        ? const SizedBox(height: 180)
+                        : QuizHistoryChart(entries: _quizHistory),
                   ),
                   const SizedBox(height: 24),
                   _panel(
