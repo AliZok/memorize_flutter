@@ -1417,11 +1417,20 @@ class _LandingScreenState extends State<LandingScreen> {
                                   SubmitButton(
                                     onPressed: () => open(false),
                                     child: Row(
+                                      // Ali, 28 Dec 2026: a nicer,
+                                      // bigger play icon on the
+                                      // LEFT of «شروع» — explicit
+                                      // LTR so it stays left in
+                                      // both UI languages.
+                                      textDirection: TextDirection.ltr,
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        const Icon(Icons.play_arrow),
-                                        const SizedBox(width: 10),
+                                        const Icon(
+                                          Icons.play_circle_fill_rounded,
+                                          size: 44,
+                                        ),
+                                        const SizedBox(width: 12),
                                         Text(s.start),
                                       ],
                                     ),
