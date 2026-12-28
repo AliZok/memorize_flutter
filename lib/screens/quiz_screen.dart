@@ -26,7 +26,7 @@ import 'package:provider/provider.dart';
 
 import '../models/phrase.dart';
 import '../providers/app_provider.dart';
-import '../services/applause_sound.dart';
+import '../services/crowd_cheer_sound.dart';
 import '../services/meanings_service.dart';
 import '../services/quiz_history_service.dart';
 import '../services/quiz_progress_service.dart';
@@ -124,7 +124,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
     );
     _confettiController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2800),
+      duration: const Duration(milliseconds: 4500),
     );
     _flipController = AnimationController(
       vsync: this,
@@ -423,14 +423,16 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
     }
     if (_isPerfect) {
       _confettiController.forward(from: 0);
-      unawaited(_playApplause());
+      unawaited(_playCrowdCheer());
     }
   }
 
-  Future<void> _playApplause() async {
+  // Real recorded football crowd goal cheer (CC0, see
+  // CrowdCheerSound) — perfect score only.
+  Future<void> _playCrowdCheer() async {
     try {
       await _audioPlayer.stop();
-      await _audioPlayer.setFilePath(await ApplauseSound.filePath());
+      await _audioPlayer.setFilePath(await CrowdCheerSound.filePath());
       await _audioPlayer.play();
     } catch (_) {
       // Celebration sound is a bonus; the result still shows.
@@ -1289,8 +1291,9 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildResult() {
-    // Perfect score (Ali, 28 Dec 2026): colored paper rains
-    // over the result for ~2.8s, never blocking the buttons.
+    // Perfect score (Ali, 28 Dec 2026): confetti cannons
+    // burst over the result in three waves for ~4.5s,
+    // never blocking the buttons.
     return Stack(
       children: [
         _buildResultContent(),
@@ -1746,52 +1749,180 @@ class _SquareIconButton extends StatelessWidget {
   }
 }
 
-// Colored-paper confetti for a perfect score (Ali, 28 Dec
-// 2026): deterministic pieces fall, spin and fade over the
-// animation value 0..1. Theme + festive colors.
+// Perfect-score confetti cannons (Ali, 28 Dec 2026): plain
+// falling rectangles were too silly — now two side cannons
+// burst inward/up plus a center burst, in 3 waves, 420
+// pieces: fluttering ribbons, circles, stars and rounded
+// rectangles in theme mint/sky/lime/navy + gold/pink.
+// Real little physics: launch velocity, gravity, air sway,
+// spin, fade at the end of each piece's life. Deterministic
+// precomputed pieces, one CustomPaint — smooth, no jank,
+// overlay only, touches pass through.
+class _ConfettiPiece {
+  final int cannon; // 0 left, 1 right, 2 center
+  final double delay; // seconds
+  final double vx; // screen-widths per second
+  final double vy; // screen-heights per second (up negative)
+  final double size;
+  final double spin;
+  final double phase;
+  final int shape; // 0 ribbon, 1 circle, 2 star, 3 rounded rect
+  final int colorIndex;
+  const _ConfettiPiece(
+    this.cannon,
+    this.delay,
+    this.vx,
+    this.vy,
+    this.size,
+    this.spin,
+    this.phase,
+    this.shape,
+    this.colorIndex,
+  );
+}
+
 class _ConfettiPainter extends CustomPainter {
   final double t;
   const _ConfettiPainter(this.t);
 
+  static const _duration = 4.5; // seconds, matches controller
   static const _colors = [
-    Color(0xFF86D4F8),
-    Color(0xFFCDDC39),
-    Color(0xFF6CD4E7),
-    Color(0xFFF5C518),
-    Color(0xFFEC55A5),
-    Color(0xFF7CB342),
-    Color(0xFFFF8A65),
+    Color(0xFF6CD4E7), // sky
+    Color(0xFF14B8A6), // mint teal
+    Color(0xFFCDDC39), // lime
+    Color(0xFF86D4F8), // light sky
+    Color(0xFF123A63), // navy
+    Color(0xFFF5C518), // gold
+    Color(0xFFEC55A5), // pink
+    Color(0xFF7CB342), // green
   ];
+
+  static final List<_ConfettiPiece> _pieces = _buildPieces();
+
+  static List<_ConfettiPiece> _buildPieces() {
+    final random = math.Random(20261228);
+    final pieces = <_ConfettiPiece>[];
+    // 3 waves x (55 left + 55 right + 30 center) = 420.
+    for (var wave = 0; wave < 3; wave++) {
+      final waveDelay = wave * 0.85;
+      for (var cannon = 0; cannon < 3; cannon++) {
+        final count = cannon == 2 ? 30 : 55;
+        for (var i = 0; i < count; i++) {
+          final spread = random.nextDouble();
+          final double vx;
+          final double vy;
+          if (cannon == 0) {
+            // Left cannon: up and inward to the right.
+            vx = 0.25 + spread * 0.75;
+            vy = -(0.95 + random.nextDouble() * 0.55);
+          } else if (cannon == 1) {
+            // Right cannon: up and inward to the left.
+            vx = -(0.25 + spread * 0.75);
+            vy = -(0.95 + random.nextDouble() * 0.55);
+          } else {
+            // Center burst: every direction, mostly up.
+            final angle = random.nextDouble() * math.pi * 2;
+            final speed = 0.35 + random.nextDouble() * 0.55;
+            vx = math.cos(angle) * speed;
+            vy = math.sin(angle) * speed - 0.55;
+          }
+          pieces.add(
+            _ConfettiPiece(
+              cannon,
+              waveDelay + random.nextDouble() * 0.12,
+              vx,
+              vy,
+              6 + random.nextDouble() * 8,
+              (random.nextDouble() - 0.5) * 14,
+              random.nextDouble() * math.pi * 2,
+              i % 4,
+              random.nextInt(_colors.length),
+            ),
+          );
+        }
+      }
+    }
+    return pieces;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     if (t <= 0 || t >= 1) return;
-    final random = math.Random(20261228);
+    final now = t * _duration;
+    const gravity = 0.62; // screen-heights per second^2
+    const life = 3.1; // seconds per piece
     final paint = Paint();
-    for (var i = 0; i < 130; i++) {
-      final startX = random.nextDouble() * size.width;
-      final delay = random.nextDouble() * 0.35;
-      final fall = ((t - delay) / (1 - delay)).clamp(0.0, 1.0);
-      final w = 6 + random.nextDouble() * 7;
-      final h = 4 + random.nextDouble() * 8;
-      final spin = random.nextDouble() * math.pi;
-      if (fall <= 0) continue;
-      final y = -20 + fall * (size.height + 40);
-      final sway = math.sin((fall * 6 + i) * math.pi) * 18;
-      final angle = spin + fall * 6;
-      paint.color = _colors[i % _colors.length].withValues(
-        alpha: fall > 0.85 ? (1 - fall) / 0.15 : 1,
+    for (final piece in _pieces) {
+      final dt = now - piece.delay;
+      if (dt <= 0 || dt > life) continue;
+      final origin = switch (piece.cannon) {
+        0 => Offset(-10, size.height * 0.92),
+        1 => Offset(size.width + 10, size.height * 0.92),
+        _ => Offset(size.width / 2, size.height * 0.38),
+      };
+      // Air drag eases the launch, gravity pulls it down,
+      // sway makes it flutter side to side as it falls.
+      final drag = 1 - math.exp(-dt * 1.4);
+      final x =
+          origin.dx +
+          piece.vx * size.width * drag / 1.4 +
+          math.sin(dt * 5 + piece.phase) * 14;
+      final y =
+          origin.dy +
+          piece.vy * size.height * dt +
+          0.5 * gravity * size.height * dt * dt;
+      if (y > size.height + 30) continue;
+      final fade = dt > life - 0.6 ? (life - dt) / 0.6 : 1.0;
+      paint.color = _colors[piece.colorIndex].withValues(
+        alpha: fade.clamp(0.0, 1.0),
       );
       canvas.save();
-      canvas.translate(startX + sway, y);
-      canvas.rotate(angle);
-      if (i % 4 == 0) {
-        canvas.drawCircle(Offset.zero, w / 2, paint);
-      } else {
-        canvas.drawRect(
-          Rect.fromCenter(center: Offset.zero, width: w, height: h),
-          paint,
-        );
+      canvas.translate(x, y);
+      canvas.rotate(piece.phase + piece.spin * dt);
+      // Flutter: the piece flips around its own axis.
+      final flip = math.cos(dt * 7 + piece.phase).abs();
+      canvas.scale(0.25 + flip * 0.75, 1);
+      final s = piece.size;
+      switch (piece.shape) {
+        case 0:
+          // Ribbon: a wavy streamer strip.
+          final path = Path()
+            ..moveTo(-s * 0.35, -s * 1.4)
+            ..quadraticBezierTo(s * 0.9, -s * 0.5, -s * 0.35, s * 0.4)
+            ..quadraticBezierTo(s * 0.9, s * 1.1, -s * 0.35, s * 1.9)
+            ..lineTo(s * 0.35, s * 1.9)
+            ..quadraticBezierTo(s * 1.6, s * 1.1, s * 0.35, s * 0.4)
+            ..quadraticBezierTo(s * 1.6, -s * 0.5, s * 0.35, -s * 1.4)
+            ..close();
+          canvas.drawPath(path, paint);
+        case 1:
+          canvas.drawCircle(Offset.zero, s * 0.55, paint);
+        case 2:
+          // Five-point star.
+          final path = Path();
+          for (var k = 0; k < 10; k++) {
+            final radius = k.isEven ? s * 0.95 : s * 0.42;
+            final angle = -math.pi / 2 + k * math.pi / 5;
+            final point = Offset(
+              math.cos(angle) * radius,
+              math.sin(angle) * radius,
+            );
+            if (k == 0) {
+              path.moveTo(point.dx, point.dy);
+            } else {
+              path.lineTo(point.dx, point.dy);
+            }
+          }
+          path.close();
+          canvas.drawPath(path, paint);
+        default:
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCenter(center: Offset.zero, width: s, height: s * 1.5),
+              Radius.circular(s * 0.3),
+            ),
+            paint,
+          );
       }
       canvas.restore();
     }
