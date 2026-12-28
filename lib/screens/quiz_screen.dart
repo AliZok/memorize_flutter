@@ -522,124 +522,121 @@ class _QuizScreenState extends State<QuizScreen>
   Widget _buildQuizStage() {
     final q = _currentQuestion;
     if (q == null) return const SizedBox.shrink();
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: LinearProgressIndicator(
-                value: (_index + 1) / _quiz.length,
-                color: AppColors.loadingStart,
-                backgroundColor: const Color(0x331F307B),
-                minHeight: 10,
+    // Swipe left = next question, swipe right = previous
+    // (Ali, 28 Dec 2026), same direction as the home word
+    // swipe. Translucent so option taps still land; a real
+    // horizontal drag wins the gesture arena over a tap, and
+    // _goNext/_goPrev keep their bounds/revealing guards
+    // (first question, last -> result, skip logic included).
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity < -200) {
+          _goNext();
+        } else if (velocity > 200) {
+          _goPrev();
+        }
+      },
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: (_index + 1) / _quiz.length,
+                  color: AppColors.loadingStart,
+                  backgroundColor: const Color(0x331F307B),
+                  minHeight: 10,
+                ),
               ),
-            ),
-            const SizedBox(width: 16),
-            Text(
-              '${_index + 1} / ${_quiz.length}',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.loadingStart,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
-          decoration: BoxDecoration(
-            color: const Color(0xAD111B1F),
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0xFF192023),
-                offset: Offset(5, 3),
-                blurRadius: 8,
+              const SizedBox(width: 16),
+              Text(
+                '${_index + 1} / ${_quiz.length}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.loadingStart,
+                ),
               ),
             ],
           ),
-          child: Text(
-            q.wordEnglish,
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.titleText,
-              fontSize: 40,
-              fontWeight: FontWeight.bold,
-              height: 1.1,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        _SquareIconButton(
-          icon: Icons.volume_up,
-          color: const Color(0x38424242),
-          size: 56,
-          onTap: () => _playUrl(q.voiceUrl),
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.15,
-            ),
-            itemCount: q.options.length,
-            itemBuilder: (context, i) => _QuizOptionTile(
-              option: q.options[i],
-              state: _optionState(q.options[i], q),
-              shake:
-                  _feedback != null &&
-                  !_feedback!.isCorrect &&
-                  _feedback!.chosenPhraseId == q.options[i].phraseId,
-              shakeController: _shakeController,
-              onTap: () => _choose(q.options[i]),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 76,
-                child: ElevatedButton(
-                  onPressed: _index == 0 || _revealing ? null : _goPrev,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.loadingStart,
-                    foregroundColor: const Color(0xFFD5FBFE),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  child: const Icon(Icons.arrow_back, size: 36),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xAD111B1F),
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0xFF192023),
+                  offset: Offset(5, 3),
+                  blurRadius: 8,
                 ),
+              ],
+            ),
+            child: Text(
+              q.wordEnglish,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.titleText,
+                fontSize: 40,
+                fontWeight: FontWeight.bold,
+                height: 1.1,
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: SizedBox(
-                height: 76,
-                child: ElevatedButton(
-                  onPressed: _revealing ? null : _goNext,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.loadingStart,
-                    foregroundColor: const Color(0xFFD5FBFE),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  child: const Icon(Icons.arrow_forward, size: 36),
-                ),
+          ),
+          const SizedBox(height: 12),
+          _SquareIconButton(
+            icon: Icons.volume_up,
+            color: const Color(0x38424242),
+            size: 56,
+            onTap: () => _playUrl(q.voiceUrl),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.15,
+              ),
+              itemCount: q.options.length,
+              itemBuilder: (context, i) => _QuizOptionTile(
+                option: q.options[i],
+                state: _optionState(q.options[i], q),
+                shake:
+                    _feedback != null &&
+                    !_feedback!.isCorrect &&
+                    _feedback!.chosenPhraseId == q.options[i].phraseId,
+                shakeController: _shakeController,
+                onTap: () => _choose(q.options[i]),
               ),
             ),
-          ],
-        ),
-      ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _QuizNavButton(
+                  icon: Icons.keyboard_double_arrow_left,
+                  onTap: _index == 0 || _revealing ? null : _goPrev,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _QuizNavButton(
+                  icon: Icons.keyboard_double_arrow_right,
+                  onTap: _revealing ? null : _goNext,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -908,6 +905,59 @@ class _QuizOptionTile extends StatelessWidget {
         return Transform.translate(offset: Offset(offset, 0), child: child);
       },
       child: tile,
+    );
+  }
+}
+
+// Quiz prev/next button (Ali, 28 Dec 2026): 15px taller than
+// before (76 -> 91), slightly darker than the old solid
+// AppColors.loadingStart (0xFF0B307B -> 0xFF08245E) at half
+// opacity at rest, visibly more opaque while pressed, and a
+// double-chevron icon instead of the plain arrow.
+class _QuizNavButton extends StatefulWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  const _QuizNavButton({required this.icon, required this.onTap});
+
+  @override
+  State<_QuizNavButton> createState() => _QuizNavButtonState();
+}
+
+class _QuizNavButtonState extends State<_QuizNavButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    // Rest: half opacity. Pressed: more opaque. Disabled:
+    // fainter still, so the first question's prev reads off.
+    final opacity = !enabled ? 0.25 : (_pressed ? 0.85 : 0.5);
+    return SizedBox(
+      height: 91,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+          onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+          onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+          borderRadius: BorderRadius.circular(4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            decoration: BoxDecoration(
+              color: const Color(0xFF08245E).withValues(alpha: opacity),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Icon(
+              widget.icon,
+              size: 44,
+              color: const Color(0xFFD5FBFE)
+                  .withValues(alpha: enabled ? 1 : 0.6),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
