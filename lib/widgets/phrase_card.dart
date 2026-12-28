@@ -230,24 +230,6 @@ class _PhraseCardState extends State<PhraseCard>
             ],
           ),
         ),
-        // Card number, bottom corner (Ali, 26 Dec 2026).
-        Positioned(
-          left: 6,
-          bottom: 4,
-          child: IgnorePointer(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: const Color(0xB3FFFFFF),
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Text(
-                '${widget.index + 1}',
-                style: const TextStyle(color: AppColors.arrow, fontSize: 10),
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
