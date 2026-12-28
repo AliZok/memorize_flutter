@@ -6,6 +6,7 @@ import '../services/language_service.dart';
 import '../providers/app_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/page_title.dart';
 import '../widgets/phrase_card.dart';
@@ -21,8 +22,10 @@ import '../widgets/search_box.dart';
 // content management is web-only.
 class CategoriesTray extends StatefulWidget {
   final VoidCallback onClose;
+  // Small-logo tap goes home (Ali, 28 Dec 2026).
+  final VoidCallback? onGoHome;
 
-  const CategoriesTray({super.key, required this.onClose});
+  const CategoriesTray({super.key, required this.onClose, this.onGoHome});
 
   @override
   State<CategoriesTray> createState() => _CategoriesTrayState();
@@ -45,6 +48,16 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           children: [
             Column(
               children: [
+                // Small logo on every page (Ali, 28 Dec
+                // 2026): its own row above the search, so
+                // nothing overlaps. Tap goes home.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppLogo(onTap: widget.onGoHome ?? widget.onClose),
+                  ),
+                ),
                 // No close button (Ali, 25 Dec 2026) — every
                 // page lives in the bottom nav now.
                 // Filter group sticky at the top, directly

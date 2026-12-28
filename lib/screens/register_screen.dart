@@ -12,6 +12,7 @@ import '../services/auth_service.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/mobile_bottom_nav.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/page_title.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/slide_routes.dart';
@@ -157,6 +158,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           child: Column(
                             children: [
+                              // Small logo on every page (Ali,
+                              // 28 Dec 2026): above the card
+                              // title, like login's big logo
+                              // but small. Tap goes home.
+                              AppLogo(
+                                onTap: () => handleAuthBottomNavTap(
+                                  context,
+                                  0,
+                                  fromRegister: true,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
                               const PageTitle(
                                 'Memorize',
                                 color: AppColors.loadingStart,

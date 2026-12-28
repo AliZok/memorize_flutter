@@ -6,6 +6,7 @@ import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/loading_layer.dart';
 import '../widgets/loading_progress_bar.dart';
@@ -15,6 +16,7 @@ import '../widgets/playlist_thumb.dart';
 import '../widgets/restart_widget.dart';
 import '../widgets/slide_routes.dart';
 import 'categories_tray.dart';
+import 'landing_screen.dart';
 import 'login_screen.dart';
 import 'playlist_tray.dart';
 import 'profile_screen.dart';
@@ -100,6 +102,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
       case 4:
         _openAccount();
     }
+  }
+
+  // Small logo tap goes to the home page (Ali, 28 Dec
+  // 2026), the same destination the old home-logo button
+  // had.
+  void _goHome() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LandingScreen()),
+      (_) => false,
+    );
   }
 
   void _openQuiz() {
@@ -324,8 +336,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
             if (phrase != null && !_playlistOpen)
               Positioned(
                 top: MediaQuery.of(context).padding.top + 8,
-                left: 16,
-                right: 16,
+                // Clear of the small logo in the top-left
+                // corner (Ali, 28 Dec 2026); symmetric so
+                // the phrase stays centred.
+                left: 60,
+                right: 60,
                 child: Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -358,6 +373,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                 ),
               ),
+            // Small logo on every page (Ali, 28 Dec 2026):
+            // top-left corner; the trays slide over it and
+            // carry their own. Tap goes home.
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 12,
+              child: AppLogo(onTap: _goHome),
+            ),
             if (phrase == null && !provider.isLoading && !_playlistOpen)
               Center(
                 child: Container(
@@ -415,6 +438,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   : MediaQuery.of(context).size.height,
               child: CategoriesTray(
                 onClose: () => setState(() => _categoriesOpen = false),
+                onGoHome: _goHome,
               ),
             ),
             // Item 4: the overall playlist tray slides in from the
@@ -428,6 +452,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               width: MediaQuery.of(context).size.width,
               child: PlaylistTray(
                 onClose: () => setState(() => _playlistOpen = false),
+                onGoHome: _goHome,
                 // Empty playlist -> عبارات page (Ali, 27 Dec 2026).
                 onGoToPhrases: () => setState(() {
                   _playlistOpen = false;

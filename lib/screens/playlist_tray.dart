@@ -6,6 +6,7 @@ import '../models/playlist.dart';
 import '../providers/app_provider.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/confirm_dialog.dart';
@@ -18,8 +19,15 @@ class PlaylistTray extends StatefulWidget {
   // Empty playlist sends the user to the عبارات page to
   // fill it from there (Ali, 27 Dec 2026).
   final VoidCallback? onGoToPhrases;
+  // Small-logo tap goes home (Ali, 28 Dec 2026).
+  final VoidCallback? onGoHome;
 
-  const PlaylistTray({super.key, required this.onClose, this.onGoToPhrases});
+  const PlaylistTray({
+    super.key,
+    required this.onClose,
+    this.onGoToPhrases,
+    this.onGoHome,
+  });
 
   @override
   State<PlaylistTray> createState() => _PlaylistTrayState();
@@ -73,7 +81,22 @@ class _PlaylistTrayState extends State<PlaylistTray> {
               // every page lives in the bottom nav now.
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                child: PageTitle(s.playlists),
+                child: Stack(
+                  children: [
+                    PageTitle(s.playlists),
+                    // Small logo on every page (Ali, 28 Dec
+                    // 2026): top-left of the title row, the
+                    // centred title stays clear of it. Tap
+                    // goes home.
+                    Positioned(
+                      left: 4,
+                      top: 0,
+                      child: AppLogo(
+                        onTap: widget.onGoHome ?? widget.onClose,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               Expanded(
                 child: SingleChildScrollView(
