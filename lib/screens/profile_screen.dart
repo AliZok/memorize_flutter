@@ -460,15 +460,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  // Just the two languages, no explanation
+                  // (Ali, 28 Dec 2026). The pair setting itself
+                  // stays stored in LanguageService.
                   _panel(
                     title: s.pairTitle,
-                    subtitle: s.pairSub,
-                    child: HoverSelect(
-                      value: language.pair,
-                      options: [
-                        HoverSelectOption(value: 'fa-en', label: s.pairFaEn),
+                    child: Column(
+                      children: [
+                        _languageRow(s.nativeLanguage, s.persian),
+                        const SizedBox(height: 12),
+                        _languageRow(s.learningLanguage, s.english),
                       ],
-                      onChanged: (v) => language.setPair(v),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -512,6 +514,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _languageRow(String label, String value) {
+    final s = S.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            textAlign: s.align,
+            style: const TextStyle(
+              color: Color(0xFF52708F),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          value,
+          style: const TextStyle(
+            color: AppColors.navy,
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
     );
   }
 

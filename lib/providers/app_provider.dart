@@ -17,6 +17,7 @@ import '../models/phrase.dart';
 import '../models/category.dart';
 import '../services/auth_service.dart';
 import '../services/supabase_service.dart';
+import '../services/language_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/meanings_service.dart';
 import '../services/memorize_audio_handler.dart';
@@ -960,11 +961,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// instead of silently failing or silently allowing it.
   /// Dismissing it changes nothing; learning stays open.
   void showLoginNotice() {
-    _notice =
-        LocalStorageService.getSetting('ui_language', defaultValue: 'fa') ==
-            'en'
-        ? 'Log in first to do that'
-        : 'حاجی، برای این کار اول وارد حسابت شو';
+    // Formal wording (Ali, 28 Dec 2026).
+    _notice = S(
+      LocalStorageService.getSetting('ui_language', defaultValue: 'fa') !=
+          'en',
+    ).loginRequired;
     _noticePlaylist = null;
     _noticeNeedsLogin = true;
     notifyListeners();

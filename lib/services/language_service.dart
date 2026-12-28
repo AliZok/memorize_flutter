@@ -139,9 +139,16 @@ class S {
       : 'Language of the app buttons and texts.';
   String get pairTitle =>
       fa ? 'زبان مادری و زبان یادگیری' : 'Native and learning language';
-  String get pairSub => fa
-      ? 'الان فقط فارسی-انگلیسی هست: فارسی‌زبانی که انگلیسی یاد می‌گیره. جفت‌های دیگه بعدن اضافه می‌شن.'
-      : 'Only Persian-English for now: a Persian speaker learning English. More pairs come later.';
+  // Profile pair rows (Ali, 28 Dec 2026): just show the two
+  // languages, no explanatory sentences.
+  String get nativeLanguage => fa ? 'زبان مادری' : 'Native language';
+  String get learningLanguage => fa ? 'زبان یادگیری' : 'Learning language';
+  String get persian => fa ? 'فارسی' : 'Persian';
+  String get english => fa ? 'انگلیسی' : 'English';
+  // Formal login-required notice (Ali, 28 Dec 2026).
+  String get loginRequired => fa
+      ? 'برای ادامه، لطفاً وارد حساب کاربری خود شوید.'
+      : 'Please sign in to your account to continue.';
   String get welcomeBack => fa
       ? 'خوش برگشتی، برای ادامه وارد شو'
       : 'Welcome back, log in to continue';
@@ -162,7 +169,6 @@ class S {
   String playlistCreated(String title) => fa
       ? 'پلی‌لیست «$title» ساخته شد. از صفحه‌ی پخش مرورش کن.'
       : 'Playlist "$title" created. Review it from the player screen.';
-  String get pairFaEn => fa ? 'فارسی - انگلیسی' : 'Persian - English';
   String get noPlaylistsYet => fa
       ? 'هنوز پلی‌لیستی نداری — + رو بزن و اولیش رو بساز'
       : 'No playlists yet — press + to create your first one';
