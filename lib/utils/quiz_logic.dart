@@ -155,22 +155,3 @@ List<QuizQuestion> buildQuiz(
 int countWithPicture(List<Phrase> pool) {
   return pool.where((p) => p.picture != null && p.picture!.isNotEmpty).length;
 }
-
-// Motivational message by score decile, mirroring the web quiz.
-const _messages = [
-  "It's okay — just starting is a win by itself. Try again.",
-  'A good start. Review a few of these words again.',
-  "You're getting there. Turn the mistakes into a playlist and come back.",
-  'Going well! Still a few steps away from mastery.',
-  'You got half of them right. Keep going.',
-  'Very good! More than half correct.',
-  'Well done! You are getting close to mastery.',
-  'Excellent! Only a few words left to master.',
-  'Amazing! You know almost all of them.',
-  'Flawless! You got them all. You really learned them.',
-];
-
-String motivationalMessage(int correctPercent) {
-  final decile = (correctPercent / 10).floor().clamp(0, 9);
-  return _messages[decile];
-}

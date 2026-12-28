@@ -472,12 +472,14 @@ class _PhraseCardState extends State<PhraseCard>
                   runSpacing: 4,
                   children: [
                     _Badge(
-                      text: level == 'none' ? 'None' : level,
+                      text: level == 'none' ? S.of(context).noneLevel : level,
                       background: AppColors.text2,
                       foreground: AppColors.primary,
                     ),
                     _Badge(
-                      text: phrase.mainCategoryId == 2 ? 'جمله' : 'عبارت',
+                      text: phrase.mainCategoryId == 2
+                          ? S.of(context).sentence
+                          : S.of(context).phrase,
                       background: AppColors.arrow,
                       foreground: AppColors.navy,
                     ),
@@ -513,8 +515,8 @@ class _PhraseCardState extends State<PhraseCard>
                             final text =
                                 meaning ??
                                 (loaded
-                                    ? 'معنی فارسی هنوز ثبت نشده'
-                                    : 'در حال بارگذاری معنی…');
+                                    ? S.of(context).meaningNotRegistered
+                                    : S.of(context).loadingMeaning);
                             return FaText(
                               text,
                               textAlign: TextAlign.center,
@@ -571,7 +573,12 @@ class _PhraseCardState extends State<PhraseCard>
                       ],
                       const SizedBox(height: 8),
                       FaText(
-                        'تکرار اول: ${provider.effectiveMainLoop(phrase)} • حلقه: ${provider.effectiveTotalLoop(phrase)}',
+                        S
+                            .of(context)
+                            .repeatSummary(
+                              provider.effectiveMainLoop(phrase),
+                              provider.effectiveTotalLoop(phrase),
+                            ),
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
                         style: const TextStyle(

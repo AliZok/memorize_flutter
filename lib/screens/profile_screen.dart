@@ -403,7 +403,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         for (final option in app.visibleLevelOptions)
                           HoverSelectOption(
                             value: option.value,
-                            label: option.title,
+                            label: option.value == 'none'
+                                ? s.noneLevel
+                                : option.title,
                           ),
                       ],
                       onChanged: app.setSelectedLevel,

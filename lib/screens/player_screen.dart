@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/language_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_notice.dart';
@@ -69,7 +70,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ? PlaylistThumb(playlist: playlist, size: 36)
           : null,
       duration: Duration(seconds: needsLogin ? 6 : 3),
-      actionLabel: needsLogin ? 'ورود' : null,
+      actionLabel: needsLogin ? S.of(context).login : null,
       onAction: needsLogin
           ? () {
               Navigator.of(context).push(slideUpRoute(const LoginScreen()));
@@ -381,8 +382,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         const SizedBox(height: 6),
                         FaText(
                           provider.selectedPlaylist != null
-                              ? '"${provider.selectedPlaylist!.title}" is empty'
-                              : 'No playlist selected',
+                              ? S
+                                    .of(context)
+                                    .playlistIsEmpty(
+                                      provider.selectedPlaylist!.title,
+                                    )
+                              : S.of(context).noPlaylistSelected,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: AppColors.titleText,
@@ -392,8 +397,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const FaText(
-                          'Add phrases to it from the playlist panel',
+                        FaText(
+                          S.of(context).addPhrasesFromPanel,
                           // Web .empty-playlist-hint is 15px.
                           style: TextStyle(
                             color: AppColors.titleText,

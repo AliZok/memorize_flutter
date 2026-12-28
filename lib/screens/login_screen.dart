@@ -61,7 +61,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _errorMessage = 'Please fill in email and password.');
+      setState(
+        () => _errorMessage = S(
+          context.read<LanguageService>().isFa,
+        ).fillEmailPassword,
+      );
       return;
     }
     setState(() => _loading = true);
@@ -89,7 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!launched && mounted) {
         setState(() {
           _googleLoading = false;
-          _errorMessage = 'ورود با گوگل انجام نشد.';
+          _errorMessage = S(
+            context.read<LanguageService>().isFa,
+          ).googleLoginFailed;
         });
       }
       // On success the browser takes over; initState's listener pops
@@ -98,21 +104,24 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         setState(() {
           _googleLoading = false;
-          _errorMessage = 'ورود با گوگل انجام نشد.';
+          _errorMessage = S(
+            context.read<LanguageService>().isFa,
+          ).googleLoginFailed;
         });
       }
     }
   }
 
-  static String _friendlyError(Object e) {
+  String _friendlyError(Object e) {
+    final s = S(context.read<LanguageService>().isFa);
     final msg = e.toString();
     if (msg.contains('Invalid login credentials')) {
-      return 'Wrong email or password.';
+      return s.wrongEmailPassword;
     }
     if (msg.contains('Email not confirmed')) {
-      return 'Please confirm your email first, then log in.';
+      return s.confirmEmailFirst;
     }
-    return 'Failed to log in. Check your connection and try again.';
+    return s.loginFailed;
   }
 
   @override
@@ -325,7 +334,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ? null
                                     : _handleGoogleLogin,
                                 loading: _googleLoading,
-                                showPersianLabel: s.fa,
+                                showPersianLabel: true,
                               ),
                               const SizedBox(height: 20),
                               Row(

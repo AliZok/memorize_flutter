@@ -152,8 +152,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // database row.
   static const int greetingsPlaylistId = -7001;
   static const int greetingsCategoryId = 7;
-  static const String greetingsPlaylistTitle =
-      'Greetings & Introductions';
+  static const String greetingsPlaylistTitle = 'Greetings & Introductions';
 
   Playlist get _greetingsPlaylist {
     String? image;
@@ -187,8 +186,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get _hasRealGreetingsPlaylist => _playlists.any(
     (p) =>
         !_isOldGreetingPlaylist(p) &&
-        p.title.trim().toLowerCase() ==
-            greetingsPlaylistTitle.toLowerCase(),
+        p.title.trim().toLowerCase() == greetingsPlaylistTitle.toLowerCase(),
   );
 
   bool get _greetingsHidden =>
@@ -223,6 +221,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     return [_greetingsPlaylist, ...real];
   }
+
   List<({String value, String title})> get visibleLevelOptions => canManage
       ? levelOptions
       : levelOptions.where((o) => o.value != 'none').toList();
@@ -316,12 +315,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   Category? get selectedPhraseCategory => _selectedPhraseCategory;
   MainCategory? get selectedMainCategory => _selectedMainCategory;
   String get selectedLevel => _selectedLevel;
-  String get selectedLevelTitle => levelOptions
-      .firstWhere(
-        (o) => o.value == _selectedLevel,
-        orElse: () => levelOptions.first,
-      )
-      .title;
+  String get selectedLevelTitle =>
+      _selectedLevel == 'none' ? _s.noneLevel : _selectedLevel;
   int get selectedMainCategoryId => _selectedMainCategory?.id ?? 1;
 
   /// Phrase(1)/Sentence(2) always present (web displayMainCategories):
@@ -362,9 +357,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get hasVisibleCategories =>
       filteredCategories.isNotEmpty || hasVisibleNoCategoryPhrases;
 
-  String get categoriesEmptyText => selectedMainCategoryId == 2
-      ? 'هنوز جمله‌ای در این سطح نیست'
-      : 'هنوز کلمه‌ای در این سطح نیست';
+  // UI strings follow the saved UI language (Ali, 28 Dec
+  // 2026 bilingual audit); provider has no BuildContext.
+  S get _s => S(
+    LocalStorageService.getSetting('ui_language', defaultValue: 'fa') != 'en',
+  );
+
+  String get categoriesEmptyText =>
+      selectedMainCategoryId == 2 ? _s.noSentencesAtLevel : _s.noWordsAtLevel;
   bool get isLoading => _isLoading;
   bool get isBusy => _isBusy;
   String? get notice => _notice;
@@ -598,7 +598,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         } else {
           _userRepeats[phrase.id] = previous;
         }
-        showNotice('Repeat not saved — check your connection');
+        showNotice(_s.repeatNotSaved);
         notifyListeners();
       }
     } finally {
@@ -963,8 +963,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void showLoginNotice() {
     // Formal wording (Ali, 28 Dec 2026).
     _notice = S(
-      LocalStorageService.getSetting('ui_language', defaultValue: 'fa') !=
-          'en',
+      LocalStorageService.getSetting('ui_language', defaultValue: 'fa') != 'en',
     ).loginRequired;
     _noticePlaylist = null;
     _noticeNeedsLogin = true;
@@ -1004,10 +1003,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (localUid != null) {
       _hiddenPlaylistIds =
           ((LocalStorageService.getSetting('hiddenPlaylists:$localUid')
-                      as List?)
-                  ?.map((e) => e is int ? e : int.parse(e.toString()))
-                  .toSet() ??
-              const <int>{});
+                  as List?)
+              ?.map((e) => e is int ? e : int.parse(e.toString()))
+              .toSet() ??
+          const <int>{});
     }
     final storedLevel = LocalStorageService.getSetting('memorize-level-filter');
     if (storedLevel == 'C2') {
@@ -1198,7 +1197,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final switched = _selectedPlaylist?.id != playlist.id;
     _selectedPlaylist = playlist;
     if (notify && switched) {
-      showNotice('Active playlist: "${playlist.title}"', playlist: playlist);
+      showNotice(_s.activePlaylistNotice(playlist.title), playlist: playlist);
     }
     if (persistPreference) {
       _preferredPlaylistId = playlist.id;
@@ -1298,7 +1297,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void selectNoCategory() {
-    _selectedPhraseCategory = Category(id: -1, title: 'No Category');
+    _selectedPhraseCategory = Category(id: -1, title: _s.noCategory);
     notifyListeners();
   }
 
@@ -1388,9 +1387,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// is not selected; links to deactivated extras do not count.
   int playlistWordCount(Playlist playlist) {
     final oxfordIds = _oxfordIds;
-    return _visiblePlaylistPhraseIds(playlist.id)
-        .where(oxfordIds.contains)
-        .length;
+    return _visiblePlaylistPhraseIds(
+      playlist.id,
+    ).where(oxfordIds.contains).length;
   }
 
   Future<Map<int, int>>? _splitMergedCategoryPlaylistsFuture;
@@ -1661,7 +1660,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         final bi = order.indexOf(b);
         return (ai == -1 ? order.length : ai) - (bi == -1 ? order.length : bi);
       });
-    return sorted.map((l) => l == 'none' ? 'None' : l).join(' · ');
+    return sorted.map((l) => l == 'none' ? _s.noneLevel : l).join(' · ');
   }
 
   /// Phrases of any playlist (used by the quiz scope picker).
@@ -1719,7 +1718,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
       await selectPlaylist(newPlaylist, notify: false);
       showNotice(
-        'Playlist created: "${newPlaylist.title}"',
+        _s.playlistCreatedNotice(newPlaylist.title),
         playlist: newPlaylist,
       );
       return newPlaylist;
@@ -1759,7 +1758,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     // if that repair could not run (guest/failed), it matches
     // neither level here and a clean per-level playlist is
     // created instead of topping it up.
-    final wanted = _selectedLevel == 'none' ? 'None' : _selectedLevel;
+    final wanted = _selectedLevel == 'none' ? _s.noneLevel : _selectedLevel;
     for (final pl in sameTitle) {
       if (playlistLevelLabel(pl) == wanted) return pl;
     }
@@ -1780,7 +1779,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     // Repeat taps on this checkbox while it spins do nothing.
     if (_isBusy || _categoryTogglePending.contains(category.id)) return;
     final title = category.title.trim();
-    final levelLabel = _selectedLevel == 'none' ? 'None' : _selectedLevel;
+    final levelLabel = _selectedLevel == 'none' ? _s.noneLevel : _selectedLevel;
     final existing = categoryPlaylist(category);
 
     // Uncheck: deactivate only, keep playlist + phrases. The
@@ -1811,7 +1810,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
           _applyPlaylistPhrasesFromCache();
           notifyListeners();
         }
-        showNotice('Playlist "$title · $levelLabel" off', playlist: existing);
+        showNotice(_s.playlistOff(title, levelLabel), playlist: existing);
       });
       return;
     }
@@ -1860,12 +1859,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await LocalStorageService.savePlaylists(_playlists);
       await selectPlaylist(playlist, notify: false);
       showNotice(
-        'Playlist "$title · $levelLabel" on — ${phraseIds.length} phrases',
+        _s.playlistOn(title, levelLabel, phraseIds.length),
         playlist: playlist,
       );
     } catch (e) {
       debugPrint('Error toggling category playlist: $e');
-      showNotice('Could not switch playlist "$title"');
+      showNotice(_s.couldNotSwitchPlaylist(title));
     } finally {
       _isBusy = false;
       _categoryTogglePending.remove(category.id);
@@ -1921,7 +1920,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
       _applyPlaylistPhrasesFromCache();
       showNotice(
-        playlist.isDefault ? 'از حساب تو برداشته شد' : 'your Playlist deleted',
+        playlist.isDefault ? _s.removedFromAccount : _s.playlistDeleted,
         playlist: playlist,
       );
     } catch (e) {
@@ -1951,9 +1950,6 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_phraseTogglePending.contains(phrase.id)) return false;
     _phraseTogglePending.add(phrase.id);
     notifyListeners();
-    final fa =
-        LocalStorageService.getSetting('ui_language', defaultValue: 'fa') !=
-        'en';
     try {
       if (playlist.isDefault) {
         _hiddenPlaylistPhraseIds
@@ -1975,19 +1971,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         await LocalStorageService.savePlaylistLinks(_playlistLinks);
       }
       _applyPlaylistPhrasesFromCache();
-      showNotice(
-        fa
-            ? 'از «${playlist.title}» حذف شد'
-            : 'Removed from "${playlist.title}"',
-        playlist: playlist,
-      );
+      showNotice(_s.removedFromPlaylist(playlist.title), playlist: playlist);
       return true;
     } catch (e) {
       debugPrint('Error removing phrase from playlist: $e');
       showNotice(
-        fa
-            ? 'حذف از «${playlist.title}» نشد'
-            : 'Could not remove from "${playlist.title}"',
+        _s.couldNotRemoveFromPlaylist(playlist.title),
         playlist: playlist,
       );
       return false;
@@ -2004,11 +1993,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     final playlist = _selectedPlaylist;
     if (playlist == null) {
-      showNotice('Select a playlist first');
+      showNotice(_s.selectPlaylistFirst);
       return;
     }
     if (playlist.id == greetingsPlaylistId) {
-      showNotice('این پلی‌لیست پیش‌فرضه و قابل تغییر نیست');
+      showNotice(_s.defaultPlaylistUnchangeable);
       return;
     }
     // Repeat taps on this card's check while it spins do nothing.
@@ -2031,13 +2020,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _applyPlaylistPhrasesFromCache();
       showNotice(
         isChecked
-            ? 'Removed from "${playlist.title}"'
-            : 'Added to "${playlist.title}"',
+            ? _s.removedFromPlaylist(playlist.title)
+            : _s.addedToPlaylist(playlist.title),
         playlist: playlist,
       );
     } catch (e) {
       debugPrint('Error toggling phrase in playlist: $e');
-      showNotice('Could not update "${playlist.title}"', playlist: playlist);
+      showNotice(_s.couldNotUpdatePlaylist(playlist.title), playlist: playlist);
     } finally {
       // Success: the check now shows its new state. Error: the
       // link was never changed locally, so the old state returns.
@@ -2049,7 +2038,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void toggleRandom() {
     _isRandom = !_isRandom;
     LocalStorageService.saveSetting('isRandom', _isRandom);
-    showNotice(_isRandom ? 'Random: on' : 'Random: off');
+    showNotice(_isRandom ? _s.randomOn : _s.randomOff);
   }
 
   void togglePlay() {
@@ -2072,7 +2061,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void resumeFromMedia() {
     if (_playlistPhrases.isEmpty) {
-      showNotice('insert your Phrases\nYour List is emply');
+      showNotice(_s.listEmptyAddPhrases);
       return;
     }
     if (_isAutoplay) {
@@ -2089,7 +2078,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void start() {
     if (_playlistPhrases.isEmpty) {
-      showNotice('insert your Phrases\nYour List is emply');
+      showNotice(_s.listEmptyAddPhrases);
       return;
     }
     _isAutoplay = true;
@@ -2150,7 +2139,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void goToNext({bool playMain = false}) {
     if (_playlistPhrases.isEmpty) {
-      showNotice('insert your Phrases\nYour List is emply');
+      showNotice(_s.listEmptyAddPhrases);
       return;
     }
     _playToken++;
@@ -2167,7 +2156,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void goToPrevious({bool playMain = false}) {
     if (_playlistPhrases.isEmpty) {
-      showNotice('insert your Phrases\nYour List is emply');
+      showNotice(_s.listEmptyAddPhrases);
       return;
     }
     _playToken++;
@@ -2200,7 +2189,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
     if (currentToken != _playToken || !_isAutoplay) return;
     if (built.sources.isEmpty) {
-      showNotice('No Voice available');
+      showNotice(_s.noVoiceAvailable);
       return;
     }
 
@@ -2217,7 +2206,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(_prefetchAround(_nextPhraseToEnqueue ?? startIndex));
     } catch (e) {
       debugPrint('Error starting autoplay queue: $e');
-      showNotice('No Voice available');
+      showNotice(_s.noVoiceAvailable);
     }
   }
 
@@ -2405,7 +2394,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _isSecondVoicePlaying = clip.isSecondVoice;
     _isPlaying = true;
     if (clip.isMissingVoice) {
-      showNotice('No Voice available');
+      showNotice(_s.noVoiceAvailable);
     }
     if (changed) {
       _publishCurrentMediaItem(isSecond: clip.isSecondVoice);
@@ -2477,13 +2466,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         await _setAndPlay(currentPhrase, isSecond: false);
         if (currentToken != _playToken) return;
       } else {
-        showNotice('No Voice available');
+        showNotice(_s.noVoiceAvailable);
         _isPlaying = false;
         notifyListeners();
       }
     } catch (e) {
       debugPrint('Error playing audio: $e');
-      showNotice('No Voice available');
+      showNotice(_s.noVoiceAvailable);
       _isPlaying = false;
       notifyListeners();
     }
@@ -2547,7 +2536,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     final audioUrl = isSecond ? phrase.voiceSecond : phrase.voice;
     if (audioUrl == null || audioUrl.isEmpty) {
       _clearManualLoading(token: loadToken);
-      showNotice('No Voice available');
+      showNotice(_s.noVoiceAvailable);
       _isPlaying = false;
       _isSecondVoicePlaying = false;
       _manualPhraseId = null;
@@ -2575,7 +2564,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       debugPrint('Error playing manual voice: $e');
       _clearManualLoading(token: loadToken);
       if (loadToken != _manualLoadToken) return;
-      showNotice('No Voice available');
+      showNotice(_s.noVoiceAvailable);
       _isPlaying = false;
       _isSecondVoicePlaying = false;
       _manualPhraseId = null;

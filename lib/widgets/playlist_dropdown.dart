@@ -69,15 +69,14 @@ class PlaylistDropdownButton extends StatelessWidget {
           }
         },
         itemBuilder: (context) => [
-          const PopupMenuItem<int>(
+          PopupMenuItem<int>(
             value: -1,
             child: Row(
               children: [
                 Icon(Icons.grid_view, size: 20, color: AppColors.primary),
                 SizedBox(width: 10),
                 FaText(
-                  'نمای کلی پلی‌لیست',
-                  textDirection: TextDirection.rtl,
+                  S.of(context).playlistOverview,
                   style: TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w700,

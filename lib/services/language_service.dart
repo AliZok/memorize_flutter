@@ -16,15 +16,13 @@ import 'local_storage_service.dart';
 ///    UI language and does not swap voices yet.
 class LanguageService extends ChangeNotifier {
   LanguageService() {
-    _uiLanguage = LocalStorageService.getSetting(
-      'ui_language',
-      defaultValue: 'fa',
-    ) as String;
+    _uiLanguage =
+        LocalStorageService.getSetting('ui_language', defaultValue: 'fa')
+            as String;
     if (_uiLanguage != 'fa' && _uiLanguage != 'en') _uiLanguage = 'fa';
-    _pair = LocalStorageService.getSetting(
-      'language_pair',
-      defaultValue: 'fa-en',
-    ) as String;
+    _pair =
+        LocalStorageService.getSetting('language_pair', defaultValue: 'fa-en')
+            as String;
     if (_pair != 'fa-en') _pair = 'fa-en';
   }
 
@@ -205,4 +203,154 @@ class S {
   String get averageScore => fa ? 'میانگین' : 'Average';
   String get perfectScore =>
       fa ? 'تبریک! نمرهٔ کامل گرفتی 🎉' : 'Congratulations! Perfect score 🎉';
+
+  // --- Bilingual audit (Ali, 28 Dec 2026): every UI string
+  // exists in both languages and follows the UI setting. ---
+  String get noSentencesAtLevel =>
+      fa ? 'هنوز جمله‌ای در این سطح نیست' : 'No sentences at this level yet';
+  String get noWordsAtLevel =>
+      fa ? 'هنوز کلمه‌ای در این سطح نیست' : 'No words at this level yet';
+  String searchResultsFor(String n, String q) =>
+      fa ? '$n نتیجه برای "$q"' : '$n results for "$q"';
+  String get showingFirst200 =>
+      fa ? '۲۰۰ تای اول نمایش داده شد' : 'Showing the first 200';
+  String get nothingFound => fa ? 'چیزی پیدا نشد' : 'Nothing found';
+  String get levelWord => fa ? 'سطح' : 'Level';
+  // 'none' level = آزاد (Ali: never رایگان).
+  String get noneLevel => fa ? 'آزاد' : 'None';
+  String get changeLanguage => fa ? 'تغییر زبان' : 'Change language';
+  String get googleLoginFailed =>
+      fa ? 'ورود با گوگل انجام نشد.' : 'Google sign-in did not go through.';
+  String get fillEmailPassword => fa
+      ? 'لطفاً ایمیل و رمز عبور را وارد کنید.'
+      : 'Please fill in email and password.';
+  String get wrongEmailPassword =>
+      fa ? 'ایمیل یا رمز عبور اشتباه است.' : 'Wrong email or password.';
+  String get confirmEmailFirst => fa
+      ? 'لطفاً اول ایمیلت را تأیید کن، بعد وارد شو.'
+      : 'Please confirm your email first, then log in.';
+  String get loginFailed => fa
+      ? 'ورود انجام نشد. اتصال را بررسی کن و دوباره تلاش کن.'
+      : 'Failed to log in. Check your connection and try again.';
+  String get fillAllFields =>
+      fa ? 'لطفاً همهٔ فیلدها را پر کنید.' : 'Please fill in all fields.';
+  String get passwordsDoNotMatch =>
+      fa ? 'رمزهای عبور یکسان نیستند.' : 'Passwords do not match.';
+  String get passwordTooShort => fa
+      ? 'رمز عبور باید حداقل ۶ کاراکتر باشد.'
+      : 'Password must be at least 6 characters.';
+  String get accountCreatedConfirm => fa
+      ? 'حساب ساخته شد! ایمیلت را برای تأیید بررسی کن، بعد وارد شو.'
+      : 'Account created! Check your email to confirm, then log in.';
+  String get emailAlreadyRegistered => fa
+      ? 'این ایمیل قبلاً ثبت شده است. وارد شو.'
+      : 'This email is already registered. Try logging in.';
+  String get registerFailed => fa
+      ? 'ثبت‌نام انجام نشد. اتصال را بررسی کن و دوباره تلاش کن.'
+      : 'Failed to register. Check your connection and try again.';
+  String playlistIsEmpty(String title) =>
+      fa ? '«$title» خالی است' : '"$title" is empty';
+  String get noPlaylistSelected =>
+      fa ? 'پلی‌لیستی انتخاب نشده' : 'No playlist selected';
+  String get addPhrasesFromPanel => fa
+      ? 'از پنل پلی‌لیست به آن عبارت اضافه کن'
+      : 'Add phrases to it from the playlist panel';
+  String get removeFromAccountTitle =>
+      fa ? 'از حساب تو برداشته شود؟' : 'Remove from your account?';
+  String get deletePlaylistTitle => fa ? 'حذف پلی‌لیست؟' : 'Delete playlist?';
+  String removeFromAccountMessage(String title) => fa
+      ? 'پلی‌لیست «$title» فقط از حساب تو برداشته می‌شود و برای بقیه سر جایش می‌ماند. مطمئنی؟'
+      : '"$title" will only be removed from your account; it stays for everyone else. Sure?';
+  String deleteEmptyPlaylistMessage(String title) => fa
+      ? 'پلی‌لیست «$title» خالی است و حذف می‌شود. مطمئنی؟'
+      : 'Playlist "$title" is empty and will be deleted. Sure?';
+  String deletePlaylistMessage(String title, int n) => fa
+      ? 'پلی‌لیست «$title» شامل $n کلمه است. با حذف آن، هر $n کلمه از این پلی‌لیست جدا می‌شوند. مطمئنی؟'
+      : 'Playlist "$title" has $n words. Deleting it removes all $n words from this playlist. Sure?';
+  String get remove => fa ? 'بردار' : 'Remove';
+  String get delete => fa ? 'حذف کن' : 'Delete';
+  String get cancel => fa ? 'انصراف' : 'Cancel';
+  String get confirm => fa ? 'تأیید' : 'Confirm';
+  String get deleting => fa ? 'در حال حذف…' : 'Deleting…';
+  String get working => fa ? 'در حال انجام…' : 'Working…';
+  String get meaningNotRegistered =>
+      fa ? 'معنی فارسی هنوز ثبت نشده' : 'Persian meaning not added yet';
+  String get loadingMeaning =>
+      fa ? 'در حال بارگذاری معنی…' : 'Loading meaning…';
+  String repeatSummary(int main, int loop) => fa
+      ? 'تکرار اول: $main • حلقه: $loop'
+      : 'First repeat: $main • Loop: $loop';
+  String get playlistOverview => fa ? 'نمای کلی پلی‌لیست' : 'Playlist overview';
+  String get repeatNotSaved => fa
+      ? 'تکرار ذخیره نشد — اتصال را بررسی کن'
+      : 'Repeat not saved — check your connection';
+  String activePlaylistNotice(String title) =>
+      fa ? 'پلی‌لیست فعال: «$title»' : 'Active playlist: "$title"';
+  String playlistCreatedNotice(String title) =>
+      fa ? 'پلی‌لیست ساخته شد: «$title»' : 'Playlist created: "$title"';
+  String playlistOff(String title, String level) => fa
+      ? 'پلی‌لیست «$title · $level» خاموش شد'
+      : 'Playlist "$title · $level" off';
+  String playlistOn(String title, String level, int n) => fa
+      ? 'پلی‌لیست «$title · $level» روشن شد — $n عبارت'
+      : 'Playlist "$title · $level" on — $n phrases';
+  String couldNotSwitchPlaylist(String title) =>
+      fa ? 'تعویض پلی‌لیست «$title» نشد' : 'Could not switch playlist "$title"';
+  String get removedFromAccount =>
+      fa ? 'از حساب تو برداشته شد' : 'Removed from your account';
+  String get playlistDeleted =>
+      fa ? 'پلی‌لیست تو حذف شد' : 'Your playlist deleted';
+  String removedFromPlaylist(String title) =>
+      fa ? 'از «$title» حذف شد' : 'Removed from "$title"';
+  String couldNotRemoveFromPlaylist(String title) =>
+      fa ? 'حذف از «$title» نشد' : 'Could not remove from "$title"';
+  String addedToPlaylist(String title) =>
+      fa ? 'به «$title» اضافه شد' : 'Added to "$title"';
+  String couldNotUpdatePlaylist(String title) =>
+      fa ? 'به‌روزرسانی «$title» نشد' : 'Could not update "$title"';
+  String get selectPlaylistFirst =>
+      fa ? 'اول یک پلی‌لیست انتخاب کن' : 'Select a playlist first';
+  String get defaultPlaylistUnchangeable => fa
+      ? 'این پلی‌لیست پیش‌فرضه و قابل تغییر نیست'
+      : 'This is the default playlist and cannot be changed';
+  String get randomOn => fa ? 'تصادفی: روشن' : 'Random: on';
+  String get randomOff => fa ? 'تصادفی: خاموش' : 'Random: off';
+  String get listEmptyAddPhrases => fa
+      ? 'عبارت اضافه کن\nلیست تو خالی است'
+      : 'Add your phrases\nYour list is empty';
+  String get noVoiceAvailable =>
+      fa ? 'صدایی در دسترس نیست' : 'No voice available';
+  String get needFourShort => fa
+      ? 'حداقل ۴ عبارت عکس‌دار لازم است.'
+      : 'At least 4 phrases with pictures are needed.';
+  String quizMistakesTitle(String date) =>
+      fa ? 'اشتباه‌های آزمون — $date' : 'Quiz mistakes — $date';
+  String get couldNotCreatePlaylistRetry => fa
+      ? 'پلی‌لیست ساخته نشد. دوباره تلاش کن.'
+      : 'Could not create the playlist. Try again.';
+  String motivational(int decile) => fa
+      ? const [
+          'اشکالی نداره — همین شروع کردن خودش یک برد است. دوباره تلاش کن.',
+          'شروع خوبی بود. چند تا از این کلمه‌ها را دوباره مرور کن.',
+          'داری می‌رسی. اشتباه‌ها را پلی‌لیست کن و برگرد.',
+          'خوب پیش می‌روی! هنوز چند قدم تا تسلط مانده.',
+          'نصفشان را درست زدی. ادامه بده.',
+          'خیلی خوب! بیشتر از نصف درست بود.',
+          'آفرین! داری به تسلط نزدیک می‌شوی.',
+          'عالی! فقط چند کلمه تا تسلط مانده.',
+          'فوق‌العاده! تقریباً همه را بلدی.',
+          'بی‌نقص! همه را درست زدی. واقعاً یادشان گرفتی.',
+        ][decile.clamp(0, 9)]
+      : const [
+          "It's okay — just starting is a win by itself. Try again.",
+          'A good start. Review a few of these words again.',
+          "You're getting there. Turn the mistakes into a playlist and come back.",
+          'Going well! Still a few steps away from mastery.',
+          'You got half of them right. Keep going.',
+          'Very good! More than half correct.',
+          'Well done! You are getting close to mastery.',
+          'Excellent! Only a few words left to master.',
+          'Amazing! You know almost all of them.',
+          'Flawless! You got them all. You really learned them.',
+        ][decile.clamp(0, 9)];
 }

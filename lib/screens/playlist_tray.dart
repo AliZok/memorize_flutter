@@ -566,22 +566,16 @@ class _PlaylistTrayState extends State<PlaylistTray> {
       // (Ali, 27 Dec 2026). Guests never reach here — they get
       // the login notice above.
       title: playlist.isDefault
-          ? (s.fa ? 'از حساب تو برداشته شود؟' : 'Remove from your account?')
-          : 'حذف پلی‌لیست؟',
+          ? s.removeFromAccountTitle
+          : s.deletePlaylistTitle,
       message: playlist.isDefault
-          ? (s.fa
-                ? 'پلی‌لیست «${playlist.title}» فقط از حساب تو برداشته '
-                      'می‌شود و برای بقیه سر جایش می‌ماند. مطمئنی؟'
-                : '"${playlist.title}" will only be removed from your '
-                      'account; it stays for everyone else. Sure?')
+          ? s.removeFromAccountMessage(playlist.title)
           : wordCount == 0
-          ? 'پلی‌لیست «${playlist.title}» خالی است و حذف می‌شود. مطمئنی؟'
-          : 'پلی‌لیست «${playlist.title}» شامل $wordCount کلمه است. '
-                'با حذف آن، هر $wordCount کلمه از این پلی‌لیست جدا '
-                'می‌شوند. مطمئنی؟',
-      confirmLabel: playlist.isDefault ? (s.fa ? 'بردار' : 'Remove') : 'حذف کن',
-      cancelLabel: 'انصراف',
-      loadingLabel: 'در حال حذف…',
+          ? s.deleteEmptyPlaylistMessage(playlist.title)
+          : s.deletePlaylistMessage(playlist.title, wordCount),
+      confirmLabel: playlist.isDefault ? s.remove : s.delete,
+      cancelLabel: s.cancel,
+      loadingLabel: s.deleting,
       icon: Icons.delete_outline,
       // SupabaseService.deletePlaylist removes the phrase links
       // first, then the playlist row; the dialog's spinner is

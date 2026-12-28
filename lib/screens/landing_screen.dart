@@ -1443,9 +1443,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                 top: 0,
                                 right: 0,
                                 child: PopupMenuButton<String>(
-                                  tooltip: lang.isFa
-                                      ? 'تغییر زبان'
-                                      : 'Change language',
+                                  tooltip: S.of(context).changeLanguage,
                                   initialValue: lang.uiLanguage,
                                   offset: const Offset(0, 48),
                                   color: Colors.white,

@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
 import 'fa_text.dart';
 
 /// Google sign-in as just the familiar multicolour "G" icon
 /// button (Ali, 26 Dec 2026) — the standard public Google
 /// button look, no big submit bar. When the UI language is
-/// Persian, small «ورود با گوگل» sits under the icon.
+/// label sits under the icon in the UI language.
 class GoogleSignInButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool loading;
@@ -51,8 +52,8 @@ class GoogleSignInButton extends StatelessWidget {
         ),
         if (showPersianLabel) ...[
           const SizedBox(height: 6),
-          const FaText(
-            'ورود با گوگل',
+          FaText(
+            S.of(context).googleLogin,
             style: TextStyle(color: Color(0xFF5C6B8A), fontSize: 12),
           ),
         ],

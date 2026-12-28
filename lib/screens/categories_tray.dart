@@ -118,9 +118,14 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             child: Column(
               children: [
                 FaText(
-                  '${_persianDigits(results.length)} نتیجه برای '
-                  '"${provider.activeSearchQuery}"',
-                  textDirection: TextDirection.rtl,
+                  S
+                      .of(context)
+                      .searchResultsFor(
+                        S.of(context).fa
+                            ? _persianDigits(results.length)
+                            : '${results.length}',
+                        provider.activeSearchQuery,
+                      ),
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -131,9 +136,8 @@ class _CategoriesTrayState extends State<CategoriesTray> {
                   ),
                 ),
                 if (results.length > shown)
-                  const FaText(
-                    '۲۰۰ تای اول نمایش داده شد',
-                    textDirection: TextDirection.rtl,
+                  FaText(
+                    S.of(context).showingFirst200,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.text2,
@@ -146,10 +150,9 @@ class _CategoriesTrayState extends State<CategoriesTray> {
           ),
           Expanded(
             child: results.isEmpty
-                ? const Center(
+                ? Center(
                     child: FaText(
-                      'چیزی پیدا نشد',
-                      textDirection: TextDirection.rtl,
+                      S.of(context).nothingFound,
                       style: TextStyle(
                         color: AppColors.navy,
                         fontSize: 16,
@@ -251,9 +254,9 @@ class _LevelButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Level',
+      message: S.of(context).levelWord,
       child: PopupMenuButton<String>(
-        tooltip: 'Level',
+        tooltip: S.of(context).levelWord,
         color: const Color(0x73000000),
         offset: const Offset(0, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
@@ -263,7 +266,7 @@ class _LevelButton extends StatelessWidget {
               (o) => PopupMenuItem<String>(
                 value: o.value,
                 child: FaText(
-                  o.title,
+                  o.value == 'none' ? S.of(context).noneLevel : o.title,
                   style: TextStyle(
                     color: provider.selectedLevel == o.value
                         ? AppColors.arrow
@@ -372,8 +375,8 @@ class _CategoryCard extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: Tooltip(
-                  richMessage: const WidgetSpan(
-                    child: FaText('برو به پلی‌لیست'),
+                  richMessage: WidgetSpan(
+                    child: FaText(S.of(context).goToPlaylist),
                   ),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,

@@ -340,7 +340,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
     final pool = _scopePool(provider);
     if (countWithPicture(pool) < minPool) {
       setState(() {
-        _error = 'At least 4 phrases with pictures are needed.';
+        _error = S(context.read<LanguageService>().isFa).needFourShort;
         _startingQuiz = false;
       });
       return;
@@ -544,9 +544,10 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
     try {
       final provider = context.read<AppProvider>();
       final now = DateTime.now();
-      final title =
-          'Quiz mistakes — ${now.year}-${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}';
+      final title = S(context.read<LanguageService>().isFa).quizMistakesTitle(
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}',
+      );
       final playlist = await provider.createNewPlaylist(title, null);
       await provider.addPhrasesToPlaylist(_wrongPhraseIds, playlist.id);
       if (!mounted) return;
@@ -556,7 +557,11 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Could not create the playlist. Try again.');
+      setState(
+        () => _error = S(
+          context.read<LanguageService>().isFa,
+        ).couldNotCreatePlaylistRetry,
+      );
     } finally {
       if (mounted) setState(() => _creatingPlaylist = false);
     }
@@ -701,7 +706,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                   if (provider.canManage)
                     HoverSelectOption(
                       value: 'level:none',
-                      label: s.level('None'),
+                      label: s.level(s.noneLevel),
                       note:
                           '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
                     ),
@@ -1153,7 +1158,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
         }
       }
     }
-    final level = q.level == 'none' ? 'None' : q.level;
+    final level = q.level == 'none' ? S.of(context).noneLevel : q.level;
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -1179,7 +1184,9 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                   compact: compact,
                 ),
                 _SpecBadge(
-                  text: q.mainCategoryId == 2 ? 'جمله' : 'عبارت',
+                  text: q.mainCategoryId == 2
+                      ? S.of(context).sentence
+                      : S.of(context).phrase,
                   background: AppColors.arrow,
                   foreground: AppColors.navy,
                   compact: compact,
@@ -1215,8 +1222,8 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                         final text =
                             meaning ??
                             (loaded
-                                ? 'معنی فارسی هنوز ثبت نشده'
-                                : 'در حال بارگذاری معنی…');
+                                ? S.of(context).meaningNotRegistered
+                                : S.of(context).loadingMeaning);
                         return FaText(
                           text,
                           textAlign: TextAlign.center,
@@ -1392,7 +1399,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                 ),
               const SizedBox(height: 8),
               FaText(
-                motivationalMessage(_correctPercent),
+                s.motivational((_correctPercent / 10).floor()),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.loadingStart,

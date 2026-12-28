@@ -49,15 +49,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final password = _passwordController.text;
     final repeat = _repeatController.text;
     if (email.isEmpty || password.isEmpty || repeat.isEmpty) {
-      setState(() => _errorMessage = 'Please fill in all fields.');
+      setState(
+        () => _errorMessage = S(
+          context.read<LanguageService>().isFa,
+        ).fillAllFields,
+      );
       return;
     }
     if (password != repeat) {
-      setState(() => _errorMessage = 'Passwords do not match.');
+      setState(
+        () => _errorMessage = S(
+          context.read<LanguageService>().isFa,
+        ).passwordsDoNotMatch,
+      );
       return;
     }
     if (password.length < 6) {
-      setState(() => _errorMessage = 'Password must be at least 6 characters.');
+      setState(
+        () => _errorMessage = S(
+          context.read<LanguageService>().isFa,
+        ).passwordTooShort,
+      );
       return;
     }
     setState(() => _loading = true);
@@ -72,9 +84,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       } else {
         showAppNotice(
           context,
-          message:
-              'Account created! Check your email to confirm, '
-              'then log in.',
+          message: S(
+            context.read<LanguageService>().isFa,
+          ).accountCreatedConfirm,
           icon: Icons.mark_email_read_outlined,
         );
         Navigator.of(
@@ -88,15 +100,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  static String _friendlyError(Object e) {
+  String _friendlyError(Object e) {
+    final s = S(context.read<LanguageService>().isFa);
     final msg = e.toString();
     if (msg.contains('already registered') || msg.contains('already exists')) {
-      return 'This email is already registered. Try logging in.';
+      return s.emailAlreadyRegistered;
     }
     if (msg.contains('Password should be')) {
-      return 'Password must be at least 6 characters.';
+      return s.passwordTooShort;
     }
-    return 'Failed to register. Check your connection and try again.';
+    return s.registerFailed;
   }
 
   @override

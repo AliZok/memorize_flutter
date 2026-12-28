@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import 'delete_button.dart';
 import 'fa_text.dart';
@@ -19,24 +20,29 @@ Future<bool> showBeautifulConfirmDialog(
   required String title,
   required String message,
   required Future<void> Function() onConfirm,
-  String confirmLabel = 'تأیید',
-  String cancelLabel = 'انصراف',
-  String loadingLabel = 'در حال انجام…',
+  String? confirmLabel,
+  String? cancelLabel,
+  String? loadingLabel,
   IconData icon = Icons.delete_outline,
 }) async {
+  // Defaults follow the UI language (Ali, 28 Dec 2026).
+  final s = S.of(context);
+  final confirm = confirmLabel ?? s.confirm;
+  final cancel = cancelLabel ?? s.cancel;
+  final loading = loadingLabel ?? s.working;
   final result = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: cancelLabel,
+    barrierLabel: cancel,
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (context, animation, secondaryAnimation) {
       return _ConfirmDialog(
         title: title,
         message: message,
-        confirmLabel: confirmLabel,
-        cancelLabel: cancelLabel,
-        loadingLabel: loadingLabel,
+        confirmLabel: confirm,
+        cancelLabel: cancel,
+        loadingLabel: loading,
         icon: icon,
         onConfirm: onConfirm,
       );
