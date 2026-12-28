@@ -5,6 +5,7 @@
 // The quiz asks: "which image is this word?" — every phrase already has
 // what that needs: `phrase` (English text) + `picture` (image).
 import 'dart:math';
+
 import '../models/phrase.dart';
 import '../services/supabase_service.dart';
 
@@ -42,6 +43,12 @@ class QuizQuestion {
   final String? voiceUrl;
   final String? voiceSecondUrl;
   final List<QuizOption> options;
+  // Word specs for the flip back after answering (Ali,
+  // 28 Dec 2026): same level/category/type the phrase card
+  // back shows.
+  final String level;
+  final int? categoryId;
+  final int? mainCategoryId;
 
   const QuizQuestion({
     required this.questionId,
@@ -50,6 +57,9 @@ class QuizQuestion {
     required this.voiceUrl,
     required this.voiceSecondUrl,
     required this.options,
+    this.level = 'none',
+    this.categoryId,
+    this.mainCategoryId,
   });
 }
 
@@ -63,16 +73,20 @@ List<Phrase> _pickDistractors(
       .where((p) => p.id != question.id && p.categoryId == question.categoryId)
       .toList();
   final sameMain = candidates
-      .where((p) =>
-          p.id != question.id &&
-          p.categoryId != question.categoryId &&
-          p.mainCategoryId == question.mainCategoryId)
+      .where(
+        (p) =>
+            p.id != question.id &&
+            p.categoryId != question.categoryId &&
+            p.mainCategoryId == question.mainCategoryId,
+      )
       .toList();
   final rest = candidates
-      .where((p) =>
-          p.id != question.id &&
-          p.categoryId != question.categoryId &&
-          p.mainCategoryId != question.mainCategoryId)
+      .where(
+        (p) =>
+            p.id != question.id &&
+            p.categoryId != question.categoryId &&
+            p.mainCategoryId != question.mainCategoryId,
+      )
       .toList();
   final ordered = _shuffle([
     ..._shuffle(sameCategory),
@@ -94,9 +108,13 @@ List<Phrase> _pickDistractors(
 
 // pool: phrases. Only phrases with a picture can be asked, because the
 // answer IS the picture.
-List<QuizQuestion> buildQuiz(List<Phrase> pool, {int count = questionsPerTest}) {
-  final withPicture =
-      pool.where((p) => p.picture != null && p.picture!.isNotEmpty).toList();
+List<QuizQuestion> buildQuiz(
+  List<Phrase> pool, {
+  int count = questionsPerTest,
+}) {
+  final withPicture = pool
+      .where((p) => p.picture != null && p.picture!.isNotEmpty)
+      .toList();
   final questions = _shuffle(withPicture).take(count).toList();
   final usedSets = <String>{};
   final out = <QuizQuestion>[];
@@ -104,33 +122,38 @@ List<QuizQuestion> buildQuiz(List<Phrase> pool, {int count = questionsPerTest}) 
     final phrase = questions[index];
     final distractors = _pickDistractors(phrase, withPicture, usedSets);
     final options = _shuffle([phrase, ...distractors])
-        .map((p) => QuizOption(
-              phraseId: p.id,
-              wordEnglish: p.phrase,
-              imageUrl: SupabaseService.getPublicUrl(p.picture),
-            ))
+        .map(
+          (p) => QuizOption(
+            phraseId: p.id,
+            wordEnglish: p.phrase,
+            imageUrl: SupabaseService.getPublicUrl(p.picture),
+          ),
+        )
         .toList();
-    out.add(QuizQuestion(
-      questionId: 'q${index + 1}-${phrase.id}',
-      phraseId: phrase.id,
-      wordEnglish: phrase.phrase,
-      voiceUrl: phrase.voice != null
-          ? SupabaseService.getPublicUrl(phrase.voice)
-          : null,
-      // Second voice = the meaning of the word, played after answering.
-      voiceSecondUrl: phrase.voiceSecond != null
-          ? SupabaseService.getPublicUrl(phrase.voiceSecond)
-          : null,
-      options: options,
-    ));
+    out.add(
+      QuizQuestion(
+        questionId: 'q${index + 1}-${phrase.id}',
+        phraseId: phrase.id,
+        wordEnglish: phrase.phrase,
+        voiceUrl: phrase.voice != null
+            ? SupabaseService.getPublicUrl(phrase.voice)
+            : null,
+        // Second voice = the meaning of the word, played after answering.
+        voiceSecondUrl: phrase.voiceSecond != null
+            ? SupabaseService.getPublicUrl(phrase.voiceSecond)
+            : null,
+        options: options,
+        level: phrase.normalizedLevel,
+        categoryId: phrase.categoryId,
+        mainCategoryId: phrase.mainCategoryId,
+      ),
+    );
   }
   return out;
 }
 
 int countWithPicture(List<Phrase> pool) {
-  return pool
-      .where((p) => p.picture != null && p.picture!.isNotEmpty)
-      .length;
+  return pool.where((p) => p.picture != null && p.picture!.isNotEmpty).length;
 }
 
 // Motivational message by score decile, mirroring the web quiz.

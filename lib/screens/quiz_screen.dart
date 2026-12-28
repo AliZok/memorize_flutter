@@ -26,6 +26,7 @@ import 'package:provider/provider.dart';
 import '../models/phrase.dart';
 import '../providers/app_provider.dart';
 import '../services/applause_sound.dart';
+import '../services/meanings_service.dart';
 import '../services/quiz_history_service.dart';
 import '../services/quiz_progress_service.dart';
 import '../theme/app_colors.dart';
@@ -99,6 +100,10 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
   late final AnimationController _shakeController;
   // Perfect-score confetti (Ali, 28 Dec 2026).
   late final AnimationController _confettiController;
+  // Flip the answered picture to the word's specs back
+  // (Ali, 28 Dec 2026), both methods.
+  late final AnimationController _flipController;
+  bool _flipped = false;
   bool _historyRecorded = false;
 
   bool _loadingSetup = true;
@@ -121,6 +126,12 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 2800),
     );
+    _flipController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
+    // Parse meanings ahead of the first flip, like the card.
+    MeaningsService.instance.load();
     _refreshSetupInfo();
   }
 
@@ -129,6 +140,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
     _revealTimer?.cancel();
     _shakeController.dispose();
     _confettiController.dispose();
+    _flipController.dispose();
     _dictationController.dispose();
     _dictationFocus.dispose();
     _audioPlayer.dispose();
@@ -199,7 +211,22 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
       .map((a) => a.phraseId)
       .toList();
 
+  // Tap the picture after answering: flip to the word's
+  // full specs, tap again flips back (Ali, 28 Dec 2026).
+  // Never before answering, never during the silent reveal.
+  void _toggleFlip() {
+    if (_answers[_index] == null || _revealing) return;
+    setState(() => _flipped = !_flipped);
+    if (_flipped) {
+      _flipController.forward();
+    } else {
+      _flipController.reverse();
+    }
+  }
+
   void _showQuestion(int i) {
+    _flipped = false;
+    _flipController.value = 0;
     setState(() {
       _index = i;
       final a = _answers[i];
@@ -831,16 +858,29 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                   childAspectRatio: 1.15,
                 ),
                 itemCount: q.options.length,
-                itemBuilder: (context, i) => _QuizOptionTile(
-                  option: q.options[i],
-                  state: _optionState(q.options[i], q),
-                  shake:
-                      _feedback != null &&
-                      !_feedback!.isCorrect &&
-                      _feedback!.chosenPhraseId == q.options[i].phraseId,
-                  shakeController: _shakeController,
-                  onTap: () => _choose(q.options[i]),
-                ),
+                itemBuilder: (context, i) {
+                  final state = _optionState(q.options[i], q);
+                  return _QuizOptionTile(
+                    option: q.options[i],
+                    state: state,
+                    shake:
+                        _feedback != null &&
+                        !_feedback!.isCorrect &&
+                        _feedback!.chosenPhraseId == q.options[i].phraseId,
+                    shakeController: _shakeController,
+                    // Before answering a tap selects; after
+                    // answering, tapping the correct picture
+                    // flips it to the word's specs (Ali,
+                    // 28 Dec 2026).
+                    onTap: state == _OptionState.idle
+                        ? () => _choose(q.options[i])
+                        : state == _OptionState.correct && !_revealing
+                        ? _toggleFlip
+                        : null,
+                    flipController: _flipController,
+                    back: _buildWordBack(q, radius: 4, compact: true),
+                  );
+                },
               ),
             ),
           ],
@@ -964,39 +1004,50 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
               // radius 16, placeholder/error carry the same
               // radius, and fade-in is zero so corners never
               // show sharp first and round afterwards.
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECEFF1),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: CachedNetworkImage(
-                  imageUrl: correctImage,
-                  fit: BoxFit.cover,
-                  fadeInDuration: Duration.zero,
-                  fadeOutDuration: Duration.zero,
-                  placeholder: (_, __) => Container(
+              // After completion/reveal, tapping the picture
+              // flips it to the word's specs (Ali, 28 Dec
+              // 2026); before that, no flip.
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: answered && !_revealing ? _toggleFlip : null,
+                child: _FlipCard(
+                  controller: _flipController,
+                  front: Container(
+                    clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: const Color(0xFFECEFF1),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                  imageBuilder: (_, imageProvider) => ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image(image: imageProvider, fit: BoxFit.cover),
-                  ),
-                  errorWidget: (_, __, ___) => Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECEFF1),
-                      borderRadius: BorderRadius.circular(16),
+                    child: CachedNetworkImage(
+                      imageUrl: correctImage,
+                      fit: BoxFit.cover,
+                      fadeInDuration: Duration.zero,
+                      fadeOutDuration: Duration.zero,
+                      placeholder: (_, __) => Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECEFF1),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      imageBuilder: (_, imageProvider) => ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image(image: imageProvider, fit: BoxFit.cover),
+                      ),
+                      errorWidget: (_, __, ___) => Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECEFF1),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.image_outlined,
+                          size: 72,
+                          color: Color(0xFF78909C),
+                        ),
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.image_outlined,
-                      size: 72,
-                      color: Color(0xFF78909C),
-                    ),
                   ),
+                  back: _buildWordBack(q, radius: 16),
                 ),
               ),
             ),
@@ -1078,6 +1129,152 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
           ),
         ),
       ],
+    );
+  }
+
+  // Back of the flipped picture (Ali, 28 Dec 2026): all the
+  // word's specs, same data as the phrase card back — word,
+  // Persian meaning, level, category, type.
+  Widget _buildWordBack(
+    QuizQuestion q, {
+    required double radius,
+    bool compact = false,
+  }) {
+    var categoryTitle = '';
+    if (q.categoryId != null) {
+      for (final c in context.read<AppProvider>().categories) {
+        if (c.id == q.categoryId) {
+          categoryTitle = c.title;
+          break;
+        }
+      }
+    }
+    final level = q.level == 'none' ? 'None' : q.level;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primary, AppColors.secondary],
+        ),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(compact ? 8 : 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _SpecBadge(
+                  text: level,
+                  background: AppColors.text2,
+                  foreground: AppColors.primary,
+                  compact: compact,
+                ),
+                _SpecBadge(
+                  text: q.mainCategoryId == 2 ? 'جمله' : 'عبارت',
+                  background: AppColors.arrow,
+                  foreground: AppColors.navy,
+                  compact: compact,
+                ),
+              ],
+            ),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      q.wordEnglish,
+                      textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.navy,
+                        fontSize: compact ? 19 : 30,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: compact ? 4 : 10),
+                  Flexible(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: MeaningsService.instance.loadedNotifier,
+                      builder: (context, loaded, _) {
+                        final meaning = MeaningsService.instance.meaningFor(
+                          q.wordEnglish,
+                        );
+                        final text =
+                            meaning ??
+                            (loaded
+                                ? 'معنی فارسی هنوز ثبت نشده'
+                                : 'در حال بارگذاری معنی…');
+                        return Text(
+                          text,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.rtl,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.text2,
+                            fontSize: meaning != null
+                                ? (compact ? 17 : 24)
+                                : 13,
+                            fontWeight: FontWeight.w700,
+                            height: 1.35,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  if (categoryTitle.isNotEmpty) ...[
+                    SizedBox(height: compact ? 6 : 12),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x8CFFFFFF),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.category_outlined,
+                              size: compact ? 13 : 16,
+                              color: AppColors.text2,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                categoryTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.text2,
+                                  fontSize: compact ? 12 : 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1334,7 +1531,11 @@ class _QuizOptionTile extends StatelessWidget {
   final _OptionState state;
   final bool shake;
   final AnimationController shakeController;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  // After answering, the correct tile flips to the word's
+  // specs back on tap (Ali, 28 Dec 2026).
+  final AnimationController flipController;
+  final Widget back;
 
   const _QuizOptionTile({
     required this.option,
@@ -1342,6 +1543,8 @@ class _QuizOptionTile extends StatelessWidget {
     required this.shake,
     required this.shakeController,
     required this.onTap,
+    required this.flipController,
+    required this.back,
   });
 
   @override
@@ -1359,7 +1562,7 @@ class _QuizOptionTile extends StatelessWidget {
     final tile = Opacity(
       opacity: state == _OptionState.dimmed ? 0.3 : 1,
       child: GestureDetector(
-        onTap: state == _OptionState.idle ? onTap : null,
+        onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -1387,52 +1590,59 @@ class _QuizOptionTile extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CachedNetworkImage(
-                  imageUrl: option.imageUrl,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => Container(
-                    color: const Color(0xFFECEFF1),
-                    alignment: Alignment.center,
-                    child: Text(
-                      option.wordEnglish.isNotEmpty
-                          ? option.wordEnglish[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        fontSize: 64,
-                        color: Color(0xFF78909C),
-                      ),
-                    ),
-                  ),
-                ),
-                if (state == _OptionState.correct ||
-                    state == _OptionState.wrong)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: state == _OptionState.correct
-                            ? const Color(0xFF14B8A6)
-                            : const Color(0xFFFF5A5F),
-                        shape: BoxShape.circle,
-                      ),
+            child: _FlipCard(
+              controller: flipController,
+              // Only the correct tile ever flips; others stay
+              // on their picture.
+              enabled: state == _OptionState.correct,
+              back: back,
+              front: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: option.imageUrl,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) => Container(
+                      color: const Color(0xFFECEFF1),
                       alignment: Alignment.center,
                       child: Text(
-                        state == _OptionState.correct ? '✓' : '✕',
+                        option.wordEnglish.isNotEmpty
+                            ? option.wordEnglish[0].toUpperCase()
+                            : '?',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 64,
+                          color: Color(0xFF78909C),
                         ),
                       ),
                     ),
                   ),
-              ],
+                  if (state == _OptionState.correct ||
+                      state == _OptionState.wrong)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: state == _OptionState.correct
+                              ? const Color(0xFF14B8A6)
+                              : const Color(0xFFFF5A5F),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          state == _OptionState.correct ? '✓' : '✕',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1639,4 +1849,80 @@ class _DashLinePainter extends CustomPainter {
   @override
   bool shouldRepaint(_DashLinePainter old) =>
       old.color != color || old.solid != solid;
+}
+
+// 3D flip between a picture front and the word-specs back,
+// same rotationY as the phrase card (Ali, 28 Dec 2026). The
+// back is pre-rotated so it lands upright, never mirrored.
+class _FlipCard extends StatelessWidget {
+  final AnimationController controller;
+  final Widget front;
+  final Widget back;
+  // Tiles that never flip pass enabled:false and stay front
+  // even while the shared controller animates the correct one.
+  final bool enabled;
+
+  const _FlipCard({
+    required this.controller,
+    required this.front,
+    required this.back,
+    this.enabled = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return front;
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final t = controller.value;
+        final showBack = t >= 0.5;
+        final angle = showBack ? (t - 1) * math.pi : t * math.pi;
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.001)
+            ..rotateY(angle),
+          child: showBack ? back : front,
+        );
+      },
+    );
+  }
+}
+
+// Small level/type badge on the flip back, like the card back.
+class _SpecBadge extends StatelessWidget {
+  final String text;
+  final Color background;
+  final Color foreground;
+  final bool compact;
+
+  const _SpecBadge({
+    required this.text,
+    required this.background,
+    required this.foreground,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 7 : 10,
+        vertical: compact ? 2 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: foreground,
+          fontSize: compact ? 12 : 15,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
 }
