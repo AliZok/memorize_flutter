@@ -219,12 +219,12 @@ class _QuizScreenState extends State<QuizScreen>
         _dictationFocus.unfocus();
       }
     }
-    // The word itself, spoken once per question — except an
-    // unanswered dictation question, where hearing it spelled
-    // out by the voice would give the answer away; the
-    // speaker button stays for hearing it on demand.
-    if (q != null &&
-        !(_method == _QuizMethod.dictation && _answers[i] == null)) {
+    // The word itself, spoken once per question as it appears
+    // — dictation included (Ali, 28 Dec 2026): hearing the
+    // word is part of the dictation test. _playUrl stops any
+    // previous audio first, so questions never overlap; the
+    // speaker button replays it on demand.
+    if (q != null) {
       unawaited(_playUrl(q.voiceUrl));
     }
   }
