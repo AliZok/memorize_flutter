@@ -1426,10 +1426,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        const Icon(
-                                          Icons.play_circle_fill_rounded,
-                                          size: 44,
-                                        ),
+                                        const _HollowPlayIcon(),
                                         const SizedBox(width: 12),
                                         Text(s.start),
                                       ],
@@ -1527,4 +1524,44 @@ class _LandingScreenState extends State<LandingScreen> {
       ),
     );
   }
+}
+
+/// Hollow play triangle with rounded corners for the
+/// big «شروع» button (Ali, 28 Dec 2026): outlined
+/// only, no fill, no circle, stroke in the button
+/// text colour #374F96, same 44 size as before.
+class _HollowPlayIcon extends StatelessWidget {
+  const _HollowPlayIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: 44,
+      height: 44,
+      child: CustomPaint(painter: _HollowPlayPainter()),
+    );
+  }
+}
+
+class _HollowPlayPainter extends CustomPainter {
+  const _HollowPlayPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF374F96)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final path = Path()
+      ..moveTo(13, 7)
+      ..lineTo(38, 22)
+      ..lineTo(13, 37)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_HollowPlayPainter oldDelegate) => false;
 }
