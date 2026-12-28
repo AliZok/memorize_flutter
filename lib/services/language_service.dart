@@ -185,6 +185,10 @@ class S {
       fa ? 'پلی‌لیست ساخته نشد.' : 'Could not create the playlist.';
   String get noCategory => fa ? 'بدون دسته' : 'No Category';
   String get goToPlaylist => fa ? 'برو به پلی‌لیست' : 'Go to playlist';
+  // Playlist card (Ali, 28 Dec 2026): the label says the word
+  // leaves this playlist only — it is not deleted everywhere.
+  String get removeFromPlaylist =>
+      fa ? 'حذف از پلی‌لیست' : 'Remove from playlist';
   String get meaningRepeat => fa ? 'تکرار معنی' : 'Meaning repeat';
   String get loopRepeat => fa ? 'تکرار حلقه' : 'Loop repeat';
 }

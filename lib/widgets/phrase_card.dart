@@ -12,7 +12,6 @@ import '../services/language_service.dart';
 import '../services/meanings_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
-import 'delete_button.dart';
 
 // Learner-facing phrase card, mirroring the web PhraseCard as a
 // client sees it: title, picture, the play / Persian voice
@@ -45,8 +44,8 @@ class PhraseCard extends StatefulWidget {
   final int index;
   // Playlist-page mode (Ali, 28 Dec 2026): when [playlist] is
   // set, the card differs from the category card — the repeat
-  // counts are visible from the start and a small delete
-  // button replaces «برو به پلی‌لیست», removing the word from
+  // counts are visible from the start and a «حذف از پلی‌لیست»
+  // button sits at the very bottom, removing the word from
   // this playlist only.
   final Playlist? playlist;
 
@@ -230,10 +229,11 @@ class _PhraseCardState extends State<PhraseCard>
               // «برو به پلی‌لیست» button; playlists open like a
               // select box, and after picking one the two
               // repeat inputs slide out from under the card.
-              if (widget.playlist != null)
-                _removeFromPlaylistButton(provider)
-              else
-                _goToPlaylistButton(provider),
+              // On the playlists page there is no such button:
+              // «حذف از پلی‌لیست» is the last element of the
+              // card, below the repeat counts (Ali, 28 Dec
+              // 2026).
+              if (widget.playlist == null) _goToPlaylistButton(provider),
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
@@ -249,6 +249,11 @@ class _PhraseCardState extends State<PhraseCard>
                       )
                     : const SizedBox(width: double.infinity),
               ),
+              if (widget.playlist != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: _removeFromPlaylistButton(provider),
+                ),
             ],
           ),
         ),
@@ -305,17 +310,58 @@ class _PhraseCardState extends State<PhraseCard>
     );
   }
 
-  // Small pink delete button in place of «برو به پلی‌لیست»
-  // on the playlists page (Ali, 28 Dec 2026): removes this
-  // word from this playlist only.
+  // «حذف از پلی‌لیست» at the very bottom of the playlist
+  // card (Ali, 28 Dec 2026): a playlist-remove symbol plus
+  // the label, so it reads as leaving this playlist only —
+  // not a trash can deleting the word from everywhere.
   Widget _removeFromPlaylistButton(AppProvider provider) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: DeleteButton(
-        loading: _removingFromPlaylist,
-        onPressed: _removingFromPlaylist
-            ? null
-            : () => _removeFromPlaylist(provider),
+    final s = S.of(context);
+    const accent = Color(0xFFC62828);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _removingFromPlaylist
+          ? () {}
+          : () => _removeFromPlaylist(provider),
+      child: Container(
+        height: 36,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF1F1),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_removingFromPlaylist)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: accent,
+                ),
+              )
+            else
+              const Icon(
+                Icons.playlist_remove,
+                size: 20,
+                color: accent,
+              ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                s.removeFromPlaylist,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
