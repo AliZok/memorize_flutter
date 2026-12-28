@@ -30,7 +30,6 @@ import '../services/meanings_service.dart';
 import '../services/quiz_history_service.dart';
 import '../services/quiz_progress_service.dart';
 import '../theme/app_colors.dart';
-import '../widgets/app_logo.dart';
 import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
@@ -602,24 +601,6 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
           bottom: true,
           child: Column(
             children: [
-              // Small logo on every page (Ali, 28 Dec
-              // 2026): its own row above the quiz content
-              // in every phase, so it never overlaps the
-              // progress bar or titles. Tap goes home,
-              // same path as the bottom-nav Home slot.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppLogo(
-                    onTap: () {
-                      _audioPlayer.stop();
-                      Navigator.of(context).pop();
-                      widget.onNavigate?.call(0);
-                    },
-                  ),
-                ),
-              ),
               // No small duplicate quiz title above the big
               // one (Ali, 26 Dec 2026): the setup page keeps
               // only the big centred PageTitle.

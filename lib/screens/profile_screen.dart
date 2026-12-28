@@ -10,7 +10,6 @@ import '../services/quiz_history_service.dart';
 import '../services/quiz_progress_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
-import '../widgets/app_logo.dart';
 import '../widgets/hover_select.dart';
 import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
@@ -232,22 +231,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // No back/close button (Ali, 25 Dec 2026): every page
         // lives in the bottom nav now.
         automaticallyImplyLeading: false,
-        // Small logo on every page (Ali, 28 Dec 2026):
-        // AppBar leading slot, centred title untouched.
-        // Tap goes home, same path as the bottom-nav
-        // Home slot.
-        leadingWidth: 56,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 8),
-          child: Center(
-            child: AppLogo(
-              onTap: () {
-                Navigator.of(context).pop();
-                widget.onNavigate?.call(0);
-              },
-            ),
-          ),
-        ),
         backgroundColor: AppColors.secondary,
         foregroundColor: AppColors.navy,
         elevation: 0,
