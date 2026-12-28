@@ -20,6 +20,7 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 
@@ -269,6 +270,24 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
   // prefilled, so only real letters are typed.
   static List<String> _dictationLetters(String word) =>
       word.split('').where((c) => RegExp(r'[A-Za-z]').hasMatch(c)).toList();
+
+  // Tap on the blanks brings the keyboard back (Ali, 28 Dec
+  // 2026). Dismissing the keyboard with the system back
+  // button leaves the hidden field still focused, so a plain
+  // requestFocus() is a no-op and nothing reopens; drop focus
+  // first, then refocus next frame and explicitly ask the
+  // platform to show the keyboard again.
+  void _reopenDictationKeyboard() {
+    _dictationController.selection = TextSelection.collapsed(
+      offset: _dictationController.text.length,
+    );
+    _dictationFocus.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _dictationFocus.requestFocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    });
+  }
 
   Future<void> _onDictationChanged(String value) async {
     if (_syncingDictation || _method != _QuizMethod.dictation) return;
@@ -938,9 +957,10 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
       final hasLetter = pos < typed.length;
       final isRight = hasLetter && typed[pos].toLowerCase() == ch.toLowerCase();
       // No square per letter (Ali, 28 Dec 2026): the letter
-      // sits above one dashed underline segment; a correct
-      // letter turns its dash solid green, a wrong one soft
-      // red, an empty place stays a sky dash.
+      // sits above one solid continuous underline (never
+      // dashes — Ali, 28 Dec 2026); a correct letter turns
+      // it green, a wrong one soft red, an empty place
+      // stays sky.
       slots.add(
         SizedBox(
           width: 30,
@@ -957,13 +977,13 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 4),
-              _DashLine(
+              _LetterLine(
                 color: !hasLetter
                     ? const Color(0xFF86D4F8)
                     : isRight
                     ? correctGreen
                     : const Color(0xFFFF8A80),
-                solid: hasLetter,
+                thick: hasLetter,
               ),
             ],
           ),
@@ -1070,11 +1090,11 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
         // Tap the slots to (re)open the keyboard; the hidden
         // field behind them does the actual typing.
         // One overall word area (Ali, 28 Dec 2026): a single
-        // white card holding the dashed letter places, tap
-        // it to (re)open the keyboard.
+        // white card holding the solid-underlined letter
+        // places, tap it to (re)open the keyboard.
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: answered ? null : () => _dictationFocus.requestFocus(),
+          onTap: answered ? null : _reopenDictationKeyboard,
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1781,55 +1801,43 @@ class _ConfettiPainter extends CustomPainter {
   bool shouldRepaint(_ConfettiPainter old) => old.t != t;
 }
 
-// One dashed underline segment under a dictation letter
-// place (Ali, 28 Dec 2026); solid once a letter is typed.
-class _DashLine extends StatelessWidget {
+// One solid continuous underline under a dictation letter
+// place (Ali, 28 Dec 2026): a single unbroken line, never
+// dashes; slightly thicker once a letter is typed.
+class _LetterLine extends StatelessWidget {
   final Color color;
-  final bool solid;
-  const _DashLine({required this.color, required this.solid});
+  final bool thick;
+  const _LetterLine({required this.color, required this.thick});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: 26,
       height: 4,
-      child: CustomPaint(painter: _DashLinePainter(color, solid)),
+      child: CustomPaint(painter: _LetterLinePainter(color, thick)),
     );
   }
 }
 
-class _DashLinePainter extends CustomPainter {
+class _LetterLinePainter extends CustomPainter {
   final Color color;
-  final bool solid;
-  const _DashLinePainter(this.color, this.solid);
+  final bool thick;
+  const _LetterLinePainter(this.color, this.thick);
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..strokeWidth = solid ? 4 : 3
+      ..strokeWidth = thick ? 4 : 3
       ..strokeCap = StrokeCap.round;
     final y = size.height / 2;
-    if (solid) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-      return;
-    }
-    const dash = 5.0;
-    const gap = 4.0;
-    var x = 0.0;
-    while (x < size.width) {
-      canvas.drawLine(
-        Offset(x, y),
-        Offset(math.min(x + dash, size.width), y),
-        paint,
-      );
-      x += dash + gap;
-    }
+    // One solid line from end to end — no dashes.
+    canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
   }
 
   @override
-  bool shouldRepaint(_DashLinePainter old) =>
-      old.color != color || old.solid != solid;
+  bool shouldRepaint(_LetterLinePainter old) =>
+      old.color != color || old.thick != thick;
 }
 
 // 3D flip between a picture front and the word-specs back,
