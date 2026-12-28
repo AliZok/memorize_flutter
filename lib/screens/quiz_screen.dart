@@ -326,9 +326,29 @@ class _QuizScreenState extends State<QuizScreen>
     await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
   }
 
+  // Advance after a reveal pause, to the next question (or
+  // the result on the last one) / back to the previous one.
+  void _advanceAfterReveal(int dir) {
+    if (!mounted) return;
+    setState(() => _revealing = false);
+    _audioPlayer.stop();
+    if (dir > 0) {
+      if (_isLast) {
+        setState(() => _phase = _QuizPhase.result);
+      } else {
+        _showQuestion(_index + 1);
+      }
+    } else {
+      _showQuestion(_index - 1);
+    }
+  }
+
   // Leaving a question unanswered: first reveal the correct answer,
-  // then take the negative mark and move on.
-  Future<void> _skipAndGo(int dir) async {
+  // then take the negative mark and move on. Going NEXT the
+  // reveal is silent and quick (Ali, 28 Dec 2026): no word or
+  // meaning voice, correct answer shown ~800ms, then advance
+  // (the next question then speaks its own word as usual).
+  Future<void> _skipAndGo(int dir, {bool silentReveal = false}) async {
     final q = _currentQuestion;
     if (q == null || _answers[_index] != null || _revealing) return;
     setState(() {
@@ -351,35 +371,39 @@ class _QuizScreenState extends State<QuizScreen>
     });
     _dictationFocus.unfocus();
     await QuizProgressService.recordAnswer(q.phraseId, false);
-    await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
-    _revealTimer = Timer(const Duration(seconds: 1), () {
-      if (!mounted) return;
-      setState(() => _revealing = false);
-      _audioPlayer.stop();
-      if (dir > 0) {
-        if (_isLast) {
-          setState(() => _phase = _QuizPhase.result);
-        } else {
-          _showQuestion(_index + 1);
-        }
-      } else {
-        _showQuestion(_index - 1);
-      }
-    });
+    if (silentReveal) {
+      // No audio at all during the next-reveal: stop whatever
+      // is playing and just show the correct answer briefly.
+      await _audioPlayer.stop();
+      _revealTimer = Timer(
+        const Duration(milliseconds: 800),
+        () => _advanceAfterReveal(dir),
+      );
+    } else {
+      await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
+      _revealTimer = Timer(
+        const Duration(seconds: 1),
+        () => _advanceAfterReveal(dir),
+      );
+    }
   }
 
   void _goNext() {
     if (_revealing) return;
     if (_feedback == null) {
-      unawaited(_skipAndGo(1));
+      unawaited(_skipAndGo(1, silentReveal: true));
       return;
     }
+    // Already answered: the correct answer is already shown
+    // (green tile / green spelling). Hold it silently for a
+    // brief moment, then advance; _revealing blocks a second
+    // tap from advancing twice.
+    setState(() => _revealing = true);
     _audioPlayer.stop();
-    if (_isLast) {
-      setState(() => _phase = _QuizPhase.result);
-    } else {
-      _showQuestion(_index + 1);
-    }
+    _revealTimer = Timer(
+      const Duration(milliseconds: 800),
+      () => _advanceAfterReveal(1),
+    );
   }
 
   void _goPrev() {
