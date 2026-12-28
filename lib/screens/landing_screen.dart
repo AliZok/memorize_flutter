@@ -968,6 +968,44 @@ class _LandingScreenState extends State<LandingScreen> {
     final lang = context.watch<LanguageService>();
     final active = provider.selectedPlaylist;
     final loading = provider.isLoading;
+    // Phone system bar (Android back/circle/square) inset.
+    // Scaffold strips the body's bottom safe-area padding
+    // whenever a bottomNavigationBar exists, even collapsed
+    // to height 0, so SafeArea alone let the card slide
+    // UNDER the phone bar when the app nav hid (Ali,
+    // 28 Dec 2026). viewPadding keeps the real inset; the
+    // body padding below restores exactly it, animated
+    // with the nav, so the card stops at the TOP of the
+    // phone bar, never lower. Same pattern as the player
+    // bar fix (26 Dec 2026).
+    final media = MediaQuery.of(context);
+    final systemBottomInset = media.viewPadding.bottom;
+    // Logo ONE fixed size (Ali, 28 Dec 2026): the size it
+    // had in the nav-HIDDEN state, in both states. Before,
+    // Flexible + Spacer split the leftover height, so the
+    // logo grew when the nav hid. Derivation: in the hidden
+    // state the card inner height is screen height minus
+    // top/bottom system insets, outer padding (16+16) and
+    // card padding (24+20); minus the fixed content
+    // (title/headline/playlist pill/buttons/gaps, ~367)
+    // leaves the leftover Flexible and Spacer split evenly,
+    // so the hidden-state logo was leftover/2, capped at
+    // the 296 design size. Compute that from the full
+    // screen height (independent of nav state), cap it so
+    // logo + fixed content still fits with the 64dp nav
+    // visible (Spacer absorbs the rest), and fix it.
+    const fixedContentHeight = 367.0;
+    final hiddenCardInnerHeight =
+        media.size.height - media.viewPadding.top - systemBottomInset - 32 - 44;
+    final leftover = hiddenCardInnerHeight - fixedContentHeight;
+    var logoSize = (leftover / 2).clamp(0.0, 296.0);
+    final maxLogoWithNav = leftover - 64;
+    if (logoSize > maxLogoWithNav) {
+      logoSize = maxLogoWithNav.clamp(0.0, 296.0);
+    }
+    final maxLogoWidth =
+        (media.size.width > 560 ? 560.0 : media.size.width) - 88;
+    if (logoSize > maxLogoWidth) logoSize = maxLogoWidth;
     void open(bool categories) => Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => PlayerScreen(openCategories: categories),
@@ -1031,277 +1069,307 @@ class _LandingScreenState extends State<LandingScreen> {
               ],
             ),
           ),
-          child: SafeArea(
-            bottom: true,
-            child: Stack(
-              children: [
-                if (loading)
-                  const Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: LoadingProgressBar(),
-                  ),
-                // One screen, no scroll (Ali, 26 Dec 2026): the
-                // card fills the height, logo/headline shrink
-                // on short phones, buttons pinned at the bottom
-                // of the card above the bottom nav.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .88),
-                          borderRadius: BorderRadius.circular(32),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x551173C6),
-                              blurRadius: 36,
-                              offset: Offset(0, 18),
-                            ),
-                          ],
-                        ),
-                        child: Stack(
-                          children: [
-                            Column(
-                              children: [
-                                Flexible(
+          child: AnimatedPadding(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOut,
+            // Nav visible: the nav itself carries the system
+            // inset, no extra padding. Nav hidden: restore
+            // exactly the phone-bar inset so the whole card
+            // ends at the top of the phone bar (Ali,
+            // 28 Dec 2026), animated with the nav slide.
+            padding: EdgeInsets.only(
+              bottom: _navVisible ? 0 : systemBottomInset,
+            ),
+            child: SafeArea(
+              bottom: true,
+              child: Stack(
+                children: [
+                  if (loading)
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: LoadingProgressBar(),
+                    ),
+                  // One screen, no scroll (Ali, 26 Dec 2026): the
+                  // card fills the height, logo/headline shrink
+                  // on short phones, buttons pinned at the bottom
+                  // of the card above the bottom nav.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: .88),
+                            borderRadius: BorderRadius.circular(32),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x551173C6),
+                                blurRadius: 36,
+                                offset: Offset(0, 18),
+                              ),
+                            ],
+                          ),
+                          child: Stack(
+                            children: [
+                              Column(
+                                children: [
                                   // Logo with NO background (Ali,
                                   // 26 Dec 2026): transparent PNG
                                   // sits directly on the page.
-                                  child: Image.memory(
-                                    base64Decode(_logoBase64),
-                                    width: 296,
-                                    height: 296,
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                // MEMORIZE ME under the logo, in the
-                                // logo's blue/yellow blend (Ali,
-                                // 26 Dec 2026). Always LTR: it is
-                                // the brand name, not UI text.
-                                Directionality(
-                                  textDirection: TextDirection.ltr,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: ShaderMask(
-                                      shaderCallback: (bounds) =>
-                                          const LinearGradient(
-                                            colors: [
-                                              Color(0xFF1173C6),
-                                              Color(0xFF86D4F8),
-                                              Color(0xFFF5C518),
-                                            ],
-                                          ).createShader(bounds),
-                                      child: const Text(
-                                        'Memorize Me',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 44,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 1,
-                                        ),
-                                      ),
+                                  // Fixed size in BOTH nav states
+                                  // (Ali, 28 Dec 2026): no Flexible,
+                                  // so hiding the nav grows only
+                                  // the Spacer below, never the
+                                  // logo. logoSize is derived
+                                  // above from the nav-hidden
+                                  // layout.
+                                  SizedBox(
+                                    width: logoSize,
+                                    height: logoSize,
+                                    child: Image.memory(
+                                      base64Decode(_logoBase64),
+                                      width: logoSize,
+                                      height: logoSize,
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  s.headline,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF123A63),
-                                  ),
-                                ),
-                                const Spacer(),
-                                // Active playlist: tapping goes to
-                                // the Playlists page (Ali, 26 Dec).
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(999),
-                                  onTap: () => onNavTap(2),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.secondary.withValues(
-                                        alpha: .35,
-                                      ),
-                                      border: Border.all(
-                                        color: AppColors.secondary,
-                                      ),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.playlist_play,
-                                          size: 20,
-                                          color: AppColors.text2,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Flexible(
-                                          child: Text(
-                                            loading
-                                                ? s.preparingPlaylist
-                                                : active != null
-                                                ? s.activePlaylist(active.title)
-                                                : s.readyToStart,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFF245B7D),
-                                            ),
+                                  const SizedBox(height: 10),
+                                  // MEMORIZE ME under the logo, in the
+                                  // logo's blue/yellow blend (Ali,
+                                  // 26 Dec 2026). Always LTR: it is
+                                  // the brand name, not UI text.
+                                  Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: ShaderMask(
+                                        shaderCallback: (bounds) =>
+                                            const LinearGradient(
+                                              colors: [
+                                                Color(0xFF1173C6),
+                                                Color(0xFF86D4F8),
+                                                Color(0xFFF5C518),
+                                              ],
+                                            ).createShader(bounds),
+                                        child: const Text(
+                                          'Memorize Me',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 44,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 1,
                                           ),
                                         ),
-                                      ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 12),
-                                // دیدن عبارات: small normal light-blue
-                                // button; only شروع stays big
-                                // (Ali, 27 Dec 2026).
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 52,
-                                  child: ElevatedButton(
-                                    onPressed: () => open(true),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFFD6F0FD),
-                                      foregroundColor: const Color(0xFF1173C6),
-                                      elevation: 0,
-                                      side: const BorderSide(
-                                        color: AppColors.secondary,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    s.headline,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF123A63),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  // Active playlist: tapping goes to
+                                  // the Playlists page (Ali, 26 Dec).
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: () => onNavTap(2),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
                                       ),
-                                      shape: RoundedRectangleBorder(
+                                      decoration: BoxDecoration(
+                                        color: AppColors.secondary.withValues(
+                                          alpha: .35,
+                                        ),
+                                        border: Border.all(
+                                          color: AppColors.secondary,
+                                        ),
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
                                       ),
-                                      textStyle: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.playlist_play,
+                                            size: 20,
+                                            color: AppColors.text2,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: Text(
+                                              loading
+                                                  ? s.preparingPlaylist
+                                                  : active != null
+                                                  ? s.activePlaylist(
+                                                      active.title,
+                                                    )
+                                                  : s.readyToStart,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF245B7D),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  // دیدن عبارات: small normal light-blue
+                                  // button; only شروع stays big
+                                  // (Ali, 27 Dec 2026).
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 52,
+                                    child: ElevatedButton(
+                                      onPressed: () => open(true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFFD6F0FD,
+                                        ),
+                                        foregroundColor: const Color(
+                                          0xFF1173C6,
+                                        ),
+                                        elevation: 0,
+                                        side: const BorderSide(
+                                          color: AppColors.secondary,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(
+                                            Icons.format_list_bulleted,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(s.viewPhrases),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  SubmitButton(
+                                    onPressed: () => open(false),
                                     child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        const Icon(
-                                          Icons.format_list_bulleted,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(s.viewPhrases),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                SubmitButton(
-                                  onPressed: () => open(false),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(Icons.play_arrow),
-                                      const SizedBox(width: 10),
-                                      Text(s.start),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Round globe-only language button
-                            // INSIDE the card, top corner; tap
-                            // opens a dropdown to pick the
-                            // language (Ali, 28 Dec 2026).
-                            Positioned(
-                              top: 0,
-                              right: 0,
-                              child: PopupMenuButton<String>(
-                                tooltip: lang.isFa
-                                    ? 'تغییر زبان'
-                                    : 'Change language',
-                                initialValue: lang.uiLanguage,
-                                offset: const Offset(0, 48),
-                                color: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  side: const BorderSide(
-                                    color: Color(0xFFD6F0FD),
-                                  ),
-                                ),
-                                onSelected: (value) =>
-                                    lang.setUiLanguage(value),
-                                itemBuilder: (context) => [
-                                  PopupMenuItem<String>(
-                                    value: 'fa',
-                                    child: Row(
-                                      children: [
-                                        if (lang.isFa)
-                                          const Icon(
-                                            Icons.check,
-                                            size: 20,
-                                            color: Color(0xFF1173C6),
-                                          )
-                                        else
-                                          const SizedBox(width: 20),
-                                        const SizedBox(width: 8),
-                                        const Text('فارسی'),
-                                      ],
-                                    ),
-                                  ),
-                                  PopupMenuItem<String>(
-                                    value: 'en',
-                                    child: Row(
-                                      children: [
-                                        if (!lang.isFa)
-                                          const Icon(
-                                            Icons.check,
-                                            size: 20,
-                                            color: Color(0xFF1173C6),
-                                          )
-                                        else
-                                          const SizedBox(width: 20),
-                                        const SizedBox(width: 8),
-                                        const Text('English'),
+                                        const Icon(Icons.play_arrow),
+                                        const SizedBox(width: 10),
+                                        Text(s.start),
                                       ],
                                     ),
                                   ),
                                 ],
-                                child: Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFD6F0FD),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AppColors.secondary,
+                              ),
+                              // Round globe-only language button
+                              // INSIDE the card, top corner; tap
+                              // opens a dropdown to pick the
+                              // language (Ali, 28 Dec 2026).
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: PopupMenuButton<String>(
+                                  tooltip: lang.isFa
+                                      ? 'تغییر زبان'
+                                      : 'Change language',
+                                  initialValue: lang.uiLanguage,
+                                  offset: const Offset(0, 48),
+                                  color: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    side: const BorderSide(
+                                      color: Color(0xFFD6F0FD),
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.language,
-                                    size: 22,
-                                    color: Color(0xFF1173C6),
+                                  onSelected: (value) =>
+                                      lang.setUiLanguage(value),
+                                  itemBuilder: (context) => [
+                                    PopupMenuItem<String>(
+                                      value: 'fa',
+                                      child: Row(
+                                        children: [
+                                          if (lang.isFa)
+                                            const Icon(
+                                              Icons.check,
+                                              size: 20,
+                                              color: Color(0xFF1173C6),
+                                            )
+                                          else
+                                            const SizedBox(width: 20),
+                                          const SizedBox(width: 8),
+                                          const Text('فارسی'),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem<String>(
+                                      value: 'en',
+                                      child: Row(
+                                        children: [
+                                          if (!lang.isFa)
+                                            const Icon(
+                                              Icons.check,
+                                              size: 20,
+                                              color: Color(0xFF1173C6),
+                                            )
+                                          else
+                                            const SizedBox(width: 20),
+                                          const SizedBox(width: 8),
+                                          const Text('English'),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFD6F0FD),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppColors.secondary,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.language,
+                                      size: 22,
+                                      color: Color(0xFF1173C6),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
