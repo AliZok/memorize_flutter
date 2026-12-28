@@ -6,11 +6,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
 import '../models/phrase.dart';
+import '../models/playlist.dart';
 import '../providers/app_provider.dart';
 import '../services/language_service.dart';
 import '../services/meanings_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
+import 'delete_button.dart';
 
 // Learner-facing phrase card, mirroring the web PhraseCard as a
 // client sees it: title, picture, the play / Persian voice
@@ -41,8 +43,19 @@ import '../theme/app_colors.dart';
 class PhraseCard extends StatefulWidget {
   final Phrase phrase;
   final int index;
+  // Playlist-page mode (Ali, 28 Dec 2026): when [playlist] is
+  // set, the card differs from the category card — the repeat
+  // counts are visible from the start and a small delete
+  // button replaces «برو به پلی‌لیست», removing the word from
+  // this playlist only.
+  final Playlist? playlist;
 
-  const PhraseCard({super.key, required this.phrase, required this.index});
+  const PhraseCard({
+    super.key,
+    required this.phrase,
+    required this.index,
+    this.playlist,
+  });
 
   @override
   State<PhraseCard> createState() => _PhraseCardState();
@@ -57,6 +70,7 @@ class _PhraseCardState extends State<PhraseCard>
   // sent to a playlist from this card.
   bool _repeatsOpen = false;
   bool _addingToPlaylist = false;
+  bool _removingFromPlaylist = false;
 
   @override
   void initState() {
@@ -79,6 +93,7 @@ class _PhraseCardState extends State<PhraseCard>
       _flipped = false;
       _repeatsOpen = false;
       _addingToPlaylist = false;
+      _removingFromPlaylist = false;
       _controller.value = 0;
     }
   }
@@ -215,12 +230,19 @@ class _PhraseCardState extends State<PhraseCard>
               // «برو به پلی‌لیست» button; playlists open like a
               // select box, and after picking one the two
               // repeat inputs slide out from under the card.
-              _goToPlaylistButton(provider),
+              if (widget.playlist != null)
+                _removeFromPlaylistButton(provider)
+              else
+                _goToPlaylistButton(provider),
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
                 alignment: Alignment.topCenter,
-                child: _repeatsOpen
+                // In a playlist the repeat counts are visible
+                // from the start (Ali, 28 Dec 2026); on the
+                // category card they slide out after picking a
+                // playlist, as before.
+                child: (_repeatsOpen || widget.playlist != null)
                     ? Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: _RepeatInputs(phrase: phrase),
@@ -281,6 +303,38 @@ class _PhraseCardState extends State<PhraseCard>
         ),
       ),
     );
+  }
+
+  // Small pink delete button in place of «برو به پلی‌لیست»
+  // on the playlists page (Ali, 28 Dec 2026): removes this
+  // word from this playlist only.
+  Widget _removeFromPlaylistButton(AppProvider provider) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: DeleteButton(
+        loading: _removingFromPlaylist,
+        onPressed: _removingFromPlaylist
+            ? null
+            : () => _removeFromPlaylist(provider),
+      ),
+    );
+  }
+
+  Future<void> _removeFromPlaylist(AppProvider provider) async {
+    final playlist = widget.playlist;
+    if (playlist == null) return;
+    if (!provider.isLoggedIn) {
+      provider.showLoginNotice();
+      return;
+    }
+    // Loading first: the spinner paints on the delete button,
+    // then the removal runs; the card leaves the list only
+    // after it succeeds (provider updates + notifies).
+    setState(() => _removingFromPlaylist = true);
+    await WidgetsBinding.instance.endOfFrame;
+    await provider.removePhraseFromPlaylist(widget.phrase, playlist);
+    if (!mounted) return;
+    setState(() => _removingFromPlaylist = false);
   }
 
   Future<void> _pickPlaylist(AppProvider provider) async {

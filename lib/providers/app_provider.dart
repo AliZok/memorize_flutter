@@ -108,6 +108,38 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // themselves only. Persisted per user (server table + local
   // copy keyed by user id).
   Set<int> _hiddenPlaylistIds = {};
+  // Words a logged-in user removed from a DEFAULT playlist
+  // (Ali, 28 Dec 2026): the synthesized Greetings playlist has
+  // no DB row/link to delete, and a shared default row must
+  // not lose the word for everyone, so removal hides the word
+  // for this account only — same per-user pattern as hiding
+  // the default playlist itself. Persisted locally per user
+  // as 'playlistId:phraseId' strings.
+  Map<int, Set<int>> _hiddenPlaylistPhraseIds = {};
+
+  void _loadHiddenPlaylistPhrases(String? uid) {
+    _hiddenPlaylistPhraseIds = {};
+    if (uid == null) return;
+    final raw =
+        LocalStorageService.getSetting('hiddenPlaylistPhrases:$uid') as List?;
+    if (raw == null) return;
+    for (final entry in raw) {
+      final parts = entry.toString().split(':');
+      if (parts.length != 2) continue;
+      final playlistId = int.tryParse(parts[0]);
+      final phraseId = int.tryParse(parts[1]);
+      if (playlistId == null || phraseId == null) continue;
+      _hiddenPlaylistPhraseIds.putIfAbsent(playlistId, () => {}).add(phraseId);
+    }
+  }
+
+  bool _isPhraseHiddenFromPlaylist(int playlistId, int phraseId) =>
+      _hiddenPlaylistPhraseIds[playlistId]?.contains(phraseId) ?? false;
+
+  List<int> _visiblePlaylistPhraseIds(int playlistId) =>
+      (_playlistLinks[playlistId] ?? const <int>[])
+          .where((id) => !_isPhraseHiddenFromPlaylist(playlistId, id))
+          .toList();
 
   // The A1 category Greetings & Introductions IS a default
   // playlist (Ali, 27 Dec 2026): exactly the playlist the
@@ -172,7 +204,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
           (ph) =>
               ph.categoryId == greetingsCategoryId &&
               ph.normalizedLevel == 'A1' &&
-              ph.isOxford5000,
+              ph.isOxford5000 &&
+              !_isPhraseHiddenFromPlaylist(greetingsPlaylistId, ph.id),
         )
         .map((ph) => ph.id)
         .toList();
@@ -409,6 +442,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       stopPlaying();
       _playlists = [];
       _playlistLinks = {};
+      _loadHiddenPlaylistPhrases(userId);
       _selectedPlaylist = null;
       _playlistPhrases = [];
       _phraseCheckStates = {};
@@ -963,6 +997,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     _categories = LocalStorageService.getCategories();
     _mainCategories = LocalStorageService.getMainCategories();
     _playlistLinks = cacheIsOwn ? LocalStorageService.getPlaylistLinks() : {};
+    _loadHiddenPlaylistPhrases(AuthService.currentUser?.id);
     _syncGreetingsPlaylistLinks();
     final localUid = AuthService.currentUser?.id;
     if (localUid != null) {
@@ -1026,7 +1061,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _phraseCheckStates = {};
       return;
     }
-    final ids = _playlistLinks[_selectedPlaylist!.id] ?? [];
+    final ids = _visiblePlaylistPhraseIds(_selectedPlaylist!.id);
     _playlistPhrases = _phrases.where((p) => ids.contains(p.id)).toList();
     _phraseCheckStates = {for (final p in _phrases) p.id: ids.contains(p.id)};
     _phraseCounter = _playlistPhrases.isNotEmpty ? 0 : null;
@@ -1052,6 +1087,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
                     .toSet() ??
                 const <int>{});
       _hiddenPlaylistIds = {...serverHidden, ...localHidden};
+      _loadHiddenPlaylistPhrases(uid);
 
       _playlists = fetchedPlaylists;
       // Server already filters is_oxford5000=true; re-check here
@@ -1351,7 +1387,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// is not selected; links to deactivated extras do not count.
   int playlistWordCount(Playlist playlist) {
     final oxfordIds = _oxfordIds;
-    return (_playlistLinks[playlist.id] ?? const <int>[])
+    return _visiblePlaylistPhraseIds(playlist.id)
         .where(oxfordIds.contains)
         .length;
   }
@@ -1603,7 +1639,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       (c) => c.title.trim().toLowerCase() == title,
     );
     if (!isCategoryPlaylist) return null;
-    final ids = _playlistLinks[playlist.id] ?? const <int>[];
+    final ids = _visiblePlaylistPhraseIds(playlist.id);
     if (ids.isEmpty) return null;
     // Phrase id -> level, rebuilt only when the phrase list is
     // replaced (local load / refresh), not on every card build.
@@ -1629,7 +1665,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Phrases of any playlist (used by the quiz scope picker).
   List<Phrase> phrasesForPlaylist(int playlistId) {
-    final ids = _playlistLinks[playlistId] ?? [];
+    final ids = _visiblePlaylistPhraseIds(playlistId);
     return _phrases.where((p) => ids.contains(p.id)).toList();
   }
 
@@ -1892,6 +1928,70 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       _isBusy = false;
       _playlistDeletePending.remove(playlist.id);
+      notifyListeners();
+    }
+  }
+
+  /// Remove one word from one playlist (Ali, 28 Dec 2026,
+  /// playlists-page card delete button). Own playlist: the
+  /// phrase_playlist link row is deleted. Default playlist:
+  /// the word is hidden for this account only (see
+  /// [_hiddenPlaylistPhraseIds]) — never deleted for everyone
+  /// and the word itself is never deleted. Guests get the
+  /// login notice. On error the card stays and a notice shows.
+  Future<bool> removePhraseFromPlaylist(
+    Phrase phrase,
+    Playlist playlist,
+  ) async {
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      return false;
+    }
+    if (_phraseTogglePending.contains(phrase.id)) return false;
+    _phraseTogglePending.add(phrase.id);
+    notifyListeners();
+    final fa =
+        LocalStorageService.getSetting('ui_language', defaultValue: 'fa') !=
+        'en';
+    try {
+      if (playlist.isDefault) {
+        _hiddenPlaylistPhraseIds
+            .putIfAbsent(playlist.id, () => {})
+            .add(phrase.id);
+        final uid = AuthService.currentUser?.id;
+        if (uid != null) {
+          await LocalStorageService.saveSetting('hiddenPlaylistPhrases:$uid', [
+            for (final entry in _hiddenPlaylistPhraseIds.entries)
+              for (final phraseId in entry.value) '${entry.key}:$phraseId',
+          ]);
+        }
+        if (playlist.id == greetingsPlaylistId) {
+          _syncGreetingsPlaylistLinks();
+        }
+      } else {
+        await SupabaseService.removePhraseFromPlaylist(phrase.id, playlist.id);
+        _playlistLinks[playlist.id]?.remove(phrase.id);
+        await LocalStorageService.savePlaylistLinks(_playlistLinks);
+      }
+      _applyPlaylistPhrasesFromCache();
+      showNotice(
+        fa
+            ? 'از «${playlist.title}» حذف شد'
+            : 'Removed from "${playlist.title}"',
+        playlist: playlist,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Error removing phrase from playlist: $e');
+      showNotice(
+        fa
+            ? 'حذف از «${playlist.title}» نشد'
+            : 'Could not remove from "${playlist.title}"',
+        playlist: playlist,
+      );
+      return false;
+    } finally {
+      _phraseTogglePending.remove(phrase.id);
       notifyListeners();
     }
   }

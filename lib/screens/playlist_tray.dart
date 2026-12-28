@@ -252,17 +252,23 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
-                                    // Taller since the repeat inputs joined the card.
-                                    childAspectRatio: 0.50,
+                                    // Taller: playlist cards show the
+                                    // repeat counts and the small delete
+                                    // button from the start (Ali,
+                                    // 28 Dec 2026).
+                                    childAspectRatio: 0.42,
                                     // Web .my-album-wrap on mobile: gap 8px.
                                     crossAxisSpacing: 8,
                                     mainAxisSpacing: 8,
                                   ),
                               itemCount: provider.playlistPhrases.length,
                               itemBuilder: (context, index) {
+                                final phrase = provider.playlistPhrases[index];
                                 return PhraseCard(
-                                  phrase: provider.playlistPhrases[index],
+                                  key: ValueKey(phrase.id),
+                                  phrase: phrase,
                                   index: index,
+                                  playlist: provider.selectedPlaylist,
                                 );
                               },
                             ),
