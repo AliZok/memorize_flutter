@@ -76,6 +76,8 @@ class S {
   String get profile => fa ? 'پروفایل' : 'Profile';
   String get start => fa ? 'شروع' : 'Start';
   String get viewPhrases => fa ? 'دیدن عبارات' : 'View phrases';
+  // Oxford emphasis on the home phrases tile (Ali, 28 Dec 2026).
+  String get oxfordWords => fa ? '۵۰۰۰ لغت آکسفورد' : '5000 Oxford words';
   String get headline => fa ? 'راحت و سریع به یاد بسپار...' : 'Remember easily and quickly...';
   String get preparingPlaylist =>
       fa ? 'در حال آماده‌سازی پلی‌لیست...' : 'Preparing playlist...';

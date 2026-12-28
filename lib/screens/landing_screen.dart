@@ -987,14 +987,14 @@ class _LandingScreenState extends State<LandingScreen> {
     // state the card inner height is screen height minus
     // top/bottom system insets, outer padding (16+16) and
     // card padding (24+20); minus the fixed content
-    // (title/headline/playlist pill/buttons/gaps, ~367)
+    // (title/headline/playlist pill/Oxford tile/start/gaps, ~419)
     // leaves the leftover Flexible and Spacer split evenly,
     // so the hidden-state logo was leftover/2, capped at
     // the 296 design size. Compute that from the full
     // screen height (independent of nav state), cap it so
     // logo + fixed content still fits with the 64dp nav
     // visible (Spacer absorbs the rest), and fix it.
-    const fixedContentHeight = 367.0;
+    const fixedContentHeight = 419.0;
     final hiddenCardInnerHeight =
         media.size.height - media.viewPadding.top - systemBottomInset - 32 - 44;
     final leftover = hiddenCardInnerHeight - fixedContentHeight;
@@ -1228,46 +1228,195 @@ class _LandingScreenState extends State<LandingScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 12),
-                                  // دیدن عبارات: small normal light-blue
-                                  // button; only شروع stays big
-                                  // (Ali, 27 Dec 2026).
+                                  // دیدن عبارات as a chic square-ish
+                                  // Oxford tile (Ali, 28 Dec 2026):
+                                  // typographic OXFORD badge (no
+                                  // copied logo file) and the 5000
+                                  // Oxford words emphasised; same
+                                  // tap destination as before, and
+                                  // only شروع stays the big button.
                                   SizedBox(
                                     width: double.infinity,
-                                    height: 52,
-                                    child: ElevatedButton(
-                                      onPressed: () => open(true),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(
-                                          0xFFD6F0FD,
-                                        ),
-                                        foregroundColor: const Color(
-                                          0xFF1173C6,
-                                        ),
-                                        elevation: 0,
-                                        side: const BorderSide(
-                                          color: AppColors.secondary,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            999,
+                                    height: 104,
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        onTap: () => open(true),
+                                        borderRadius: BorderRadius.circular(24),
+                                        child: Ink(
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                Color(0xFFD6F0FD),
+                                                Color(0xFFF2FAFE),
+                                              ],
+                                            ),
+                                            border: Border.all(
+                                              color: AppColors.secondary,
+                                              width: 1.5,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              24,
+                                            ),
+                                            boxShadow: const [
+                                              BoxShadow(
+                                                color: Color(0x3386D4F8),
+                                                blurRadius: 16,
+                                                offset: Offset(0, 6),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 18,
+                                              vertical: 14,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                // Square Oxford badge.
+                                                Container(
+                                                  width: 76,
+                                                  height: 76,
+                                                  decoration: BoxDecoration(
+                                                    gradient:
+                                                        const LinearGradient(
+                                                          begin:
+                                                              Alignment.topLeft,
+                                                          end: Alignment
+                                                              .bottomRight,
+                                                          colors: [
+                                                            Color(0xFF123A63),
+                                                            Color(0xFF1173C6),
+                                                          ],
+                                                        ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          20,
+                                                        ),
+                                                  ),
+                                                  child: Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Padding(
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 6,
+                                                              ),
+                                                          child: Text(
+                                                            'OXFORD',
+                                                            style: TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                              fontSize: 14,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900,
+                                                              letterSpacing:
+                                                                  1.5,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      Container(
+                                                        width: 34,
+                                                        height: 2,
+                                                        margin:
+                                                            const EdgeInsets.symmetric(
+                                                              vertical: 5,
+                                                            ),
+                                                        color: Color(
+                                                          0xFFF5C518,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        '5000',
+                                                        style: TextStyle(
+                                                          color: Color(
+                                                            0xFFF5C518,
+                                                          ),
+                                                          fontSize: 20,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                          height: 1,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 16),
+                                                Expanded(
+                                                  child: Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    crossAxisAlignment:
+                                                        lang.isFa
+                                                        ? CrossAxisAlignment.end
+                                                        : CrossAxisAlignment
+                                                              .start,
+                                                    children: [
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                          s.oxfordWords,
+                                                          textAlign: s.align,
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 23,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w900,
+                                                                color: Color(
+                                                                  0xFF123A63,
+                                                                ),
+                                                              ),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 6),
+                                                      Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          const Icon(
+                                                            Icons
+                                                                .format_list_bulleted,
+                                                            size: 19,
+                                                            color: Color(
+                                                              0xFF1173C6,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 7,
+                                                          ),
+                                                          Text(
+                                                            s.viewPhrases,
+                                                            textAlign: s.align,
+                                                            style:
+                                                                const TextStyle(
+                                                                  fontSize: 16,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  color: Color(
+                                                                    0xFF1173C6,
+                                                                  ),
+                                                                ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                        textStyle: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(
-                                            Icons.format_list_bulleted,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(s.viewPhrases),
-                                        ],
                                       ),
                                     ),
                                   ),
