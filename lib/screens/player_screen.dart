@@ -149,7 +149,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           // (Ali, 25 Dec 2026): 72->77, side 48->51, play 56->60.
           // Bar height doubled, play/prev/next ~15% wider
           // (Ali, 27 Dec 2026): 77->154, prev/next 51->59,
-          // play 60->69; shuffle/dropdown unchanged. Page
+          // play 60->69; shuffle/dropdown unchanged.
+          // Prev/next another 20% bigger (Ali, 28 Dec 2026):
+          // 59->71, icon 35->42; play/shuffle/dropdown
+          // unchanged. Side padding/gap shrink on narrow
+          // phones so the groups never overlap play. Page
           // background = bar background (titleBg) everywhere,
           // including under the picture.
           // from the top-left stack, the controls dropdown and
@@ -180,73 +184,88 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     : MediaQuery.of(context).viewPadding.bottom,
               ),
               color: AppColors.titleBg,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _SideButton(
-                            icon: Icons.chevron_left,
-                            size: 59,
-                            iconSize: 35,
-                            blueTint: true,
-                            onTap: () => provider.goToPrevious(playMain: true),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Fixed widths: prev/next 71 + shuffle/dropdown
+                  // 51 each side + play 69 = 313. Whatever width
+                  // is left becomes side padding + gap (normally
+                  // 8 + 6), shrinking on narrow phones instead
+                  // of overlapping the centred play button.
+                  final avail = ((constraints.maxWidth - 313) / 2).clamp(
+                    2.0,
+                    14.0,
+                  );
+                  final gap = avail / 2 > 6 ? 6.0 : avail / 2;
+                  final sidePad = avail - gap;
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: EdgeInsets.only(left: sidePad),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _SideButton(
+                                icon: Icons.chevron_left,
+                                size: 71,
+                                iconSize: 42,
+                                blueTint: true,
+                                onTap: () =>
+                                    provider.goToPrevious(playMain: true),
+                              ),
+                              SizedBox(width: gap),
+                              _SideButton(
+                                icon: Icons.shuffle,
+                                playing: provider.isRandom,
+                                onTap: provider.toggleRandom,
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          _SideButton(
-                            icon: Icons.shuffle,
-                            playing: provider.isRandom,
-                            onTap: provider.toggleRandom,
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                  _SideButton(
-                    icon: Icons.play_arrow,
-                    size: 69,
-                    iconSize: 35,
-                    playing: provider.isAutoplay && !provider.isUserPaused,
-                    onTap: provider.togglePlay,
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Playlist dropdown on the player bar
-                          // (Ali, 25 Dec 2026): switch the active
-                          // playlist right here, same 51dp square
-                          // + chevron as web mobile; menu opens
-                          // upward, overview item opens the tray.
-                          PlaylistDropdownButton(
-                            size: 51,
-                            menuAbove: true,
-                            showChevron: true,
-                            onOpenOverview: () =>
-                                setState(() => _playlistOpen = true),
-                          ),
-                          const SizedBox(width: 6),
-                          _SideButton(
-                            icon: Icons.chevron_right,
-                            size: 59,
-                            iconSize: 35,
-                            blueTint: true,
-                            onTap: () =>
-                                provider.goToNext(playMain: true),
-                          ),
-                        ],
+                      _SideButton(
+                        icon: Icons.play_arrow,
+                        size: 69,
+                        iconSize: 35,
+                        playing: provider.isAutoplay && !provider.isUserPaused,
+                        onTap: provider.togglePlay,
                       ),
-                    ),
-                  ),
-                ],
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: EdgeInsets.only(right: sidePad),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Playlist dropdown on the player bar
+                              // (Ali, 25 Dec 2026): switch the active
+                              // playlist right here, same 51dp square
+                              // + chevron as web mobile; menu opens
+                              // upward, overview item opens the tray.
+                              PlaylistDropdownButton(
+                                size: 51,
+                                menuAbove: true,
+                                showChevron: true,
+                                onOpenOverview: () =>
+                                    setState(() => _playlistOpen = true),
+                              ),
+                              SizedBox(width: gap),
+                              _SideButton(
+                                icon: Icons.chevron_right,
+                                size: 71,
+                                iconSize: 42,
+                                blueTint: true,
+                                onTap: () => provider.goToNext(playMain: true),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           CollapsibleMobileBottomNav(
