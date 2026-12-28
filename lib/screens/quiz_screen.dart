@@ -1,9 +1,13 @@
 // Quiz screen, ported from the web
 // (AliZok/Memorize, branch master: src/views/TestView.vue).
 //
-// Flow: setup (pick a scope) -> one question at a time (English word,
-// pick the right picture from 4) -> result (score ring, motivational
-// message, retry / new quiz / playlist from wrong answers).
+// Flow: setup (pick a scope AND a method) -> one question at a
+// time -> result (score ring, motivational message, retry /
+// new quiz / playlist from wrong answers). Two methods (Ali,
+// 28 Dec 2026): picture (English word, pick the right picture
+// from 4) and dictation (the picture is shown, blank slots for
+// every letter, type the word; a correct letter in its exact
+// place gets a green underline under it).
 //
 // Rules, same as the web: up to 10 questions, needs >= 4 phrases with
 // pictures, distractors prefer the same category, answers lock with
@@ -56,6 +60,8 @@ class _Feedback {
 
 enum _QuizPhase { setup, quiz, result }
 
+enum _QuizMethod { picture, dictation }
+
 class QuizScreen extends StatefulWidget {
   /// Bottom-nav taps other than Quiz: pop back to the player,
   /// which opens that destination (Ali, 24 Dec 2026).
@@ -70,6 +76,15 @@ class QuizScreen extends StatefulWidget {
 class _QuizScreenState extends State<QuizScreen>
     with SingleTickerProviderStateMixin {
   _QuizPhase _phase = _QuizPhase.setup;
+  // Method picked on the setup page (Ali, 28 Dec 2026):
+  // picture (the original) or dictation (type the word).
+  _QuizMethod _method = _QuizMethod.picture;
+  // Dictation: typed letters per question, kept so going
+  // prev/next shows the typed state preserved.
+  List<String> _dictationInputs = [];
+  final TextEditingController _dictationController = TextEditingController();
+  final FocusNode _dictationFocus = FocusNode();
+  bool _syncingDictation = false;
   // Bottom nav floats away on empty-space tap (Ali, 25 Dec 2026).
   bool _navVisible = true;
   String _scope = 'all';
@@ -105,6 +120,8 @@ class _QuizScreenState extends State<QuizScreen>
   void dispose() {
     _revealTimer?.cancel();
     _shakeController.dispose();
+    _dictationController.dispose();
+    _dictationFocus.dispose();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -181,11 +198,76 @@ class _QuizScreenState extends State<QuizScreen>
           ? null
           : _Feedback(isCorrect: a.isCorrect, chosenPhraseId: a.chosenPhraseId);
     });
-    // The word itself, spoken once per question.
     final q = _currentQuestion;
-    if (q != null) {
+    if (_method == _QuizMethod.dictation) {
+      // Restore this question's typed letters into the hidden
+      // input, and open the keyboard when it is still
+      // unanswered so typing can start right away.
+      _syncingDictation = true;
+      _dictationController.text = i < _dictationInputs.length
+          ? _dictationInputs[i]
+          : '';
+      _dictationController.selection = TextSelection.collapsed(
+        offset: _dictationController.text.length,
+      );
+      _syncingDictation = false;
+      if (_answers[i] == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _dictationFocus.requestFocus();
+        });
+      } else {
+        _dictationFocus.unfocus();
+      }
+    }
+    // The word itself, spoken once per question — except an
+    // unanswered dictation question, where hearing it spelled
+    // out by the voice would give the answer away; the
+    // speaker button stays for hearing it on demand.
+    if (q != null &&
+        !(_method == _QuizMethod.dictation && _answers[i] == null)) {
       unawaited(_playUrl(q.voiceUrl));
     }
+  }
+
+  // Letters of the word that get a blank slot, in order.
+  // Spaces become a gap and hyphens/apostrophes are shown
+  // prefilled, so only real letters are typed.
+  static List<String> _dictationLetters(String word) =>
+      word.split('').where((c) => RegExp(r'[A-Za-z]').hasMatch(c)).toList();
+
+  Future<void> _onDictationChanged(String value) async {
+    if (_syncingDictation || _method != _QuizMethod.dictation) return;
+    final q = _currentQuestion;
+    if (q == null || _answers[_index] != null || _revealing) return;
+    final letters = _dictationLetters(q.wordEnglish);
+    // Keep letters only, never more than the word has.
+    var typed = value.replaceAll(RegExp(r'[^A-Za-z]'), '');
+    if (typed.length > letters.length) {
+      typed = typed.substring(0, letters.length);
+    }
+    if (typed != value) {
+      _syncingDictation = true;
+      _dictationController.text = typed;
+      _dictationController.selection = TextSelection.collapsed(
+        offset: typed.length,
+      );
+      _syncingDictation = false;
+    }
+    setState(() => _dictationInputs[_index] = typed);
+    final complete =
+        typed.length == letters.length &&
+        typed.toLowerCase() == letters.join().toLowerCase();
+    if (!complete) return;
+    // Full word correct: lock it in like a right picture
+    // answer — feedback, SM-2, meaning voice. Next/swipe
+    // then moves on (no forced auto-advance).
+    setState(() {
+      _feedback = const _Feedback(isCorrect: true, chosenPhraseId: null);
+      _answers[_index] = _QuizAnswer(phraseId: q.phraseId, isCorrect: true);
+    });
+    _dictationFocus.unfocus();
+    await QuizProgressService.recordAnswer(q.phraseId, true);
+    await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
   }
 
   Future<void> _startQuiz() async {
@@ -211,6 +293,7 @@ class _QuizScreenState extends State<QuizScreen>
     setState(() {
       _quiz = buildQuiz(pool);
       _answers = List<_QuizAnswer?>.filled(_quiz.length, null);
+      _dictationInputs = List<String>.filled(_quiz.length, '');
       _playlistCreated = false;
       _createdPlaylistTitle = '';
       _phase = _QuizPhase.quiz;
@@ -256,7 +339,17 @@ class _QuizScreenState extends State<QuizScreen>
         isCorrect: false,
         skipped: true,
       );
+      if (_method == _QuizMethod.dictation) {
+        // Reveal the correct spelling in the slots during the
+        // pause, like the correct tile lights up in picture
+        // mode.
+        _dictationInputs[_index] = _dictationLetters(q.wordEnglish).join();
+        _syncingDictation = true;
+        _dictationController.text = _dictationInputs[_index];
+        _syncingDictation = false;
+      }
     });
+    _dictationFocus.unfocus();
     await QuizProgressService.recordAnswer(q.phraseId, false);
     await _playUrl(q.voiceSecondUrl ?? q.voiceUrl);
     _revealTimer = Timer(const Duration(seconds: 1), () {
@@ -454,11 +547,6 @@ class _QuizScreenState extends State<QuizScreen>
             children: [
               const SizedBox(height: 4),
               PageTitle(s.quiz, color: AppColors.loadingStart),
-              Text(
-                s.whichPicture,
-                textAlign: s.align,
-                style: TextStyle(color: AppColors.loadingStart, fontSize: 15),
-              ),
               const SizedBox(height: 34),
               if (_error != null)
                 Container(
@@ -530,6 +618,32 @@ class _QuizScreenState extends State<QuizScreen>
                 const SizedBox(height: 12),
                 const LoadingProgressBar(rounded: true),
               ],
+              const SizedBox(height: 20),
+              // Method selector (Ali, 28 Dec 2026): pick the
+              // list above, then picture or dictation here.
+              Row(
+                children: [
+                  Expanded(
+                    child: _MethodTile(
+                      icon: Icons.image_outlined,
+                      label: s.pictureQuiz,
+                      selected: _method == _QuizMethod.picture,
+                      onTap: () =>
+                          setState(() => _method = _QuizMethod.picture),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _MethodTile(
+                      icon: Icons.spellcheck,
+                      label: s.dictationQuiz,
+                      selected: _method == _QuizMethod.dictation,
+                      onTap: () =>
+                          setState(() => _method = _QuizMethod.dictation),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 28),
             ],
           ),
@@ -580,62 +694,66 @@ class _QuizScreenState extends State<QuizScreen>
             ],
           ),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xAD111B1F),
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0xFF192023),
-                  offset: Offset(5, 3),
-                  blurRadius: 8,
+          if (_method == _QuizMethod.dictation)
+            Expanded(child: _buildDictationStage(q))
+          else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xAD111B1F),
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0xFF192023),
+                    offset: Offset(5, 3),
+                    blurRadius: 8,
+                  ),
+                ],
+              ),
+              child: Text(
+                q.wordEnglish,
+                textAlign: TextAlign.center,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.titleText,
+                  fontSize: 40,
+                  fontWeight: FontWeight.bold,
+                  height: 1.1,
                 ),
-              ],
-            ),
-            child: Text(
-              q.wordEnglish,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.titleText,
-                fontSize: 40,
-                fontWeight: FontWeight.bold,
-                height: 1.1,
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          _SquareIconButton(
-            icon: Icons.volume_up,
-            color: const Color(0x38424242),
-            size: 56,
-            onTap: () => _playUrl(q.voiceUrl),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.15,
-              ),
-              itemCount: q.options.length,
-              itemBuilder: (context, i) => _QuizOptionTile(
-                option: q.options[i],
-                state: _optionState(q.options[i], q),
-                shake:
-                    _feedback != null &&
-                    !_feedback!.isCorrect &&
-                    _feedback!.chosenPhraseId == q.options[i].phraseId,
-                shakeController: _shakeController,
-                onTap: () => _choose(q.options[i]),
+            const SizedBox(height: 12),
+            _SquareIconButton(
+              icon: Icons.volume_up,
+              color: const Color(0x38424242),
+              size: 56,
+              onTap: () => _playUrl(q.voiceUrl),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.15,
+                ),
+                itemCount: q.options.length,
+                itemBuilder: (context, i) => _QuizOptionTile(
+                  option: q.options[i],
+                  state: _optionState(q.options[i], q),
+                  shake:
+                      _feedback != null &&
+                      !_feedback!.isCorrect &&
+                      _feedback!.chosenPhraseId == q.options[i].phraseId,
+                  shakeController: _shakeController,
+                  onTap: () => _choose(q.options[i]),
+                ),
               ),
             ),
-          ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
@@ -656,6 +774,177 @@ class _QuizScreenState extends State<QuizScreen>
           ),
         ],
       ),
+    );
+  }
+
+  // Dictation question (Ali, 28 Dec 2026): the word's picture
+  // big and clear, a speaker button to hear it, then one
+  // blank slot per letter. Typing fills the slots letter by
+  // letter (real keyboard, backspace works); a letter that is
+  // correct in its exact place gets a green underline under
+  // it right away, a wrong one a soft red underline. Spaces
+  // are a gap, hyphens/apostrophes come prefilled.
+  Widget _buildDictationStage(QuizQuestion q) {
+    final s = S.of(context);
+    final typed = _index < _dictationInputs.length
+        ? _dictationInputs[_index]
+        : '';
+    final correctImage = q.options
+        .firstWhere(
+          (o) => o.phraseId == q.phraseId,
+          orElse: () => q.options.first,
+        )
+        .imageUrl;
+    final answered = _answers[_index] != null;
+    // Theme green for the correct-letter underline: the
+    // site accent lime deepened enough to read on white.
+    const correctGreen = Color(0xFF7CB342);
+    var letterPos = 0;
+    final slots = <Widget>[];
+    for (final ch in q.wordEnglish.split('')) {
+      if (ch == ' ') {
+        slots.add(const SizedBox(width: 18));
+        continue;
+      }
+      if (!RegExp(r'[A-Za-z]').hasMatch(ch)) {
+        slots.add(
+          SizedBox(
+            width: 16,
+            child: Text(
+              ch,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+                color: AppColors.loadingStart,
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+      final pos = letterPos++;
+      final hasLetter = pos < typed.length;
+      final isRight = hasLetter && typed[pos].toLowerCase() == ch.toLowerCase();
+      slots.add(
+        Container(
+          width: 34,
+          height: 52,
+          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border(
+              left: const BorderSide(color: Color(0xFFB9CBD8)),
+              right: const BorderSide(color: Color(0xFFB9CBD8)),
+              top: const BorderSide(color: Color(0xFFB9CBD8)),
+              // The sign Ali asked for: green line under a
+              // letter that sits in its correct place.
+              bottom: BorderSide(
+                color: !hasLetter
+                    ? const Color(0xFF86D4F8)
+                    : isRight
+                    ? correctGreen
+                    : const Color(0xFFFF8A80),
+                width: hasLetter ? 5 : 3,
+              ),
+            ),
+          ),
+          child: Text(
+            hasLetter ? typed[pos].toLowerCase() : '',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: isRight ? correctGreen : AppColors.loadingStart,
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: CachedNetworkImage(
+              imageUrl: correctImage,
+              fit: BoxFit.contain,
+              errorWidget: (_, __, ___) => Container(
+                color: const Color(0xFFECEFF1),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.image_outlined,
+                  size: 72,
+                  color: Color(0xFF78909C),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _SquareIconButton(
+              icon: Icons.volume_up,
+              color: const Color(0x38424242),
+              size: 56,
+              onTap: () => _playUrl(q.voiceUrl),
+            ),
+            if (_feedback != null) ...[
+              const SizedBox(width: 16),
+              Text(
+                _feedback!.isCorrect ? '✓' : '✕',
+                style: TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.bold,
+                  color: _feedback!.isCorrect
+                      ? correctGreen
+                      : const Color(0xFFC62828),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (!answered)
+          Text(
+            s.dictationHint,
+            textAlign: s.align,
+            style: const TextStyle(color: AppColors.loadingStart, fontSize: 15),
+          ),
+        const SizedBox(height: 6),
+        // Tap the slots to (re)open the keyboard; the hidden
+        // field behind them does the actual typing.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: answered ? null : () => _dictationFocus.requestFocus(),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: slots,
+          ),
+        ),
+        // Invisible real input: keyboard, backspace and
+        // letter-by-letter filling all come from here.
+        SizedBox(
+          height: 1,
+          child: Opacity(
+            opacity: 0,
+            child: TextField(
+              controller: _dictationController,
+              focusNode: _dictationFocus,
+              enabled: !answered,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: _onDictationChanged,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -768,6 +1057,7 @@ class _QuizScreenState extends State<QuizScreen>
                           _phase = _QuizPhase.setup;
                           _quiz = [];
                           _answers = [];
+                          _dictationInputs = [];
                           _feedback = null;
                           _loadingSetup = true;
                         });
@@ -811,6 +1101,65 @@ class _QuizScreenState extends State<QuizScreen>
 }
 
 enum _OptionState { idle, correct, wrong, dimmed }
+
+// One half of the setup method selector (Ali, 28 Dec 2026):
+// picture or dictation, selected tile in the submit-button
+// light blue with a navy border.
+class _MethodTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _MethodTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 84,
+          decoration: BoxDecoration(
+            color: selected
+                ? const Color(0xFF8ADAF0)
+                : Colors.white.withValues(alpha: 0.65),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? AppColors.loadingStart
+                  : const Color(0xFFB9CBD8),
+              width: selected ? 2.5 : 1.5,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 32, color: AppColors.loadingStart),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.loadingStart,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _QuizOptionTile extends StatelessWidget {
   final QuizOption option;
@@ -871,7 +1220,7 @@ class _QuizOptionTile extends StatelessWidget {
                 CachedNetworkImage(
                   imageUrl: option.imageUrl,
                   fit: BoxFit.cover,
-                  errorWidget: (_, _, _) => Container(
+                  errorWidget: (_, __, ___) => Container(
                     color: const Color(0xFFECEFF1),
                     alignment: Alignment.center,
                     child: Text(

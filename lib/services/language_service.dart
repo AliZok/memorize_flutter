@@ -85,8 +85,11 @@ class S {
       fa ? 'پلی‌لیست فعال: $title' : 'Active playlist: $title';
   String get readyToStart => fa ? 'آماده‌ی شروع' : 'Ready to start';
   String get startQuiz => fa ? 'شروع آزمون' : 'Start Quiz';
-  String get whichPicture =>
-      fa ? 'این کلمه کدوم عکسه؟' : 'Which picture is this word?';
+  // Quiz methods (Ali, 28 Dec 2026): picture or dictation.
+  String get pictureQuiz => fa ? 'عکس' : 'Picture';
+  String get dictationQuiz => fa ? 'دیکته' : 'Dictation';
+  String get dictationHint =>
+      fa ? 'حروف کلمه رو تایپ کن' : 'Type the letters of the word';
   String get allPhrases => fa ? 'همه‌ی عبارات' : 'All phrases';
   String level(String l) => fa ? 'سطح $l' : 'Level $l';
   String get comingSoon => fa ? 'به‌زودی' : 'Coming soon';
