@@ -916,57 +916,63 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
       final pos = letterPos++;
       final hasLetter = pos < typed.length;
       final isRight = hasLetter && typed[pos].toLowerCase() == ch.toLowerCase();
+      // No square per letter (Ali, 28 Dec 2026): the letter
+      // sits above one dashed underline segment; a correct
+      // letter turns its dash solid green, a wrong one soft
+      // red, an empty place stays a sky dash.
       slots.add(
-        Container(
-          width: 34,
-          height: 52,
-          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border(
-              left: const BorderSide(color: Color(0xFFB9CBD8)),
-              right: const BorderSide(color: Color(0xFFB9CBD8)),
-              top: const BorderSide(color: Color(0xFFB9CBD8)),
-              // The sign Ali asked for: green line under a
-              // letter that sits in its correct place.
-              bottom: BorderSide(
+        SizedBox(
+          width: 30,
+          height: 56,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                hasLetter ? typed[pos].toLowerCase() : '',
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.bold,
+                  color: isRight ? correctGreen : AppColors.loadingStart,
+                ),
+              ),
+              const SizedBox(height: 4),
+              _DashLine(
                 color: !hasLetter
                     ? const Color(0xFF86D4F8)
                     : isRight
                     ? correctGreen
                     : const Color(0xFFFF8A80),
-                width: hasLetter ? 5 : 3,
+                solid: hasLetter,
               ),
-            ),
-          ),
-          child: Text(
-            hasLetter ? typed[pos].toLowerCase() : '',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: isRight ? correctGreen : AppColors.loadingStart,
-            ),
+            ],
           ),
         ),
       );
     }
     return Column(
       children: [
+        // Every dictation picture in exactly the same square
+        // frame (Ali, 28 Dec 2026): AspectRatio fixes the
+        // frame size question to question, cover fills it
+        // without deforming the image.
         Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: CachedNetworkImage(
-              imageUrl: correctImage,
-              fit: BoxFit.contain,
-              errorWidget: (_, __, ___) => Container(
-                color: const Color(0xFFECEFF1),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.image_outlined,
-                  size: 72,
-                  color: Color(0xFF78909C),
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: CachedNetworkImage(
+                  imageUrl: correctImage,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => Container(
+                    color: const Color(0xFFECEFF1),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.image_outlined,
+                      size: 72,
+                      color: Color(0xFF78909C),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1007,13 +1013,26 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
         const SizedBox(height: 6),
         // Tap the slots to (re)open the keyboard; the hidden
         // field behind them does the actual typing.
+        // One overall word area (Ali, 28 Dec 2026): a single
+        // white card holding the dashed letter places, tap
+        // it to (re)open the keyboard.
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: answered ? null : () => _dictationFocus.requestFocus(),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: slots,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFD6F0FD)),
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              children: slots,
+            ),
           ),
         ),
         // Invisible real input: keyboard, backspace and
@@ -1540,4 +1559,55 @@ class _ConfettiPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ConfettiPainter old) => old.t != t;
+}
+
+// One dashed underline segment under a dictation letter
+// place (Ali, 28 Dec 2026); solid once a letter is typed.
+class _DashLine extends StatelessWidget {
+  final Color color;
+  final bool solid;
+  const _DashLine({required this.color, required this.solid});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 26,
+      height: 4,
+      child: CustomPaint(painter: _DashLinePainter(color, solid)),
+    );
+  }
+}
+
+class _DashLinePainter extends CustomPainter {
+  final Color color;
+  final bool solid;
+  const _DashLinePainter(this.color, this.solid);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = solid ? 4 : 3
+      ..strokeCap = StrokeCap.round;
+    final y = size.height / 2;
+    if (solid) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      return;
+    }
+    const dash = 5.0;
+    const gap = 4.0;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + dash, size.width), y),
+        paint,
+      );
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashLinePainter old) =>
+      old.color != color || old.solid != solid;
 }
