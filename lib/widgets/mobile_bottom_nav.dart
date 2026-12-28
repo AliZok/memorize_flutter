@@ -1,10 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
-import 'logo_data.dart';
 
 /// Canonical mobile bottom navigation (Ali, 24 Dec 2026): the
 /// frequent destinations that used to sit in the top corners
@@ -30,7 +27,13 @@ class MobileBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final items = <({IconData icon, String label})>[
-      (icon: Icons.home_outlined, label: s.home),
+      // Home is a normal icon + label item again, like the
+      // others — not the full-slot logo (Ali, 28 Dec 2026).
+      // Filled house when active, outlined when not.
+      (
+        icon: activeIndex == 0 ? Icons.home : Icons.home_outlined,
+        label: s.home,
+      ),
       (icon: Icons.grid_view, label: s.phrases),
       (icon: Icons.queue_music, label: s.playlists),
       (icon: Icons.quiz, label: s.quiz),
@@ -68,57 +71,53 @@ class MobileBottomNav extends StatelessWidget {
                     // 2026, replacing lime #CDDC39) — navy
                     // icon/label stays readable on it. Not a
                     // pill around the icon, not a border ring.
-                    child: Ink(
+                    // The active item also grows a little with
+                    // a smooth animated scale (Ali, 28 Dec
+                    // 2026): Transform scale only, so layout,
+                    // slot widths and tap targets never jump.
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
                       color: i == activeIndex
                           ? const Color(0xFFD6F0FD)
                           : Colors.white,
-                      child: InkWell(
-                        onTap: () => onTap(i),
-                        // Site logo IS the Home button (Ali, 25
-                        // Dec 2026): it fills the whole button
-                        // slot, no label under it, and NO blue
-                        // border around it when active (Ali, 26
-                        // Dec 2026). When Home is the active
-                        // page the whole slot background is very
-                        // light blue and the logo sits contained
-                        // on it, so the blue shows around it.
-                        child: i == 0
-                            ? SizedBox.expand(
-                                child: Image.memory(
-                                  base64Decode(memorizeLogoBase64),
-                                  fit: activeIndex == 0
-                                      ? BoxFit.contain
-                                      : BoxFit.cover,
-                                  semanticLabel: 'Memorize Me home',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => onTap(i),
+                          child: AnimatedScale(
+                            scale: i == activeIndex ? 1.18 : 1.0,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutBack,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  items[i].icon,
+                                  size: 24,
+                                  color: i == activeIndex
+                                      ? AppColors.navyDeep
+                                      : const Color(0xFF5C6B8A),
                                 ),
-                              )
-                            : Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    items[i].icon,
-                                    size: 24,
+                                const SizedBox(height: 2),
+                                Text(
+                                  items[i].label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: i == activeIndex
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
                                     color: i == activeIndex
                                         ? AppColors.navyDeep
                                         : const Color(0xFF5C6B8A),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    items[i].label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: i == activeIndex
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                      color: i == activeIndex
-                                          ? AppColors.navyDeep
-                                          : const Color(0xFF5C6B8A),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
