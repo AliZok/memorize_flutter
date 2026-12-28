@@ -986,20 +986,23 @@ class _LandingScreenState extends State<LandingScreen> {
     // logo grew when the nav hid. Derivation: in the hidden
     // state the card inner height is screen height minus
     // top/bottom system insets, outer padding (16+16) and
-    // card padding (24+20); minus the fixed content
-    // (title/headline/playlist pill/Oxford tile/start/gaps, ~419)
-    // leaves the leftover Flexible and Spacer split evenly,
-    // so the hidden-state logo was leftover/2, capped at
-    // the 296 design size. Compute that from the full
-    // screen height (independent of nav state), cap it so
-    // logo + fixed content still fits with the 64dp nav
-    // visible (Spacer absorbs the rest), and fix it.
+    // card padding (24+20); minus the fixed content as it
+    // was then (title/headline/playlist pill/buttons/gaps,
+    // ~367) leaves the leftover Flexible and Spacer split
+    // evenly, so the hidden-state logo was leftover/2,
+    // capped at the 296 design size. Compute that from the
+    // full screen height (independent of nav state). The
+    // taller Oxford tile (28 Dec 2026) is absorbed by the
+    // Spacer, not the logo: the cap below uses the real
+    // fixed content (~419) so logo + content still fits
+    // with the 64dp nav visible on short phones.
+    const logoBaselineContentHeight = 367.0;
     const fixedContentHeight = 419.0;
     final hiddenCardInnerHeight =
         media.size.height - media.viewPadding.top - systemBottomInset - 32 - 44;
-    final leftover = hiddenCardInnerHeight - fixedContentHeight;
+    final leftover = hiddenCardInnerHeight - logoBaselineContentHeight;
     var logoSize = (leftover / 2).clamp(0.0, 296.0);
-    final maxLogoWithNav = leftover - 64;
+    final maxLogoWithNav = hiddenCardInnerHeight - fixedContentHeight - 64;
     if (logoSize > maxLogoWithNav) {
       logoSize = maxLogoWithNav.clamp(0.0, 296.0);
     }
