@@ -1141,31 +1141,21 @@ class _LandingScreenState extends State<LandingScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  // MEMORIZE ME under the logo, in the
-                                  // logo's blue/yellow blend (Ali,
-                                  // 26 Dec 2026). Always LTR: it is
-                                  // the brand name, not UI text.
-                                  Directionality(
+                                  // Memorize Me under the logo:
+                                  // solid navy, no gradient (Ali,
+                                  // 28 Dec 2026). Always LTR: it
+                                  // is the brand name, not UI text.
+                                  const Directionality(
                                     textDirection: TextDirection.ltr,
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
-                                      child: ShaderMask(
-                                        shaderCallback: (bounds) =>
-                                            const LinearGradient(
-                                              colors: [
-                                                Color(0xFF1173C6),
-                                                Color(0xFF86D4F8),
-                                                Color(0xFFF5C518),
-                                              ],
-                                            ).createShader(bounds),
-                                        child: const Text(
-                                          'Memorize Me',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 44,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: 1,
-                                          ),
+                                      child: Text(
+                                        'Memorize Me',
+                                        style: TextStyle(
+                                          color: Color(0xFF123A63),
+                                          fontSize: 44,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 1,
                                         ),
                                       ),
                                     ),

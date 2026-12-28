@@ -1,7 +1,6 @@
 // Log In screen, ported from the web auth branch
 // (AliZok/Memorize, branch `auth`: src/views/LoginView.vue).
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +11,7 @@ import '../services/auth_service.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/mobile_bottom_nav.dart';
-import '../widgets/logo_data.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/google_sign_in_button.dart';
 import 'bottom_nav_navigation.dart';
 import 'register_screen.dart';
@@ -155,18 +154,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),
+              // One screen, never scrolls (Ali, 28 Dec
+              // 2026): the card scales down to fit, also
+              // when the keyboard opens.
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                  child: Column(
-                    children: [
-                      Center(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: 380,
                         child: Container(
                           width: double.infinity,
                           constraints: const BoxConstraints(maxWidth: 380),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
-                            vertical: 28,
+                            vertical: 20,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.88),
@@ -181,41 +185,24 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           child: Column(
                             children: [
-                              // Logo + Memorize Me title exactly
-                              // like the home welcome (Ali, 27
-                              // Dec 2026). Multiply blend drops
-                              // the logo's white background into
-                              // the white card.
-                              Image.memory(
-                                base64Decode(memorizeLogoBase64),
-                                width: 176,
-                                height: 176,
-                                fit: BoxFit.contain,
-                                color: Colors.white,
-                                colorBlendMode: BlendMode.multiply,
-                              ),
+                              // Same transparent logo as the
+                              // home page, no white box (Ali,
+                              // 28 Dec 2026).
+                              const AppLogo(size: 128),
                               const SizedBox(height: 6),
-                              Directionality(
+                              // Solid navy title, no gradient
+                              // (Ali, 28 Dec 2026).
+                              const Directionality(
                                 textDirection: TextDirection.ltr,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: ShaderMask(
-                                    shaderCallback: (bounds) =>
-                                        const LinearGradient(
-                                          colors: [
-                                            Color(0xFF1173C6),
-                                            Color(0xFF86D4F8),
-                                            Color(0xFFF5C518),
-                                          ],
-                                        ).createShader(bounds),
-                                    child: const Text(
-                                      'Memorize Me',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 44,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 1,
-                                      ),
+                                  child: Text(
+                                    'Memorize Me',
+                                    style: TextStyle(
+                                      color: Color(0xFF123A63),
+                                      fontSize: 44,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 1,
                                     ),
                                   ),
                                 ),
@@ -230,7 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Color(0xFF123A63),
                                 ),
                               ),
-                              const SizedBox(height: 28),
+                              const SizedBox(height: 18),
                               TextField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
@@ -277,7 +264,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               ],
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 18),
                               // Email login: normal button inside
                               // the form, not pinned at the page
                               // bottom (Ali, 26 Dec 2026).
@@ -369,10 +356,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                         ),
+                        ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
               ),
             ],
           ),
