@@ -92,7 +92,10 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                           alignment: Alignment.centerLeft,
                           child: Material(
                             color: AppColors.addPlaylist,
-                            borderRadius: BorderRadius.circular(4),
+                            // + button 20% bigger (Ali, 30 Dec
+                            // 2026): 48 -> 58, page colour
+                            // #8dedff, radius 10 like the web.
+                            borderRadius: BorderRadius.circular(10),
                             elevation: 6,
                             child: InkWell(
                               onTap: () {
@@ -102,14 +105,14 @@ class _PlaylistTrayState extends State<PlaylistTray> {
                                 }
                                 setState(() => _creating = true);
                               },
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(10),
                               child: const SizedBox(
-                                width: 48,
-                                height: 48,
+                                width: 58,
+                                height: 58,
                                 child: Icon(
                                   Icons.add,
                                   color: Color(0xFF122382),
-                                  size: 28,
+                                  size: 34,
                                 ),
                               ),
                             ),
