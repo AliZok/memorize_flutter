@@ -8,8 +8,8 @@ import 'fa_text.dart';
 
 /// The app's notification (Ali, 30 Dec 2026, web parity):
 /// fixed TOP-RIGHT, slides in from the right like the web
-/// toast, teal gradient (#256f92 -> #3988b6 -> #4aa8c4 ->
-/// #86d4f8), radius 14, sky border, mint top accent, bold
+/// toast, solid theme colour #3988b6 (no gradient, no top
+/// bar — Ali, 30 Dec 2026), radius 14, sky border, bold
 /// white text, and NO progress bar, ever. Every notification
 /// goes through here so they can never drift apart.
 OverlayEntry? _currentNotice;
@@ -117,17 +117,7 @@ class _NoticeCardState extends State<_NoticeCard>
             onTap: widget.onDismiss,
             child: Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  stops: [0, 0.45, 0.78, 1],
-                  colors: [
-                    Color(0xFF256F92),
-                    Color(0xFF3988B6),
-                    Color(0xFF4AA8C4),
-                    Color(0xFF86D4F8),
-                  ],
-                ),
+                color: const Color(0xFF3988B6),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: AppColors.secondary.withValues(alpha: 0.65),
@@ -143,18 +133,6 @@ class _NoticeCardState extends State<_NoticeCard>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Mint-to-sky accent line on the top edge.
-                  Container(
-                    height: 3,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.primary, AppColors.secondary],
-                      ),
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(14),
-                      ),
-                    ),
-                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
