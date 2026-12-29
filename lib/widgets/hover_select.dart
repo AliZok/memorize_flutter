@@ -46,6 +46,10 @@ class HoverSelect extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final double height;
 
+  /// Trigger gradient override (profile active level:
+  /// teal -> sky, Ali 30 Dec 2026 web parity).
+  final List<Color>? triggerColors;
+
   const HoverSelect({
     super.key,
     required this.options,
@@ -53,6 +57,7 @@ class HoverSelect extends StatefulWidget {
     this.loading = false,
     required this.onChanged,
     this.height = 48,
+    this.triggerColors,
   });
 
   @override
@@ -170,10 +175,12 @@ class _HoverSelectState extends State<HoverSelect> {
     return Container(
       height: widget.height,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.text2, AppColors.loadingStart],
+          colors:
+              widget.triggerColors ??
+              const [AppColors.text2, AppColors.loadingStart],
         ),
         borderRadius: BorderRadius.circular(7),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),

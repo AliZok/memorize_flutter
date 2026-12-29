@@ -130,7 +130,7 @@ class _QuizHistoryPainter extends CustomPainter {
 
     // Gridlines + percent labels at 0 / 50 / 100.
     final gridPaint = Paint()
-      ..color = const Color(0xFFD6F0FD)
+      ..color = const Color(0xFFBAE6FD)
       ..strokeWidth = 1;
     for (final pct in [0, 50, 100]) {
       final y = topPad + plotH * (1 - pct / 100);
@@ -165,7 +165,7 @@ class _QuizHistoryPainter extends CustomPainter {
       area.close();
       canvas.drawPath(
         area,
-        Paint()..color = const Color(0xFF86D4F8).withValues(alpha: 0.25),
+        Paint()..color = const Color(0xFF38BDF8).withValues(alpha: 0.20),
       );
       final line = Path()..moveTo(points.first.dx, points.first.dy);
       for (final point in points.skip(1)) {
@@ -174,7 +174,7 @@ class _QuizHistoryPainter extends CustomPainter {
       canvas.drawPath(
         line,
         Paint()
-          ..color = AppColors.text2
+          ..color = const Color(0xFF0891B2)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
           ..strokeJoin = StrokeJoin.round
@@ -187,7 +187,10 @@ class _QuizHistoryPainter extends CustomPainter {
       canvas.drawCircle(
         points[i],
         isLatest ? 6 : 4.5,
-        Paint()..color = isLatest ? const Color(0xFF7CB342) : AppColors.text2,
+        Paint()
+          ..color = isLatest
+              ? const Color(0xFF0369A1)
+              : const Color(0xFF14B8A6),
       );
       canvas.drawCircle(
         points[i],
