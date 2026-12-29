@@ -13,6 +13,7 @@ import '../services/meanings_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import 'fa_text.dart';
+import 'playlist_thumb.dart';
 
 // Learner-facing phrase card, mirroring the web PhraseCard as a
 // client sees it: title, picture, the play / Persian voice
@@ -416,11 +417,12 @@ class _PhraseCardState extends State<PhraseCard>
                 child: ListView.builder(
                   shrinkWrap: true,
                   itemCount: playlists.length,
+                  // Covers in the word playlist dropdown (Ali,
+                  // 30 Dec 2026, web parity): each playlist
+                  // shows its own cover picture, like the
+                  // category dropdown and the web word card.
                   itemBuilder: (_, i) => ListTile(
-                    leading: const Icon(
-                      Icons.subdirectory_arrow_right,
-                      color: AppColors.text2,
-                    ),
+                    leading: PlaylistThumb(playlist: playlists[i], size: 36),
                     title: FaText(playlists[i].title),
                     onTap: () =>
                         Navigator.of(sheetContext).pop(playlists[i].id),
