@@ -570,28 +570,19 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
-    final s = S.of(context);
     return Scaffold(
-      // Same background as the profile page (Ali, 24 Dec 2026).
-      backgroundColor: const Color(0xFFEAF8FF),
-      // Start Quiz is pinned HERE, in the Scaffold bottom
-      // area above the bottom nav — not inside the scrolling
-      // setup list, where a Spacer collapsed and the button
-      // never reached the bottom (Ali, 26 Dec 2026).
+      // Quiz page colours (Ali, 30 Dec 2026, web parity):
+      // mint #cfffeb -> sky #e8f7ff -> white, distinct from
+      // the profile turquoise/sky. Painted as a gradient
+      // behind the body below; scaffold stays white.
+      backgroundColor: Colors.white,
+      // Start Quiz is NOT pinned/floating here any more
+      // (Ali, 30 Dec 2026): it sits static at the bottom of
+      // the setup page content, same width as the cards and
+      // other items, and scrolls with the page.
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_phase == _QuizPhase.setup)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              child: SubmitButton(
-                onPressed: _loadingSetup || _poolWithPicture < minPool
-                    ? null
-                    : _startQuiz,
-                loading: _startingQuiz,
-                child: FaText(s.startQuiz),
-              ),
-            ),
           CollapsibleMobileBottomNav(
             visible: _navVisible,
             child: MobileBottomNav(
@@ -621,30 +612,40 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
           ),
         ],
       ),
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () => setState(() => _navVisible = !_navVisible),
-        child: SafeArea(
-          bottom: true,
-          child: Column(
-            children: [
-              // No small duplicate quiz title above the big
-              // one (Ali, 26 Dec 2026): the setup page keeps
-              // only the big centred PageTitle.
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            stops: [0, 0.45, 1],
+            colors: [Color(0xFFCFFFEB), Color(0xFFE8F7FF), Colors.white],
+          ),
+        ),
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => setState(() => _navVisible = !_navVisible),
+          child: SafeArea(
+            bottom: true,
+            child: Column(
+              children: [
+                // No small duplicate quiz title above the big
+                // one (Ali, 26 Dec 2026): the setup page keeps
+                // only the big centred PageTitle.
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    child: switch (_phase) {
+                      _QuizPhase.setup => _buildSetup(provider),
+                      _QuizPhase.quiz => _buildQuizStage(),
+                      _QuizPhase.result => _buildResult(),
+                    },
                   ),
-                  child: switch (_phase) {
-                    _QuizPhase.setup => _buildSetup(provider),
-                    _QuizPhase.quiz => _buildQuizStage(),
-                    _QuizPhase.result => _buildResult(),
-                  },
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -667,110 +668,128 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 4),
-              PageTitle(s.quiz, color: AppColors.loadingStart),
-              const SizedBox(height: 34),
-              if (_error != null)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFDECEA),
-                    borderRadius: BorderRadius.circular(4),
+          child: IntrinsicHeight(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 4),
+                PageTitle(s.quiz, color: AppColors.loadingStart),
+                const SizedBox(height: 34),
+                if (_error != null)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDECEA),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: FaText(
+                      _error!,
+                      style: const TextStyle(color: Color(0xFFC62828)),
+                    ),
                   ),
-                  child: FaText(
-                    _error!,
-                    style: const TextStyle(color: Color(0xFFC62828)),
-                  ),
+                HoverSelect(
+                  height: 52,
+                  value: _scope,
+                  loading: _loadingSetup,
+                  options: [
+                    HoverSelectOption(
+                      value: 'all',
+                      label: s.allPhrases,
+                      note: '(${_picturedCount(provider.phrases)})',
+                    ),
+                    for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
+                      HoverSelectOption(
+                        value: 'level:$level',
+                        label: s.level(level),
+                        note:
+                            '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
+                      ),
+                    if (provider.canManage)
+                      HoverSelectOption(
+                        value: 'level:none',
+                        label: s.level(s.noneLevel),
+                        note:
+                            '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
+                      ),
+                    HoverSelectOption(
+                      value: 'level:C2',
+                      label: s.level('C2'),
+                      note: s.comingSoon,
+                      disabled: true,
+                    ),
+                    ...provider.playlists.map(
+                      (p) => HoverSelectOption(
+                        value: 'playlist:${p.id}',
+                        label: s.playlistLabel(p.title),
+                        note:
+                            '(${_picturedCount(provider.phrasesForPlaylist(p.id))})',
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    // Loading first, then the data work: the bar below
+                    // (and on the clicked option) paints before
+                    // _refreshSetupInfo fetches anything.
+                    setState(() {
+                      _loadingSetup = true;
+                      _scope = v;
+                    });
+                    _refreshSetupInfo();
+                  },
                 ),
-              HoverSelect(
-                height: 52,
-                value: _scope,
-                loading: _loadingSetup,
-                options: [
-                  HoverSelectOption(
-                    value: 'all',
-                    label: s.allPhrases,
-                    note: '(${_picturedCount(provider.phrases)})',
-                  ),
-                  for (final level in ['A1', 'A2', 'B1', 'B2', 'C1'])
-                    HoverSelectOption(
-                      value: 'level:$level',
-                      label: s.level(level),
-                      note:
-                          '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == level).toList())})',
-                    ),
-                  if (provider.canManage)
-                    HoverSelectOption(
-                      value: 'level:none',
-                      label: s.level(s.noneLevel),
-                      note:
-                          '(${_picturedCount(provider.phrases.where((p) => p.normalizedLevel == 'none').toList())})',
-                    ),
-                  HoverSelectOption(
-                    value: 'level:C2',
-                    label: s.level('C2'),
-                    note: s.comingSoon,
-                    disabled: true,
-                  ),
-                  ...provider.playlists.map(
-                    (p) => HoverSelectOption(
-                      value: 'playlist:${p.id}',
-                      label: s.playlistLabel(p.title),
-                      note:
-                          '(${_picturedCount(provider.phrasesForPlaylist(p.id))})',
-                    ),
-                  ),
+                // No sentences under the dropdown (Ali, 26 Dec
+                // 2026): the pool-info and need-four lines were
+                // removed; only the loading bar stays.
+                if (_loadingSetup) ...[
+                  const SizedBox(height: 12),
+                  const LoadingProgressBar(rounded: true),
                 ],
-                onChanged: (v) {
-                  // Loading first, then the data work: the bar below
-                  // (and on the clicked option) paints before
-                  // _refreshSetupInfo fetches anything.
-                  setState(() {
-                    _loadingSetup = true;
-                    _scope = v;
-                  });
-                  _refreshSetupInfo();
-                },
-              ),
-              // No sentences under the dropdown (Ali, 26 Dec
-              // 2026): the pool-info and need-four lines were
-              // removed; only the loading bar stays.
-              if (_loadingSetup) ...[
+                const SizedBox(height: 20),
+                // Method selector (Ali, 28 Dec 2026): pick the
+                // list above, then picture or dictation here.
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MethodTile(
+                        icon: Icons.image_outlined,
+                        label: s.pictureQuiz,
+                        selected: _method == _QuizMethod.picture,
+                        onTap: () =>
+                            setState(() => _method = _QuizMethod.picture),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _MethodTile(
+                        icon: Icons.spellcheck,
+                        label: s.dictationQuiz,
+                        selected: _method == _QuizMethod.dictation,
+                        onTap: () =>
+                            setState(() => _method = _QuizMethod.dictation),
+                      ),
+                    ),
+                  ],
+                ),
+                // Static start button at the page bottom (Ali,
+                // 30 Dec 2026): in the page flow, not floating
+                // or pinned; the Spacer only fills leftover
+                // height on tall screens, and on short screens
+                // the button scrolls with the content. Width =
+                // the setup column width, exactly like the
+                // dropdown and method cards above it.
+                const Spacer(),
+                const SizedBox(height: 28),
+                SubmitButton(
+                  onPressed: _loadingSetup || _poolWithPicture < minPool
+                      ? null
+                      : _startQuiz,
+                  loading: _startingQuiz,
+                  child: FaText(s.startQuiz),
+                ),
                 const SizedBox(height: 12),
-                const LoadingProgressBar(rounded: true),
               ],
-              const SizedBox(height: 20),
-              // Method selector (Ali, 28 Dec 2026): pick the
-              // list above, then picture or dictation here.
-              Row(
-                children: [
-                  Expanded(
-                    child: _MethodTile(
-                      icon: Icons.image_outlined,
-                      label: s.pictureQuiz,
-                      selected: _method == _QuizMethod.picture,
-                      onTap: () =>
-                          setState(() => _method = _QuizMethod.picture),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MethodTile(
-                      icon: Icons.spellcheck,
-                      label: s.dictationQuiz,
-                      selected: _method == _QuizMethod.dictation,
-                      onTap: () =>
-                          setState(() => _method = _QuizMethod.dictation),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
-            ],
+            ),
           ),
         ),
       ),
