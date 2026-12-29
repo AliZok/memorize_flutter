@@ -90,7 +90,13 @@ class _LoadingLayerState extends State<LoadingLayer>
     super.dispose();
   }
 
-  Widget _row(List<String> letters, int offset) {
+  // Both rows navy (Ali, 30 Dec 2026): «Me!» is exactly the
+  // same colour as «Memorize» — no green/teal accent on Me.
+  Widget _row(
+    List<String> letters,
+    int offset, {
+    Color color = AppColors.navy,
+  }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -101,13 +107,15 @@ class _LoadingLayerState extends State<LoadingLayer>
               position: _offsets[offset + i],
               child: FaText(
                 letters[i],
-                style: const TextStyle(
+                style: TextStyle(
                   // Web .loading-title is 4rem (64px).
                   fontSize: 64,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.navy,
+                  color: color,
                   height: 1.15,
-                  shadows: [Shadow(color: Color(0x99FFFFFF), blurRadius: 20)],
+                  shadows: const [
+                    Shadow(color: Color(0x99FFFFFF), blurRadius: 20),
+                  ],
                 ),
               ),
             ),
@@ -178,7 +186,7 @@ class _LoadingLayerState extends State<LoadingLayer>
             _logo(),
             const SizedBox(height: 20),
             _row(_row1, 0),
-            _row(_row2, _row1.length),
+            _row(_row2, _row1.length, color: AppColors.navy),
           ],
         ),
       ),
