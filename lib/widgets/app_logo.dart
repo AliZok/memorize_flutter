@@ -12,7 +12,14 @@ class AppLogo extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
 
-  const AppLogo({super.key, this.onTap, this.size = 40});
+  /// Fired (after the current frame) once the logo image
+  /// has loaded and painted its first frame. The full-page
+  /// loading uses it to start the logo's expand-from-centre
+  /// animation only when the icon is actually there
+  /// (Ali, 30 Dec 2026).
+  final VoidCallback? onLoaded;
+
+  const AppLogo({super.key, this.onTap, this.size = 40, this.onLoaded});
 
   static final _logoBytes = base64Decode(_appLogoBase64);
 
@@ -31,6 +38,14 @@ class AppLogo extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.contain,
+            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+              if (frame != null && onLoaded != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  onLoaded?.call();
+                });
+              }
+              return child;
+            },
           ),
         ),
       ),

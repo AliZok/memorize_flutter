@@ -1,7 +1,18 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import 'app_logo.dart';
 import 'fa_text.dart';
 
+/// Full-page animated "Memorize Me" loading (Ali, 30 Dec
+/// 2026), redesigned in the site theme — mint -> sky ->
+/// teal — instead of the old navy gradient that did not
+/// match the theme. The logo sits ABOVE the letter
+/// animation and, once the icon has loaded, opens like a
+/// square from the centre: width 0 -> ~80 logical px.
+/// While this layer shows, no progress bar is shown with
+/// it (see player_screen). Loading-first: this is the
+/// first thing painted while provider.isLoading, and it
+/// stays until the data is on page.
 class LoadingLayer extends StatefulWidget {
   const LoadingLayer({super.key});
 
@@ -13,6 +24,7 @@ class _LoadingLayerState extends State<LoadingLayer>
     with TickerProviderStateMixin {
   static const _row1 = ['M', 'e', 'm', 'o', 'r', 'i', 'z', 'e'];
   static const _row2 = ['M', 'e', '!'];
+  bool _logoLoaded = false;
   late final List<AnimationController> _controllers;
   late final List<Animation<double>> _opacities;
   late final List<Animation<Offset>> _offsets;
@@ -93,14 +105,47 @@ class _LoadingLayerState extends State<LoadingLayer>
                   // Web .loading-title is 4rem (64px).
                   fontSize: 64,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+                  color: AppColors.navy,
                   height: 1.15,
-                  shadows: [Shadow(color: Color(0x80FFFFFF), blurRadius: 20)],
+                  shadows: [Shadow(color: Color(0x99FFFFFF), blurRadius: 20)],
                 ),
               ),
             ),
           ),
       ],
+    );
+  }
+
+  /// Logo above the animation: a square that opens from
+  /// the centre, width 0 -> 80, once the icon has loaded.
+  /// The 80px height is always reserved, so the letters
+  /// below never jump while it opens.
+  Widget _logo() {
+    return SizedBox(
+      height: 80,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        width: _logoLoaded ? 80 : 0,
+        height: 80,
+        child: ClipRect(
+          child: OverflowBox(
+            minWidth: 80,
+            maxWidth: 80,
+            minHeight: 80,
+            maxHeight: 80,
+            alignment: Alignment.center,
+            child: AppLogo(
+              size: 80,
+              onLoaded: () {
+                if (mounted && !_logoLoaded) {
+                  setState(() => _logoLoaded = true);
+                }
+              },
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -110,20 +155,31 @@ class _LoadingLayerState extends State<LoadingLayer>
       width: double.infinity,
       height: double.infinity,
       decoration: const BoxDecoration(
+        // Site theme (Ali, 30 Dec 2026): mint primary
+        // #cfffeb -> sky secondary #86d4f8 -> teal
+        // #3988b6, the same family as the lists wrapper
+        // and notifications, replacing the old navy
+        // loading gradient.
         gradient: LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          // CSS `linear-gradient(83deg, ...)` points 83deg clockwise from
-          // "up" — i.e. 7deg below horizontal. A plain 83deg rotation in
-          // Flutter would make it nearly vertical.
-          transform: GradientRotation(-7 * 3.14159 / 180),
-          colors: [AppColors.loadingStart, AppColors.loadingEnd],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary,
+            AppColors.secondary,
+            AppColors.noticeTeal,
+          ],
+          stops: [0, 0.55, 1],
         ),
       ),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [_row(_row1, 0), _row(_row2, _row1.length)],
+          children: [
+            _logo(),
+            const SizedBox(height: 20),
+            _row(_row1, 0),
+            _row(_row2, _row1.length),
+          ],
         ),
       ),
     );

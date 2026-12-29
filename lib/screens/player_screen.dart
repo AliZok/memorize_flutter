@@ -9,7 +9,6 @@ import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/loading_layer.dart';
-import '../widgets/loading_progress_bar.dart';
 import '../widgets/mobile_bottom_nav.dart';
 import '../widgets/playlist_dropdown.dart';
 import '../widgets/playlist_thumb.dart';
@@ -457,15 +456,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   }),
                 ),
               ),
-              if (provider.isLoading) ...[
+              // Full-page animated loading only (Ali, 30 Dec
+              // 2026): while it shows, the progress bar must
+              // NOT show on top of it.
+              if (provider.isLoading)
                 const Positioned.fill(child: LoadingLayer()),
-                const Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: LoadingProgressBar(),
-                ),
-              ],
             ],
           ),
         ),
