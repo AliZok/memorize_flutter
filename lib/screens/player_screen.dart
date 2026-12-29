@@ -104,9 +104,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _openQuiz() {
-    Navigator.of(
-      context,
-    ).push(slideFromLeftRoute(QuizScreen(onNavigate: _onNavTap)));
+    Navigator.of(context)
+        .push(slideFromLeftRoute(QuizScreen(onNavigate: _onNavTap)));
   }
 
   void _openAccount() {
@@ -145,129 +144,108 @@ class _PlayerScreenState extends State<PlayerScreen> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Sticky player bar directly above the bottom nav
-          // (Ali, 24 Dec 2026): prev / random / the same one
-          // play-pause button (centred) / next, relocated.
-          // Bar +5dp taller with widths scaled in proportion
-          // (Ali, 25 Dec 2026): 72->77, side 48->51, play 56->60.
-          // Bar height doubled, play/prev/next ~15% wider
-          // (Ali, 27 Dec 2026): 77->154, prev/next 51->59,
-          // play 60->69; shuffle/dropdown unchanged.
-          // Prev/next another 20% bigger (Ali, 28 Dec 2026):
-          // 59->71, icon 35->42; play/shuffle/dropdown
-          // unchanged. Side padding/gap shrink on narrow
-          // phones so the groups never overlap play. Page
-          // background = bar background (titleBg) everywhere,
-          // including under the picture.
-          // from the top-left stack, the controls dropdown and
-          // the bottom-corner arrows. Shown on the phrase
-          // display; the trays get the full height above the nav.
+          // Play dock (Ali, 30 Dec 2026, web parity): playlist
+          // + play + shuffle, every button the SAME square
+          // size (56 in the app, 70 on web desktop), inside a
+          // rounded-rectangle wrapper with very low opacity
+          // seen like a soft shadow. Prev/next are the big
+          // half-opacity arrows on the picture sides, exactly
+          // double the dock buttons, like the web. Immersive:
+          // tapping empty space slides dock + bottom nav away
+          // — only picture, phrase and arrows remain; tapping
+          // empty space again brings everything back.
           if (!_categoriesOpen && !_playlistOpen)
-            // When the app toolbar slides away, its bottom
-            // safe-area inset collapses with it, which used
-            // to drop this player bar UNDER the Android
-            // system navigation bar (Ali, 26 Dec 2026). The
-            // toolbar leaves the frame, but the player bar
-            // stops at the system bar: it grows by exactly
-            // the system bottom inset (animated with the
-            // toolbar) and keeps its controls in the top
-            // 154dp, fully visible and tappable above the
-            // system bar. Toolbar back = inset back to 0,
-            // player bar above the toolbar again.
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeInOut,
-              height:
-                  154 +
-                  (_navVisible ? 0 : MediaQuery.of(context).viewPadding.bottom),
-              padding: EdgeInsets.only(
-                bottom: _navVisible
-                    ? 0
-                    : MediaQuery.of(context).viewPadding.bottom,
-              ),
-              color: AppColors.titleBg,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // Fixed widths: prev/next 71 + shuffle/dropdown
-                  // 51 each side + play 69 = 313. Whatever width
-                  // is left becomes side padding + gap (normally
-                  // 8 + 6), shrinking on narrow phones instead
-                  // of overlapping the centred play button.
-                  final avail = ((constraints.maxWidth - 313) / 2).clamp(
-                    2.0,
-                    14.0,
-                  );
-                  final gap = avail / 2 > 6 ? 6.0 : avail / 2;
-                  final sidePad = avail - gap;
-                  return Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: EdgeInsets.only(left: sidePad),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _SideButton(
-                                icon: Icons.chevron_left,
-                                size: 71,
-                                iconSize: 42,
-                                blueTint: true,
-                                onTap: () =>
-                                    provider.goToPrevious(playMain: true),
-                              ),
-                              SizedBox(width: gap),
-                              _SideButton(
-                                icon: Icons.shuffle,
-                                playing: provider.isRandom,
-                                onTap: provider.toggleRandom,
+            ClipRect(
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                heightFactor: _navVisible ? 1 : 0,
+                child: AnimatedSlide(
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeInOut,
+                  offset: _navVisible ? Offset.zero : const Offset(0, 1),
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 450),
+                    opacity: _navVisible ? 1 : 0,
+                    child: IgnorePointer(
+                      ignoring: !_navVisible,
+                      child: Container(
+                        color: AppColors.titleBg,
+                        padding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
+                        alignment: Alignment.center,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0x140B307B),
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x290B307B),
+                                blurRadius: 44,
+                                offset: Offset(0, 18),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                      _SideButton(
-                        icon: Icons.play_arrow,
-                        size: 69,
-                        iconSize: 35,
-                        playing: provider.isAutoplay && !provider.isUserPaused,
-                        onTap: provider.togglePlay,
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Padding(
-                          padding: EdgeInsets.only(right: sidePad),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Playlist dropdown on the player bar
-                              // (Ali, 25 Dec 2026): switch the active
-                              // playlist right here, same 51dp square
-                              // + chevron as web mobile; menu opens
-                              // upward, overview item opens the tray.
                               PlaylistDropdownButton(
-                                size: 51,
+                                size: 56,
                                 menuAbove: true,
                                 showChevron: true,
                                 onOpenOverview: () =>
                                     setState(() => _playlistOpen = true),
                               ),
-                              SizedBox(width: gap),
+                              const SizedBox(width: 16),
                               _SideButton(
-                                icon: Icons.chevron_right,
-                                size: 71,
-                                iconSize: 42,
-                                blueTint: true,
-                                onTap: () => provider.goToNext(playMain: true),
+                                icon: Icons.play_arrow,
+                                size: 56,
+                                iconSize: 34,
+                                active:
+                                    provider.isAutoplay &&
+                                    !provider.isUserPaused,
+                                activeGradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF86D4F8),
+                                    Color(0xFFCFFFEB),
+                                  ],
+                                ),
+                                onTap: provider.togglePlay,
+                              ),
+                              const SizedBox(width: 16),
+                              Tooltip(
+                                richMessage: WidgetSpan(
+                                  child: FaText(S.of(context).shufflePlay),
+                                ),
+                                child: _SideButton(
+                                  icon: Icons.shuffle,
+                                  size: 56,
+                                  iconSize: 34,
+                                  active: provider.isRandom,
+                                  activeGradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFFCFFFEB),
+                                      Color(0xFF86D4F8),
+                                    ],
+                                  ),
+                                  onTap: provider.toggleRandom,
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  );
-                },
+                    ),
+                  ),
+                ),
               ),
             ),
           CollapsibleMobileBottomNav(
@@ -277,6 +255,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
               isLoggedIn: auth.isLoggedIn,
               onTap: _onNavTap,
             ),
+          ),
+          // Immersive/nav hidden: reserve the system bottom
+          // inset so nothing drops under the Android bar.
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOut,
+            height: _navVisible ? 0 : MediaQuery.of(context).viewPadding.bottom,
           ),
         ],
       ),
@@ -409,6 +394,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                   ),
                 ),
+              // Prev/next arrows (Ali, 30 Dec 2026, web
+              // parity): exactly double the 56 dock buttons
+              // (112 square, radius 24), half opacity; on
+              // press/hover only the background tints sky and
+              // opacity rises — the icon colour never changes.
+              // They stay in immersive mode with the picture
+              // and phrase.
+              if (!_categoriesOpen && !_playlistOpen) ...[
+                Positioned(
+                  left: 8,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _ArrowButton(
+                      icon: Icons.chevron_left,
+                      onTap: () => provider.goToPrevious(playMain: true),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 8,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _ArrowButton(
+                      icon: Icons.chevron_right,
+                      onTap: () => provider.goToNext(playMain: true),
+                    ),
+                  ),
+                ),
+              ],
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOut,
@@ -461,48 +477,110 @@ class _PlayerScreenState extends State<PlayerScreen> {
 class _SideButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
-  final bool playing;
+  final bool active;
   final double size;
   final double iconSize;
-
-  /// Prev/next (Ali, 25 Dec 2026): a little of the app theme
-  /// blue, keeping the same low opacity as before.
-  final bool blueTint;
+  final Gradient? activeGradient;
 
   const _SideButton({
     required this.icon,
     required this.onTap,
-    this.playing = false,
-    this.size = 51,
-    this.iconSize = 30,
-    this.blueTint = false,
+    this.active = false,
+    this.size = 56,
+    this.iconSize = 34,
+    this.activeGradient,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: playing
-          ? AppColors.playGreenBg
-          : blueTint
-          ? AppColors.secondary.withValues(alpha: 0.22)
-          : AppColors.sideBtn,
-      // Square buttons, per Ali — no rounded-xl here.
-      borderRadius: BorderRadius.circular(4),
-      elevation: 8,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
-        child: SizedBox(
-          width: size,
-          height: size,
+    // Active play/shuffle (Ali, 30 Dec 2026, web parity):
+    // soft sky-mint gradient (play sky->mint, shuffle
+    // mint->sky), navy icon, NO border and NO ring.
+    // Inactive keeps the web side-button look: #42424238
+    // background, grey #989898 icon, square radius 12.
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: active ? activeGradient : null,
+        color: active ? null : AppColors.sideBtn,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: active
+            ? const [
+                BoxShadow(
+                  color: Color(0x7386D4F8),
+                  blurRadius: 22,
+                  offset: Offset(0, 8),
+                ),
+              ]
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
           child: Icon(
             icon,
-            color: playing
-                ? AppColors.playGreenIcon
-                : blueTint
-                ? AppColors.secondary.withValues(alpha: 0.9)
-                : AppColors.grayIcon,
+            color: active ? const Color(0xFF123A63) : AppColors.grayIcon,
             size: iconSize,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Big prev/next arrow (Ali, 30 Dec 2026): 112 square (double
+/// the dock buttons), radius 24, half opacity; pressed/hover
+/// raises opacity and tints only the background sky — the
+/// #1173c6 icon colour stays exactly as-is.
+class _ArrowButton extends StatefulWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _ArrowButton({required this.icon, required this.onTap});
+
+  @override
+  State<_ArrowButton> createState() => _ArrowButtonState();
+}
+
+class _ArrowButtonState extends State<_ArrowButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _pressed = true),
+      onExit: (_) => setState(() => _pressed = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: _pressed ? 0.75 : 0.5,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 112,
+            height: 112,
+            decoration: BoxDecoration(
+              color: _pressed
+                  ? const Color(0x7386D4F8)
+                  : Colors.white.withValues(alpha: 0.75),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: _pressed
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x471173C6),
+                        blurRadius: 34,
+                        offset: Offset(0, 14),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Icon(widget.icon, size: 80, color: const Color(0xFF1173C6)),
           ),
         ),
       ),
