@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 import '../services/language_service.dart';
 import '../theme/app_colors.dart';
+import 'category_icon.dart';
 import 'playlist_thumb.dart';
 import 'fa_text.dart';
 
@@ -45,6 +46,24 @@ class PlaylistDropdownButton extends StatelessWidget {
     // 18 Dec 2026). The menu item itself is gone by then, so
     // the button is the control that carries the spinner.
     final switching = provider.isAnyPlaylistSelectPending;
+    // No cover picture (Ali, 30 Dec 2026): the bare icon did not
+    // read as a button on the play page, so the no-cover state
+    // gets a clear button face below. Same icon PlaylistThumb
+    // would show: the matching category's icon, else queue_music.
+    final hasCover =
+        selected != null &&
+        selected.image != null &&
+        selected.image!.isNotEmpty;
+    IconData noCoverIcon = Icons.queue_music;
+    if (selected != null && !hasCover) {
+      for (final c in provider.categories) {
+        if (c.title.trim().toLowerCase() ==
+            selected.title.trim().toLowerCase()) {
+          noCoverIcon = categoryIcon(c.id);
+          break;
+        }
+      }
+    }
 
     return Tooltip(
       richMessage: WidgetSpan(child: FaText(S.of(context).playlists)),
@@ -152,36 +171,35 @@ class PlaylistDropdownButton extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(7),
-            border: Border.all(
-              color: selected != null
-                  ? const Color(0xA6C6FF50)
-                  : const Color(0x473988B6),
-              width: 1.5,
-            ),
+            // No-cover: radius 12 and the active play button's
+            // soft sky shadow, no border/ring, exactly like the
+            // adjacent dock controls. With a cover, unchanged.
+            borderRadius: BorderRadius.circular(hasCover ? 7 : 12),
+            border: hasCover
+                ? Border.all(color: const Color(0xA6C6FF50), width: 1.5)
+                : null,
+            boxShadow: hasCover
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x7386D4F8),
+                      blurRadius: 22,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
           ),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (selected != null)
+              if (selected != null && hasCover)
                 PlaylistThumb(playlist: selected, size: size)
               else
-                Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0x4CFFFFFF),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: const Icon(
-                    Icons.queue_music,
-                    color: Color(0xFF3988B6),
-                    size: 28,
-                  ),
-                ),
+                _NoCoverPlaylistFace(icon: noCoverIcon, size: size),
               if (switching)
                 Container(
                   decoration: BoxDecoration(
                     color: const Color(0x66000000),
-                    borderRadius: BorderRadius.circular(7),
+                    borderRadius: BorderRadius.circular(hasCover ? 7 : 12),
                   ),
                   child: const Center(
                     child: SizedBox(
@@ -213,6 +231,71 @@ class PlaylistDropdownButton extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Button face for a playlist with no cover picture (Ali,
+// 30 Dec 2026): «فقط یه آیکون نشون میده و انگار دکمه نیست...
+// اون رو یه دکمه نشون بده با اون آیکون». Same square size and
+// position as the cover version; sky -> mint gradient and navy
+// icon like the active play/shuffle dock buttons beside it.
+// Hover deepens the gradient, pressing also scales it down a
+// touch. Listener/MouseRegion only observe the pointer, so the
+// PopupMenuButton above still owns the tap and opens the menu
+// exactly as before.
+class _NoCoverPlaylistFace extends StatefulWidget {
+  final IconData icon;
+  final double size;
+
+  const _NoCoverPlaylistFace({required this.icon, required this.size});
+
+  @override
+  State<_NoCoverPlaylistFace> createState() => _NoCoverPlaylistFaceState();
+}
+
+class _NoCoverPlaylistFaceState extends State<_NoCoverPlaylistFace> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _hovered || _pressed;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() {
+        _hovered = false;
+        _pressed = false;
+      }),
+      child: Listener(
+        onPointerDown: (_) => setState(() => _pressed = true),
+        onPointerUp: (_) => setState(() => _pressed = false),
+        onPointerCancel: (_) => setState(() => _pressed = false),
+        child: AnimatedScale(
+          scale: _pressed ? 0.96 : 1,
+          duration: const Duration(milliseconds: 120),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: active
+                    ? const [AppColors.checkOn, AppColors.secondary]
+                    : const [AppColors.secondary, AppColors.primary],
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              widget.icon,
+              color: const Color(0xFF123A63),
+              size: widget.size * 0.61,
+            ),
           ),
         ),
       ),
