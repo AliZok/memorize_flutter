@@ -447,6 +447,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       title: s.yourLevel,
                       subtitle: s.yourLevelSub,
                       child: HoverSelect(
+                        // Active level teal -> sky (Ali, 30 Dec
+                        // 2026, web .level-chip--active).
+                        triggerColors: const [
+                          Color(0xFF0D9488),
+                          Color(0xFF38BDF8),
+                        ],
                         value: app.selectedLevel,
                         options: [
                           for (final option in app.visibleLevelOptions)
