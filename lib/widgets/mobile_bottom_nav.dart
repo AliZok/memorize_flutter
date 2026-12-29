@@ -28,16 +28,13 @@ class MobileBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final items = <({IconData icon, String label})>[
-      // Home is a normal icon + label item again, like the
-      // others — not the full-slot logo (Ali, 28 Dec 2026).
-      // Filled house when active, outlined when not.
-      (
-        icon: activeIndex == 0 ? Icons.home : Icons.home_outlined,
-        label: s.home,
-      ),
+      // Play destination (Ali, 30 Dec 2026): «یادگیری» with the
+      // play icon, exactly like the web main menu's first item
+      // (mdi-play + learning); active item stays #D6F0FD below.
+      (icon: Icons.play_arrow, label: s.learning),
       (icon: Icons.grid_view, label: s.phrases),
       (icon: Icons.queue_music, label: s.playlists),
-      (icon: Icons.quiz, label: s.quiz),
+      (icon: Icons.school, label: s.quiz),
       (
         icon: isLoggedIn ? Icons.account_circle : Icons.login,
         // Logged out, the toolbar shows Login, not Profile

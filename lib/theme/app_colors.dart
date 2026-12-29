@@ -27,7 +27,8 @@ class AppColors {
   static const Color closePink = Color(0x2BEC55A5);
   static const Color addPlaylist = Color(0xFF8DEDFF);
   static const Color cardTint = Color(0x26081153);
-  static const Color checkOn = Color(0xFF70FFE9);
+  // Web checked category-playlist colour #82f2ff (30 Dec 2026).
+  static const Color checkOn = Color(0xFF82F2FF);
   static const Color saveBtn = Color(0xFF8ADAF0);
 
   // Playlists page identity (Ali, 25 Dec 2026): a Lime Fresh

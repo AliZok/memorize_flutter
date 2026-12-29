@@ -16,13 +16,15 @@ import 'local_storage_service.dart';
 ///    UI language and does not swap voices yet.
 class LanguageService extends ChangeNotifier {
   LanguageService() {
-    _uiLanguage =
-        LocalStorageService.getSetting('ui_language', defaultValue: 'fa')
-            as String;
+    _uiLanguage = LocalStorageService.getSetting(
+      'ui_language',
+      defaultValue: 'fa',
+    ) as String;
     if (_uiLanguage != 'fa' && _uiLanguage != 'en') _uiLanguage = 'fa';
-    _pair =
-        LocalStorageService.getSetting('language_pair', defaultValue: 'fa-en')
-            as String;
+    _pair = LocalStorageService.getSetting(
+      'language_pair',
+      defaultValue: 'fa-en',
+    ) as String;
     if (_pair != 'fa-en') _pair = 'fa-en';
   }
 
@@ -66,6 +68,26 @@ class S {
   TextAlign get align => fa ? TextAlign.right : TextAlign.left;
 
   String get home => fa ? 'خانه' : 'Home';
+  // Main-menu / play destination (Ali, 30 Dec 2026): the web
+  // main menu calls /play «یادگیری» with a play icon.
+  String get learning => fa ? 'یادگیری' : 'Learning';
+  String get shufflePlay => fa ? 'پخش تصادفی' : 'Shuffle play';
+  // Category playlist dropdown, two parts (Ali, 30 Dec 2026),
+  // exact web strings.
+  String get newPlaylistFromCategory =>
+      fa ? 'پلی‌لیست جدید از این دسته' : 'New playlist from this category';
+  String get makeCategoryPlaylist =>
+      fa ? 'این دسته را پلی‌لیست کن' : 'Turn this category into a playlist';
+  String get addToExistingPlaylist =>
+      fa ? 'افزودن به پلی‌لیست موجود' : 'Add to existing playlist';
+  String addedToPlaylistNotice(String title) =>
+      fa ? 'به پلی‌لیست «$title» افزوده شد.' : 'Added to playlist "$title".';
+  String categoryPlaylistCreatedNotice(String title, int count) => fa
+      ? 'پلی‌لیست «$title» ساخته شد و $count عبارت به آن افزوده شد.'
+      : 'Playlist "$title" created with $count phrases.';
+  String categoryPlaylistExistsNotice(String title) => fa
+      ? 'پلی‌لیست «$title» از پیش وجود داشت و عبارت‌های تازه به آن افزوده شد.'
+      : 'Playlist "$title" already existed; new phrases were added.';
   // Ali, 26 Dec 2026: the Categories button is Phrases / عبارات.
   String get phrases => fa ? 'عبارات' : 'Phrases';
   String get searchPhrase => fa ? 'جستجوی عبارت...' : 'Search Phrase';
