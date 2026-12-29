@@ -8,7 +8,9 @@ import '../services/supabase_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/page_title.dart';
+import '../models/category.dart';
 import '../widgets/phrase_card.dart';
+import '../widgets/playlist_thumb.dart';
 import '../widgets/search_box.dart';
 import '../widgets/fa_text.dart';
 
@@ -189,6 +191,7 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             // Item 6: checkbox switches the category playlist
             // on/off; checked only while it is the active,
             // populated playlist.
+            category: c,
             hasPlaylist: provider.isCategoryPlaylistActive(c),
             tickPending: provider.isCategoryTogglePending(c.id),
             onTick: () => provider.toggleCategoryPlaylist(c),
@@ -323,6 +326,9 @@ class _CategoryCard extends StatelessWidget {
   // (hasPlaylist) only while that playlist is active.
   final bool hasPlaylist;
   final VoidCallback? onTick;
+  // The real category behind the card (null on the pseudo
+  // "No Category" card): drives the two-part playlist dropdown.
+  final Category? category;
   // Ali, 18 Dec 2026: while the tick action runs, a spinner
   // shows instead of the tick, inside this same box, and the
   // box ignores repeat taps until it succeeds or fails.
@@ -336,6 +342,7 @@ class _CategoryCard extends StatelessWidget {
     required this.onTap,
     this.hasPlaylist = false,
     this.onTick,
+    this.category,
     this.tickPending = false,
   });
 
@@ -370,56 +377,15 @@ class _CategoryCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (onTick != null)
+            if (onTick != null && category != null)
               Positioned(
                 top: 6,
                 right: 6,
-                child: Tooltip(
-                  richMessage: WidgetSpan(
-                    child: FaText(S.of(context).goToPlaylist),
-                  ),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    // Inner gesture wins: the tick never opens
-                    // the category. While pending it also absorbs
-                    // the tap, so repeat taps do nothing (and
-                    // never fall through to the card).
-                    onTap: tickPending ? () {} : onTick,
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: const Color(0x66000000),
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(
-                          color: hasPlaylist || tickPending
-                              ? AppColors.checkOn
-                              : const Color(0x66FFFFFF),
-                        ),
-                      ),
-                      // Spinner instead of the arrow while the
-                      // action runs (Ali, 18 Dec 2026), same
-                      // box, arrow-sized, in the arrow's colour.
-                      child: tickPending
-                          ? const Center(
-                              child: SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: AppColors.checkOn,
-                                ),
-                              ),
-                            )
-                          : Icon(
-                              Icons.subdirectory_arrow_right,
-                              size: 20,
-                              color: hasPlaylist
-                                  ? AppColors.checkOn
-                                  : Colors.white70,
-                            ),
-                    ),
-                  ),
+                child: _CategoryPlaylistButton(
+                  category: category!,
+                  hasPlaylist: hasPlaylist,
+                  tickPending: tickPending,
+                  onGuestTap: onTick!,
                 ),
               ),
           ],
@@ -582,6 +548,219 @@ class _PhraseSentenceSwitch extends StatelessWidget {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+}
+
+/// Category playlist dropdown (Ali, 30 Dec 2026, web parity):
+/// the subdirectory-arrow button on the category card opens a
+/// downward white menu in two separated parts — top
+/// «پلی‌لیست جدید از این دسته» / «این دسته را پلی‌لیست کن»
+/// with the category's own cover (mint-to-light-blue gradient
+/// item, same name + cover), then «افزودن به پلی‌لیست موجود»
+/// listing every existing playlist with its cover. Guests get
+/// no menu: the tap runs the old toggle, which shows the
+/// formal login notice first, exactly like the web.
+class _CategoryPlaylistButton extends StatelessWidget {
+  final Category category;
+  final bool hasPlaylist;
+  final bool tickPending;
+  final VoidCallback onGuestTap;
+
+  const _CategoryPlaylistButton({
+    required this.category,
+    required this.hasPlaylist,
+    required this.tickPending,
+    required this.onGuestTap,
+  });
+
+  Widget _box(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: const Color(0x66000000),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(
+          color: hasPlaylist || tickPending
+              ? AppColors.checkOn
+              : const Color(0x66FFFFFF),
+        ),
+      ),
+      child: tickPending
+          ? const Center(
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.checkOn,
+                ),
+              ),
+            )
+          : Icon(
+              Icons.subdirectory_arrow_right,
+              size: 20,
+              color: hasPlaylist ? AppColors.checkOn : Colors.white70,
+            ),
+    );
+  }
+
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+    child: FaText(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        color: Color(0xA60B307B),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
+    final s = S.of(context);
+    if (!provider.isLoggedIn || tickPending) {
+      return Tooltip(
+        richMessage: WidgetSpan(child: FaText(s.goToPlaylist)),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: tickPending ? () {} : onGuestTap,
+          child: _box(context),
+        ),
+      );
+    }
+    return Tooltip(
+      richMessage: WidgetSpan(child: FaText(s.goToPlaylist)),
+      child: PopupMenuButton<int>(
+        tooltip: '',
+        color: Colors.white,
+        elevation: 12,
+        // Opens downward from the button (Ali, 30 Dec 2026),
+        // never upward; 244 wide like the web menu.
+        offset: const Offset(-210, 40),
+        constraints: const BoxConstraints.tightFor(width: 244),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        onSelected: (value) {
+          // -1: turn this category into a playlist; otherwise a
+          // playlist id to add the whole category to. Loading
+          // first: the provider spins this button before work.
+          if (value == -1) {
+            provider.createCategoryPlaylist(category);
+            return;
+          }
+          for (final pl in provider.playlists) {
+            if (pl.id == value) {
+              provider.addCategoryToExistingPlaylist(category, pl);
+              break;
+            }
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem<int>(
+            enabled: false,
+            padding: EdgeInsets.zero,
+            child: _sectionTitle(s.newPlaylistFromCategory),
+          ),
+          PopupMenuItem<int>(
+            value: -1,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, Color(0xFFD6F0FD)],
+                ),
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: Row(
+                children: [
+                  if (category.image != null && category.image!.isNotEmpty)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: CachedNetworkImage(
+                        imageUrl: SupabaseService.getPublicUrl(category.image),
+                        width: 24,
+                        height: 24,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => const Icon(
+                          Icons.playlist_add,
+                          size: 20,
+                          color: Color(0x8C0B307B),
+                        ),
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.playlist_add,
+                      size: 20,
+                      color: Color(0x8C0B307B),
+                    ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FaText(
+                      s.makeCategoryPlaylist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0B307B),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const PopupMenuDivider(height: 8),
+          PopupMenuItem<int>(
+            enabled: false,
+            padding: EdgeInsets.zero,
+            child: _sectionTitle(s.addToExistingPlaylist),
+          ),
+          if (provider.playlists.isEmpty)
+            PopupMenuItem<int>(
+              enabled: false,
+              child: Center(
+                child: FaText(
+                  s.noPlaylistsYet,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF0B307B),
+                  ),
+                ),
+              ),
+            ),
+          ...provider.playlists.map(
+            (pl) => PopupMenuItem<int>(
+              value: pl.id,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  PlaylistThumb(playlist: pl, size: 24),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FaText(
+                      pl.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF112233),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        child: _box(context),
       ),
     );
   }

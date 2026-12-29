@@ -1387,9 +1387,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// is not selected; links to deactivated extras do not count.
   int playlistWordCount(Playlist playlist) {
     final oxfordIds = _oxfordIds;
-    return _visiblePlaylistPhraseIds(
-      playlist.id,
-    ).where(oxfordIds.contains).length;
+    return _visiblePlaylistPhraseIds(playlist.id)
+        .where(oxfordIds.contains)
+        .length;
   }
 
   Future<Map<int, int>>? _splitMergedCategoryPlaylistsFuture;
@@ -1865,6 +1865,105 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('Error toggling category playlist: $e');
       showNotice(_s.couldNotSwitchPlaylist(title));
+    } finally {
+      _isBusy = false;
+      _categoryTogglePending.remove(category.id);
+      notifyListeners();
+    }
+  }
+
+  /// Category phrases the user is looking at (selected level +
+  /// Phrase/Sentence type) — the same set the category toggle
+  /// syncs, and the web dropdown adds (Ali, 30 Dec 2026).
+  List<int> _categoryPhraseIds(Category category) => _phrases
+      .where(
+        (ph) =>
+            ph.categoryId == category.id &&
+            _matchesLevel(ph) &&
+            _matchesType(ph),
+      )
+      .map((ph) => ph.id)
+      .toList();
+
+  /// «این دسته را پلی‌لیست کن» (Ali, 30 Dec 2026, web parity):
+  /// top part of the category dropdown. Creates a playlist with
+  /// the category's exact title and cover and all its current
+  /// items; if it already exists for this level, no duplicate —
+  /// missing items sync in, it activates, notice says so.
+  /// Loading first: the category button spins before any work.
+  Future<void> createCategoryPlaylist(Category category) async {
+    if (_isBusy || _categoryTogglePending.contains(category.id)) return;
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      return;
+    }
+    final title = category.title.trim();
+    final existing = categoryPlaylist(category);
+    _isBusy = true;
+    _categoryTogglePending.add(category.id);
+    notifyListeners();
+    try {
+      var playlist = existing;
+      if (playlist == null) {
+        final image = category.image;
+        playlist = await SupabaseService.createPlaylist(
+          title,
+          image != null && image.isNotEmpty
+              ? SupabaseService.getPublicUrl(image)
+              : null,
+        );
+        _playlists.insert(0, playlist);
+        _playlistLinks[playlist.id] = [];
+      }
+      final phraseIds = _categoryPhraseIds(category);
+      await addPhrasesToPlaylist(phraseIds, playlist.id);
+      await LocalStorageService.savePlaylists(_playlists);
+      await selectPlaylist(playlist, notify: false);
+      showNotice(
+        existing != null
+            ? _s.categoryPlaylistExistsNotice(title)
+            : _s.categoryPlaylistCreatedNotice(title, phraseIds.length),
+        playlist: playlist,
+      );
+    } catch (e) {
+      debugPrint('Error creating category playlist: $e');
+      showNotice(_s.couldNotSwitchPlaylist(title), playlist: existing);
+    } finally {
+      _isBusy = false;
+      _categoryTogglePending.remove(category.id);
+      notifyListeners();
+    }
+  }
+
+  /// «افزودن به پلی‌لیست موجود» (Ali, 30 Dec 2026, web parity):
+  /// lower part of the category dropdown. Adds the whole
+  /// category (current level/type) to the picked playlist,
+  /// missing items only; the active playlist is left as-is
+  /// unless it is the picked one (then it refreshes in place).
+  Future<void> addCategoryToExistingPlaylist(
+    Category category,
+    Playlist playlist,
+  ) async {
+    if (_isBusy || _categoryTogglePending.contains(category.id)) return;
+    if (!_isLoggedIn) {
+      showLoginNotice();
+      return;
+    }
+    _isBusy = true;
+    _categoryTogglePending.add(category.id);
+    notifyListeners();
+    try {
+      await addPhrasesToPlaylist(_categoryPhraseIds(category), playlist.id);
+      if (_selectedPlaylist?.id == playlist.id) {
+        _applyPlaylistPhrasesFromCache();
+      }
+      showNotice(_s.addedToPlaylistNotice(playlist.title), playlist: playlist);
+    } catch (e) {
+      debugPrint('Error adding category to playlist: $e');
+      showNotice(
+        _s.couldNotSwitchPlaylist(category.title.trim()),
+        playlist: playlist,
+      );
     } finally {
       _isBusy = false;
       _categoryTogglePending.remove(category.id);
