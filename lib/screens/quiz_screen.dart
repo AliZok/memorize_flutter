@@ -674,7 +674,21 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
               children: [
                 const SizedBox(height: 4),
                 PageTitle(s.quiz, color: AppColors.loadingStart),
-                const SizedBox(height: 34),
+                const SizedBox(height: 20),
+                // One short line only (Ali, 30 Dec 2026): no
+                // قدم ۱/۲, no intro/excess explanations.
+                // Standard arrangement below: scope dropdown,
+                // method tiles, static start at page bottom.
+                FaText(
+                  s.chooseQuizScope,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.loadingStart,
+                  ),
+                ),
+                const SizedBox(height: 14),
                 if (_error != null)
                   Container(
                     padding: const EdgeInsets.all(12),

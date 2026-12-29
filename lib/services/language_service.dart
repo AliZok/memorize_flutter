@@ -16,15 +16,13 @@ import 'local_storage_service.dart';
 ///    UI language and does not swap voices yet.
 class LanguageService extends ChangeNotifier {
   LanguageService() {
-    _uiLanguage = LocalStorageService.getSetting(
-      'ui_language',
-      defaultValue: 'fa',
-    ) as String;
+    _uiLanguage =
+        LocalStorageService.getSetting('ui_language', defaultValue: 'fa')
+            as String;
     if (_uiLanguage != 'fa' && _uiLanguage != 'en') _uiLanguage = 'fa';
-    _pair = LocalStorageService.getSetting(
-      'language_pair',
-      defaultValue: 'fa-en',
-    ) as String;
+    _pair =
+        LocalStorageService.getSetting('language_pair', defaultValue: 'fa-en')
+            as String;
     if (_pair != 'fa-en') _pair = 'fa-en';
   }
 
@@ -108,6 +106,10 @@ class S {
       fa ? 'پلی‌لیست فعال: $title' : 'Active playlist: $title';
   String get readyToStart => fa ? 'آماده‌ی شروع' : 'Ready to start';
   String get startQuiz => fa ? 'شروع آزمون' : 'Start Quiz';
+  // One short quiz-setup line only (Ali, 30 Dec 2026): no
+  // step 1/2, no intro or excess explanations.
+  String get chooseQuizScope =>
+      fa ? 'گستردگی آزمون را انتخاب کن' : 'Choose the quiz scope';
   // Quiz methods (Ali, 28 Dec 2026): picture or dictation.
   String get pictureQuiz => fa ? 'عکس' : 'Picture';
   String get dictationQuiz => fa ? 'دیکته' : 'Dictation';
