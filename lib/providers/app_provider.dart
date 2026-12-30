@@ -95,7 +95,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     'general',
   };
   String? _role;
-  String _preferredLevel = 'none';
+  // First entry (no saved level yet) defaults to A1 for everyone,
+  // admin/boss included (Ali, 30 Dec 2026): 'none' here made
+  // _applyManagerOnlyVisibility flip a manager who had never
+  // chosen a level to None/آزاد once the role loaded. A level the
+  // user actually chose is restored from 'memorize-level-filter'
+  // in _loadLocalData and kept.
+  String _preferredLevel = 'A1';
   int? _preferredPlaylistId;
   int? _forcedPlaylistFallbackId;
   bool get canManage => _role == 'admin' || _role == 'boss';
@@ -1022,6 +1028,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _preferredLevel = storedLevel;
       // None stays hidden until admin/boss role resolves.
       _selectedLevel = storedLevel == 'none' ? 'A1' : storedLevel;
+    } else {
+      // First entry / nothing saved: A1 (Ali, 30 Dec 2026), and
+      // the level button shows A1 from the first frame.
+      _preferredLevel = 'A1';
+      _selectedLevel = 'A1';
     }
 
     if (_mainCategories.isNotEmpty) {
