@@ -10,7 +10,6 @@ import 'package:just_audio/just_audio.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../models/playlist.dart';
 import '../models/phrase.dart';
@@ -2334,7 +2333,6 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _startAutoplayQueue({required bool playMainOnlyFirst}) async {
     final currentToken = _playToken;
-    await _ensureNotificationPermission();
     await _ensureSilenceFiles();
     await _activateAudioSession();
     if (currentToken != _playToken || !_isAutoplay) return;
@@ -2875,22 +2873,6 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     await _audioPlayer.setAudioSources(sources);
     await _audioPlayer.play();
-  }
-
-  Future<void> _ensureNotificationPermission() async {
-    if (!Platform.isAndroid) return;
-    try {
-      final status = await Permission.notification.status;
-      if (!status.isGranted) {
-        await Permission.notification.request();
-      }
-      final batteryStatus = await Permission.ignoreBatteryOptimizations.status;
-      if (!batteryStatus.isGranted) {
-        await Permission.ignoreBatteryOptimizations.request();
-      }
-    } catch (e) {
-      debugPrint('Notification permission request failed: $e');
-    }
   }
 
   Future<void> _ensureSilenceFiles() async {
