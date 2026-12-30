@@ -113,6 +113,29 @@ class SupabaseService {
     return Playlist.fromJson(response);
   }
 
+  // Set the cover of one of the user's OWN playlists (used to
+  // give a coverless hand-made «My New Words» row the
+  // ready-made cover, Ali 30 Dec 2026). Own-row filter, like
+  // deletePlaylist, and the updated row is confirmed.
+  static Future<void> updatePlaylistImage(
+    int playlistId,
+    String imagePath,
+  ) async {
+    final userId = _currentUserId;
+    if (userId == null) {
+      throw StateError('Login required to update a playlist');
+    }
+    final updated = await client
+        .from('playlists')
+        .update({'image': imagePath})
+        .eq('id', playlistId)
+        .eq('user_id', userId)
+        .select('id');
+    if ((updated as List).length != 1) {
+      throw StateError('Playlist cover update was not confirmed');
+    }
+  }
+
   // Delete Playlist
   static Future<void> deletePlaylist(int playlistId) async {
     // First remove phrase playlist links to avoid FK constraint failures

@@ -227,6 +227,158 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     return [_greetingsPlaylist, ...real];
   }
 
+  // «My New Words» (Ali, 30 Dec 2026): one extra ready-made
+  // personal playlist for every logged-in user, empty at
+  // first, for the new words they collect themselves. Unlike
+  // the synthesized Greetings default above this is a REAL
+  // per-user row (user_id = owner, is_default = false), so it
+  // appears in the tray, every add-to-playlist list/dropdown
+  // and the quiz picker through [visiblePlaylists], words can
+  // be added/removed like any own playlist, and no other user
+  // (or guest) ever sees it: getAllPlaylists only returns the
+  // signed-in user's own rows plus shared defaults. Playlist
+  // titles are not bilingual in the app (Greetings included),
+  // so the title is exactly 'My New Words' in both UI
+  // languages. Cover: the titled cover of the Language &
+  // Expression category (55), falling back to Study & Skills
+  // (59), Education & Learning (33), School & Education (23)
+  // — an existing category cover, never a new image.
+  static const String myNewWordsTitle = 'My New Words';
+  static const List<int> _myNewWordsCoverCategoryIds = [55, 59, 33, 23];
+
+  bool _isMyNewWordsPlaylist(Playlist playlist, String uid) =>
+      !playlist.isDefault &&
+      playlist.userId == uid &&
+      playlist.title.trim().toLowerCase() == myNewWordsTitle.toLowerCase();
+
+  String? get _myNewWordsCover {
+    for (final categoryId in _myNewWordsCoverCategoryIds) {
+      for (final c in _categories) {
+        if (c.id == categoryId && c.image != null && c.image!.isNotEmpty) {
+          return SupabaseService.getPublicUrl(c.image);
+        }
+      }
+    }
+    return null;
+  }
+
+  // Deletion is respected, like hiding the Greetings default:
+  // deleting My New Words records a per-user tombstone on this
+  // device and it is NOT recreated on later refreshes/logins
+  // here. (No server marker exists for a deleted own row, so
+  // on a different device it would be created once more;
+  // deleting it there records the tombstone there too.)
+  // Manually creating a playlist with this exact title clears
+  // the tombstone and that row becomes the one.
+  bool _myNewWordsDeletedByUser(String uid) =>
+      LocalStorageService.getSetting('myNewWordsDeleted:$uid') == true;
+
+  Future<void>? _ensureMyNewWordsFuture;
+  String? _ensureMyNewWordsUid;
+
+  /// Creates the user's My New Words playlist if missing.
+  /// Repeat/concurrent calls for the same user share one
+  /// in-flight run, and the server list is re-checked right
+  /// before inserting, so refreshes, repeat logins and a
+  /// second device racing the first creation do not produce
+  /// duplicates. If duplicates somehow already exist (e.g.
+  /// created by hand, or a race before this guard), they are
+  /// merged into the oldest one — every word is kept — and
+  /// the extra rows are deleted, leaving exactly one.
+  /// Guests never get one. Never throws: a failure here must
+  /// not break playlist loading; the next refresh retries.
+  Future<void> _ensureMyNewWordsPlaylist(String uid) {
+    final running = _ensureMyNewWordsFuture;
+    if (running != null && _ensureMyNewWordsUid == uid) return running;
+    final future = _ensureMyNewWordsPlaylistOnce(uid);
+    _ensureMyNewWordsFuture = future;
+    _ensureMyNewWordsUid = uid;
+    return future.whenComplete(() {
+      if (identical(_ensureMyNewWordsFuture, future)) {
+        _ensureMyNewWordsFuture = null;
+        _ensureMyNewWordsUid = null;
+      }
+    });
+  }
+
+  Future<void> _ensureMyNewWordsPlaylistOnce(String uid) async {
+    try {
+      if (_myNewWordsDeletedByUser(uid)) return;
+      var mine = _playlists
+          .where((p) => _isMyNewWordsPlaylist(p, uid))
+          .toList();
+      if (mine.isEmpty) {
+        // Fresh server check right before creating: another
+        // refresh/device may have created it since the list
+        // above was fetched.
+        final fresh = await SupabaseService.getAllPlaylists();
+        if (AuthService.currentUser?.id != uid) return;
+        mine = fresh.where((p) => _isMyNewWordsPlaylist(p, uid)).toList();
+        for (final p in mine) {
+          if (!_playlists.any((existing) => existing.id == p.id)) {
+            _playlists.add(p);
+            _playlistLinks.putIfAbsent(p.id, () => []);
+          }
+        }
+      }
+      if (mine.isEmpty) {
+        if (AuthService.currentUser?.id != uid) return;
+        final created = await SupabaseService.createPlaylist(
+          myNewWordsTitle,
+          _myNewWordsCover,
+        );
+        if (AuthService.currentUser?.id != uid) return;
+        // After any shared defaults, ahead of the user's other
+        // playlists, so it is easy to find in every list.
+        final insertAt = _playlists.indexWhere((p) => !p.isDefault);
+        _playlists.insert(
+          insertAt == -1 ? _playlists.length : insertAt,
+          created,
+        );
+        _playlistLinks[created.id] = [];
+        return;
+      }
+      // Exactly one: merge duplicates into the oldest row.
+      mine.sort((a, b) {
+        final byDate = (a.createdAt ?? '').compareTo(b.createdAt ?? '');
+        return byDate != 0 ? byDate : a.id.compareTo(b.id);
+      });
+      final keeper = mine.first;
+      for (final duplicate in mine.skip(1)) {
+        final keeperIds = _playlistLinks.putIfAbsent(keeper.id, () => []);
+        final missing = (_playlistLinks[duplicate.id] ?? const <int>[])
+            .where((id) => !keeperIds.contains(id))
+            .toList();
+        if (missing.isNotEmpty) {
+          await SupabaseService.addPhrasesToPlaylist(missing, keeper.id);
+          keeperIds.addAll(missing);
+        }
+        await SupabaseService.deletePlaylist(duplicate.id);
+        _playlists.removeWhere((p) => p.id == duplicate.id);
+        _playlistLinks.remove(duplicate.id);
+      }
+      // A hand-made row with this title and no cover gets the
+      // ready-made cover; an existing cover is never replaced.
+      if ((keeper.image == null || keeper.image!.isEmpty) &&
+          _myNewWordsCover != null) {
+        await SupabaseService.updatePlaylistImage(keeper.id, _myNewWordsCover!);
+        final index = _playlists.indexWhere((p) => p.id == keeper.id);
+        if (index != -1) {
+          _playlists[index] = Playlist(
+            id: keeper.id,
+            title: keeper.title,
+            image: _myNewWordsCover,
+            createdAt: keeper.createdAt,
+            userId: keeper.userId,
+            isDefault: keeper.isDefault,
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Error ensuring My New Words playlist: $e');
+    }
+  }
+
   List<({String value, String title})> get visibleLevelOptions => canManage
       ? levelOptions
       : levelOptions.where((o) => o.value != 'none').toList();
@@ -1132,6 +1284,17 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         splitReplacements = await _splitMergedCategoryPlaylists();
       }
 
+      // My New Words (Ali, 30 Dec 2026): every logged-in user
+      // gets exactly one, created here on the first refresh
+      // that finds it missing (categories are loaded, so its
+      // cover can come from the Language & Expression
+      // category). Guests get none. _isLoading already covers
+      // this; it runs before caching/selection below so the
+      // new row is cached and listed at once.
+      if (uid != null) {
+        await _ensureMyNewWordsPlaylist(uid);
+      }
+
       await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.saveSetting(
         'playlistsOwnerId',
@@ -1786,6 +1949,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       );
       _playlists.insert(0, newPlaylist);
       _playlistLinks[newPlaylist.id] = [];
+      // Creating «My New Words» by hand after deleting the
+      // ready-made one clears the deletion tombstone: this
+      // row is now the user's one (see _ensureMyNewWordsPlaylist).
+      final uid = AuthService.currentUser?.id;
+      if (uid != null && _isMyNewWordsPlaylist(newPlaylist, uid)) {
+        await LocalStorageService.saveSetting('myNewWordsDeleted:$uid', false);
+      }
       await LocalStorageService.savePlaylists(_playlists);
       await LocalStorageService.savePlaylistLinks(_playlistLinks);
       await selectPlaylist(newPlaylist, notify: false);
@@ -2074,6 +2244,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       } else {
         await SupabaseService.deletePlaylist(playlist.id);
         _playlists.removeWhere((p) => p.id == playlist.id);
+        // My New Words deleted by its owner stays deleted on
+        // this device (see _myNewWordsDeletedByUser): the
+        // ready-made playlist must not fight the user by
+        // reappearing on the next refresh.
+        final uid = AuthService.currentUser?.id;
+        if (uid != null && _isMyNewWordsPlaylist(playlist, uid)) {
+          await LocalStorageService.saveSetting('myNewWordsDeleted:$uid', true);
+        }
       }
       _playlistLinks.remove(playlist.id);
       await LocalStorageService.savePlaylists(_playlists);
