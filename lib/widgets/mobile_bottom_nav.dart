@@ -17,11 +17,18 @@ class MobileBottomNav extends StatelessWidget {
   final bool isLoggedIn;
   final ValueChanged<int> onTap;
 
+  /// Home page only (Ali, 30 Dec 2026): the Quiz and Profile
+  /// buttons carry the background gradient of their own page,
+  /// so each button previews the page it opens. Every other
+  /// page leaves this off and keeps the plain white slots.
+  final bool tintQuizProfile;
+
   const MobileBottomNav({
     super.key,
     required this.activeIndex,
     required this.isLoggedIn,
     required this.onTap,
+    this.tintQuizProfile = false,
   });
 
   @override
@@ -42,6 +49,32 @@ class MobileBottomNav extends StatelessWidget {
         label: isLoggedIn ? s.profile : s.login,
       ),
     ];
+    // Exact page-background gradients (Ali, 30 Dec 2026):
+    // Quiz mint #CFFFEB -> sky #E8F7FF -> white, Profile
+    // turquoise #D9F7F3 -> sky #E1F5FE -> #CFFAFE. The
+    // profile tint applies only while the slot really is
+    // Profile; signed out it is Login and stays white.
+    Gradient? slotGradient(int i) {
+      if (!tintQuizProfile || i == activeIndex) return null;
+      if (i == 3) {
+        return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: [0, 0.45, 1],
+          colors: [Color(0xFFCFFFEB), Color(0xFFE8F7FF), Colors.white],
+        );
+      }
+      if (i == 4 && isLoggedIn) {
+        return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: [0, 0.42, 1],
+          colors: [Color(0xFFD9F7F3), Color(0xFFE1F5FE), Color(0xFFCFFAFE)],
+        );
+      }
+      return null;
+    }
+
     return Material(
       color: Colors.white,
       child: Container(
@@ -76,9 +109,14 @@ class MobileBottomNav extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeOut,
-                      color: i == activeIndex
-                          ? const Color(0xFFD6F0FD)
-                          : Colors.white,
+                      decoration: BoxDecoration(
+                        color: slotGradient(i) == null
+                            ? (i == activeIndex
+                                  ? const Color(0xFFD6F0FD)
+                                  : Colors.white)
+                            : null,
+                        gradient: slotGradient(i),
+                      ),
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(

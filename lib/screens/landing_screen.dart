@@ -1056,6 +1056,9 @@ class _LandingScreenState extends State<LandingScreen> {
           activeIndex: 0,
           isLoggedIn: auth.isLoggedIn,
           onTap: onNavTap,
+          // Home only (Ali, 30 Dec 2026): Quiz/Profile
+          // buttons in their own page background colours.
+          tintQuizProfile: true,
         ),
       ),
       body: GestureDetector(
