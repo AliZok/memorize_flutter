@@ -829,121 +829,171 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
           _goPrev();
         }
       },
-      child: Column(
-        children: [
-          Row(
+      // Prev/next sit LEFT and RIGHT beside the pictures
+      // (Ali, 31 Dec 2026), like the learning page arrows:
+      // 64 wide on roomy screens (the learning-page size),
+      // narrower on small screens but never under a usable
+      // 48 tap width, tall so the tap target stays large.
+      // The picture area takes whatever width remains, so
+      // nothing overflows at any screen size.
+      child: LayoutBuilder(
+        builder: (context, stageConstraints) {
+          final navWidth = stageConstraints.maxWidth >= 520 ? 64.0 : 48.0;
+          final navGap = stageConstraints.maxWidth >= 520 ? 12.0 : 6.0;
+          final navHeight = math.min(128.0, stageConstraints.maxHeight);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              _QuizNavButton(
+                icon: Icons.keyboard_double_arrow_left,
+                width: navWidth,
+                height: navHeight,
+                onTap: _index == 0 || _revealing ? null : _goPrev,
+              ),
+              SizedBox(width: navGap),
               Expanded(
-                child: LinearProgressIndicator(
-                  value: (_index + 1) / _quiz.length,
-                  color: AppColors.loadingStart,
-                  backgroundColor: const Color(0x331F307B),
-                  minHeight: 10,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: LinearProgressIndicator(
+                            value: (_index + 1) / _quiz.length,
+                            color: AppColors.loadingStart,
+                            backgroundColor: const Color(0x331F307B),
+                            minHeight: 10,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        FaText(
+                          '${_index + 1} / ${_quiz.length}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.loadingStart,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (_method == _QuizMethod.dictation)
+                      Expanded(child: _buildDictationStage(q))
+                    else ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xAD111B1F),
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0xFF192023),
+                              offset: Offset(5, 3),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: FaText(
+                          q.wordEnglish,
+                          textAlign: TextAlign.center,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.titleText,
+                            fontSize: 40,
+                            fontWeight: FontWeight.bold,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _SquareIconButton(
+                        icon: Icons.volume_up,
+                        color: const Color(0x38424242),
+                        size: 56,
+                        onTap: () => _playUrl(q.voiceUrl),
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        // Square picture options (Ali, 31 Dec 2026),
+                        // no longer rectangular: each tile is sized
+                        // from BOTH the available width and height,
+                        // so the 2x2 of squares always fits whole
+                        // beside the side arrows, centred, with no
+                        // overflow or clipped row on short screens.
+                        child: LayoutBuilder(
+                          builder: (context, gridConstraints) {
+                            final tile = math.max(
+                              0.0,
+                              math.min(
+                                (gridConstraints.maxWidth - 12) / 2,
+                                (gridConstraints.maxHeight - 12) / 2,
+                              ),
+                            );
+                            return Center(
+                              child: SizedBox(
+                                width: tile * 2 + 12,
+                                height: tile * 2 + 12,
+                                child: GridView.builder(
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        crossAxisSpacing: 12,
+                                        mainAxisSpacing: 12,
+                                        childAspectRatio: 1,
+                                      ),
+                                  itemCount: q.options.length,
+                                  itemBuilder: (context, i) {
+                                    final state = _optionState(q.options[i], q);
+                                    return _QuizOptionTile(
+                                      option: q.options[i],
+                                      state: state,
+                                      shake:
+                                          _feedback != null &&
+                                          !_feedback!.isCorrect &&
+                                          _feedback!.chosenPhraseId ==
+                                              q.options[i].phraseId,
+                                      shakeController: _shakeController,
+                                      // Before answering a tap selects; after
+                                      // answering, tapping the correct picture
+                                      // flips it to the word's specs (Ali,
+                                      // 28 Dec 2026).
+                                      onTap: state == _OptionState.idle
+                                          ? () => _choose(q.options[i])
+                                          : state == _OptionState.correct &&
+                                                !_revealing
+                                          ? _toggleFlip
+                                          : null,
+                                      flipController: _flipController,
+                                      back: _buildWordBack(
+                                        q,
+                                        radius: 4,
+                                        compact: true,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(width: 16),
-              FaText(
-                '${_index + 1} / ${_quiz.length}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.loadingStart,
-                ),
+              SizedBox(width: navGap),
+              _QuizNavButton(
+                icon: Icons.keyboard_double_arrow_right,
+                width: navWidth,
+                height: navHeight,
+                onTap: _revealing ? null : _goNext,
               ),
             ],
-          ),
-          const SizedBox(height: 10),
-          if (_method == _QuizMethod.dictation)
-            Expanded(child: _buildDictationStage(q))
-          else ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xAD111B1F),
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0xFF192023),
-                    offset: Offset(5, 3),
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-              child: FaText(
-                q.wordEnglish,
-                textAlign: TextAlign.center,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.titleText,
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                  height: 1.1,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _SquareIconButton(
-              icon: Icons.volume_up,
-              color: const Color(0x38424242),
-              size: 56,
-              onTap: () => _playUrl(q.voiceUrl),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: GridView.builder(
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.15,
-                ),
-                itemCount: q.options.length,
-                itemBuilder: (context, i) {
-                  final state = _optionState(q.options[i], q);
-                  return _QuizOptionTile(
-                    option: q.options[i],
-                    state: state,
-                    shake:
-                        _feedback != null &&
-                        !_feedback!.isCorrect &&
-                        _feedback!.chosenPhraseId == q.options[i].phraseId,
-                    shakeController: _shakeController,
-                    // Before answering a tap selects; after
-                    // answering, tapping the correct picture
-                    // flips it to the word's specs (Ali,
-                    // 28 Dec 2026).
-                    onTap: state == _OptionState.idle
-                        ? () => _choose(q.options[i])
-                        : state == _OptionState.correct && !_revealing
-                        ? _toggleFlip
-                        : null,
-                    flipController: _flipController,
-                    back: _buildWordBack(q, radius: 4, compact: true),
-                  );
-                },
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _QuizNavButton(
-                  icon: Icons.keyboard_double_arrow_left,
-                  onTap: _index == 0 || _revealing ? null : _goPrev,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _QuizNavButton(
-                  icon: Icons.keyboard_double_arrow_right,
-                  onTap: _revealing ? null : _goNext,
-                ),
-              ),
-            ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -1705,16 +1755,26 @@ class _QuizOptionTile extends StatelessWidget {
   }
 }
 
-// Quiz prev/next button (Ali, 28 Dec 2026): 15px taller than
-// before (76 -> 91), slightly darker than the old solid
-// AppColors.loadingStart (0xFF0B307B -> 0xFF08245E) at half
-// opacity at rest, visibly more opaque while pressed, and a
-// double-chevron icon instead of the plain arrow.
+// Quiz prev/next button (Ali, 28 Dec 2026): slightly darker
+// than the old solid AppColors.loadingStart (0xFF0B307B ->
+// 0xFF08245E) at half opacity at rest, visibly more opaque
+// while pressed, and a double-chevron icon instead of the
+// plain arrow. Since 31 Dec 2026 it stands LEFT/RIGHT beside
+// the pictures (64 wide on roomy screens like the learning
+// page arrows, 48 on small screens, tall for a large tap
+// target) instead of the old wide bottom row.
 class _QuizNavButton extends StatefulWidget {
   final IconData icon;
   final VoidCallback? onTap;
+  final double width;
+  final double height;
 
-  const _QuizNavButton({required this.icon, required this.onTap});
+  const _QuizNavButton({
+    required this.icon,
+    required this.onTap,
+    required this.width,
+    required this.height,
+  });
 
   @override
   State<_QuizNavButton> createState() => _QuizNavButtonState();
@@ -1730,7 +1790,8 @@ class _QuizNavButtonState extends State<_QuizNavButton> {
     // fainter still, so the first question's prev reads off.
     final opacity = !enabled ? 0.25 : (_pressed ? 0.85 : 0.5);
     return SizedBox(
-      height: 91,
+      width: widget.width,
+      height: widget.height,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
