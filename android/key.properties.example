@@ -1,0 +1,8 @@
+# Copy this file to android/key.properties (same folder) and fill it in.
+# key.properties and *.jks are gitignored — NEVER commit them, never share
+# the passwords. Losing the .jks or its password means you can never update
+# the app on Google Play again, so back it up somewhere safe offline.
+storePassword=<your keystore password>
+keyPassword=<your key password>
+keyAlias=upload
+storeFile=<absolute path to your upload-keystore.jks>
