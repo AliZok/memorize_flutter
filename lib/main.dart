@@ -9,6 +9,7 @@ import 'package:audio_session/audio_session.dart';
 
 import 'providers/app_provider.dart';
 import 'providers/auth_provider.dart';
+import 'services/app_update_service.dart';
 import 'services/language_service.dart';
 import 'services/local_storage_service.dart';
 import 'services/meanings_service.dart';
@@ -132,7 +133,31 @@ class MemorizeApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
       ),
-      home: const LandingScreen(),
+      home: const _UpdateCheckGate(child: LandingScreen()),
     );
   }
+}
+
+/// Runs the quiet update check once, after the first frame is
+/// on screen, so it never delays or blocks opening the app
+/// (Ali, 30 Dec 2026).
+class _UpdateCheckGate extends StatefulWidget {
+  const _UpdateCheckGate({required this.child});
+  final Widget child;
+
+  @override
+  State<_UpdateCheckGate> createState() => _UpdateCheckGateState();
+}
+
+class _UpdateCheckGateState extends State<_UpdateCheckGate> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppUpdateService.checkOnLaunch(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

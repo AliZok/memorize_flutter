@@ -377,4 +377,15 @@ class S {
           'Amazing! You know almost all of them.',
           'Flawless! You got them all. You really learned them.',
         ][decile.clamp(0, 9)];
+
+  // App update alert (Ali, 30 Dec 2026).
+  String get updateTitle => fa ? 'نسخهٔ جدید آماده‌ست' : 'A new version is ready';
+  String updateBody(String version) => fa
+      ? 'نسخهٔ $version منتشر شده است. برای دریافت آن، دکمهٔ دانلود را بزنید.'
+      : 'Version $version is available. Tap Download to get it.';
+  String updateRequiredBody(String version) => fa
+      ? 'برای ادامهٔ استفاده از برنامه، لطفاً نسخهٔ $version را دانلود و نصب کنید.'
+      : 'To keep using the app, please download and install version $version.';
+  String get updateDownload => fa ? 'دانلود' : 'Download';
+  String get updateLater => fa ? 'بعداً' : 'Later';
 }
