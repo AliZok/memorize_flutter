@@ -103,8 +103,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _openQuiz() {
-    Navigator.of(context)
-        .push(slideFromLeftRoute(QuizScreen(onNavigate: _onNavTap)));
+    Navigator.of(
+      context,
+    ).push(slideFromLeftRoute(QuizScreen(onNavigate: _onNavTap)));
   }
 
   void _openAccount() {
@@ -147,11 +148,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
           // + play + shuffle, every button the SAME square
           // size (56 in the app, 70 on web desktop), inside a
           // rounded-rectangle wrapper with very low opacity
-          // seen like a soft shadow. Prev/next are the big
-          // half-opacity arrows on the picture sides, exactly
-          // double the dock buttons, like the web. Immersive:
-          // tapping empty space slides dock + bottom nav away
-          // — only picture, phrase and arrows remain; tapping
+          // seen like a soft shadow. Prev/next arrows live
+          // ON this control bar beside the play buttons
+          // (Ali, 30 Dec 2026 — NOT big over the picture),
+          // only slightly bigger than the 56 play buttons
+          // (64). Immersive: tapping empty space slides
+          // dock + bottom nav away — only picture and
+          // phrase remain; tapping
           // empty space again brings everything back.
           if (!_categoriesOpen && !_playlistOpen)
             ClipRect(
@@ -175,7 +178,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         alignment: Alignment.center,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
+                            horizontal: 12,
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
@@ -192,6 +195,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              _ArrowButton(
+                                icon: Icons.chevron_left,
+                                onTap: () =>
+                                    provider.goToPrevious(playMain: true),
+                              ),
+                              const SizedBox(width: 8),
                               PlaylistDropdownButton(
                                 size: 56,
                                 menuAbove: true,
@@ -199,7 +208,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 onOpenOverview: () =>
                                     setState(() => _playlistOpen = true),
                               ),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: 10),
                               _SideButton(
                                 icon: Icons.play_arrow,
                                 size: 56,
@@ -217,7 +226,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 ),
                                 onTap: provider.togglePlay,
                               ),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: 10),
                               Tooltip(
                                 richMessage: WidgetSpan(
                                   child: FaText(S.of(context).shufflePlay),
@@ -237,6 +246,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   ),
                                   onTap: provider.toggleRandom,
                                 ),
+                              ),
+                              const SizedBox(width: 8),
+                              _ArrowButton(
+                                icon: Icons.chevron_right,
+                                onTap: () => provider.goToNext(playMain: true),
                               ),
                             ],
                           ),
@@ -393,37 +407,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                   ),
                 ),
-              // Prev/next arrows (Ali, 30 Dec 2026, web
-              // parity): exactly double the 56 dock buttons
-              // (112 square, radius 24), half opacity; on
-              // press/hover only the background tints sky and
-              // opacity rises — the icon colour never changes.
-              // They stay in immersive mode with the picture
-              // and phrase.
-              if (!_categoriesOpen && !_playlistOpen) ...[
-                Positioned(
-                  left: 8,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: _ArrowButton(
-                      icon: Icons.chevron_left,
-                      onTap: () => provider.goToPrevious(playMain: true),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 8,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: _ArrowButton(
-                      icon: Icons.chevron_right,
-                      onTap: () => provider.goToNext(playMain: true),
-                    ),
-                  ),
-                ),
-              ],
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOut,
@@ -526,10 +509,10 @@ class _SideButton extends StatelessWidget {
   }
 }
 
-/// Big prev/next arrow (Ali, 30 Dec 2026): 112 square (double
-/// the dock buttons), radius 24, half opacity; pressed/hover
-/// raises opacity and tints only the background sky — the
-/// #1173c6 icon colour stays exactly as-is.
+/// Prev/next arrow on the control bar (Ali, 30 Dec 2026):
+/// 64 square, only slightly bigger than the 56 play
+/// buttons, radius 14; pressed/hover tints only the
+/// background sky — the #1173c6 icon colour stays.
 class _ArrowButton extends StatefulWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -555,16 +538,16 @@ class _ArrowButtonState extends State<_ArrowButton> {
         onTap: widget.onTap,
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 200),
-          opacity: _pressed ? 0.75 : 0.5,
+          opacity: 1,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            width: 112,
-            height: 112,
+            width: 64,
+            height: 64,
             decoration: BoxDecoration(
               color: _pressed
                   ? const Color(0x7386D4F8)
                   : Colors.white.withValues(alpha: 0.75),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(14),
               boxShadow: _pressed
                   ? const [
                       BoxShadow(
@@ -575,7 +558,7 @@ class _ArrowButtonState extends State<_ArrowButton> {
                     ]
                   : null,
             ),
-            child: Icon(widget.icon, size: 80, color: const Color(0xFF1173C6)),
+            child: Icon(widget.icon, size: 42, color: const Color(0xFF1173C6)),
           ),
         ),
       ),
