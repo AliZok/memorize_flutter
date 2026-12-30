@@ -1663,6 +1663,68 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     return sorted.map((l) => l == 'none' ? _s.noneLevel : l).join(' · ');
   }
 
+  // Playlist-membership colouring (Ali, 30 Dec 2026): a word
+  // or category already in one of the user's OWN playlists
+  // shows its playlist button in the theme active colour, and
+  // the containing playlist(s) are coloured in the dropdown.
+  // Per-user only: guests get no colouring, and shared/default
+  // playlists (incl. the synthesized Greetings one) never count
+  // unless the row is actually owned by the signed-in user.
+  bool _isOwnPlaylist(Playlist playlist) {
+    if (!_isLoggedIn) return false;
+    final uid = AuthService.currentUser?.id;
+    if (uid != null && playlist.userId == uid) return true;
+    // Own rows fetched by user_id; a cached own row may predate
+    // the user_id field. Default/shared rows are excluded.
+    return playlist.userId == null && !playlist.isDefault;
+  }
+
+  /// Ids of the user's own playlists containing [phraseId].
+  Set<int> ownPlaylistIdsContainingPhrase(int phraseId) {
+    if (!_isLoggedIn) return const {};
+    return {
+      for (final pl in visiblePlaylists)
+        if (_isOwnPlaylist(pl) &&
+            _visiblePlaylistPhraseIds(pl.id).contains(phraseId))
+          pl.id,
+    };
+  }
+
+  bool phraseInOwnPlaylist(int phraseId) =>
+      ownPlaylistIdsContainingPhrase(phraseId).isNotEmpty;
+
+  /// Ids of the user's own playlists this category (at the
+  /// selected level/type, the same set the dropdown adds) is
+  /// fully in, plus its own category playlist when one exists
+  /// for this level even if some items were later removed.
+  Set<int> ownPlaylistIdsContainingCategory(Category category) {
+    if (!_isLoggedIn) return const {};
+    final ids = <int>{};
+    final categoryPl = categoryPlaylist(category);
+    if (categoryPl != null && _isOwnPlaylist(categoryPl)) {
+      ids.add(categoryPl.id);
+    }
+    final phraseIds = _categoryPhraseIds(category);
+    if (phraseIds.isEmpty) return ids;
+    for (final pl in visiblePlaylists) {
+      if (!_isOwnPlaylist(pl) || ids.contains(pl.id)) continue;
+      final links = _visiblePlaylistPhraseIds(pl.id).toSet();
+      if (phraseIds.every(links.contains)) ids.add(pl.id);
+    }
+    return ids;
+  }
+
+  bool categoryInOwnPlaylist(Category category) =>
+      ownPlaylistIdsContainingCategory(category).isNotEmpty;
+
+  /// True when this category's own category playlist exists
+  /// (top item of the two-part dropdown colours then).
+  bool hasOwnCategoryPlaylist(Category category) {
+    if (!_isLoggedIn) return false;
+    final pl = categoryPlaylist(category);
+    return pl != null && _isOwnPlaylist(pl);
+  }
+
   /// Phrases of any playlist (used by the quiz scope picker).
   List<Phrase> phrasesForPlaylist(int playlistId) {
     final ids = _visiblePlaylistPhraseIds(playlistId);

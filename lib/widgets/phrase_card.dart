@@ -265,14 +265,28 @@ class _PhraseCardState extends State<PhraseCard>
 
   Widget _goToPlaylistButton(AppProvider provider) {
     final s = S.of(context);
+    // Already in one of the user's own playlists (Ali, 30 Dec
+    // 2026): the button takes the theme active colour
+    // (checkOn, the checked category colour), no border.
+    // Guests / default-only membership never colour it.
+    final inPlaylist = provider.phraseInOwnPlaylist(widget.phrase.id);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _addingToPlaylist ? () {} : () => _pickPlaylist(provider),
       child: Container(
         height: 36,
         decoration: BoxDecoration(
-          color: AppColors.secondary,
+          color: inPlaylist ? AppColors.checkOn : AppColors.secondary,
           borderRadius: BorderRadius.circular(7),
+          boxShadow: inPlaylist
+              ? const [
+                  BoxShadow(
+                    color: Color(0x6682F2FF),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -384,6 +398,11 @@ class _PhraseCardState extends State<PhraseCard>
       return;
     }
     final playlists = provider.playlists;
+    // Playlists already containing this word colour active in
+    // the open menu (Ali, 30 Dec 2026), own playlists only.
+    final containing = provider.ownPlaylistIdsContainingPhrase(
+      widget.phrase.id,
+    );
     final picked = await showModalBottomSheet<int>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -421,12 +440,35 @@ class _PhraseCardState extends State<PhraseCard>
                   // 30 Dec 2026, web parity): each playlist
                   // shows its own cover picture, like the
                   // category dropdown and the web word card.
-                  itemBuilder: (_, i) => ListTile(
-                    leading: PlaylistThumb(playlist: playlists[i], size: 36),
-                    title: FaText(playlists[i].title),
-                    onTap: () =>
-                        Navigator.of(sheetContext).pop(playlists[i].id),
-                  ),
+                  itemBuilder: (_, i) {
+                    final inThis = containing.contains(playlists[i].id);
+                    return ListTile(
+                      // Containing playlist: active-colour wash,
+                      // bold navy title and a check, no border.
+                      tileColor: inThis
+                          ? AppColors.checkOn.withValues(alpha: 0.45)
+                          : null,
+                      leading: PlaylistThumb(playlist: playlists[i], size: 36),
+                      title: FaText(
+                        playlists[i].title,
+                        style: TextStyle(
+                          color: AppColors.navy,
+                          fontWeight: inThis
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      trailing: inThis
+                          ? const Icon(
+                              Icons.check_circle,
+                              size: 20,
+                              color: AppColors.noticeTeal,
+                            )
+                          : null,
+                      onTap: () =>
+                          Navigator.of(sheetContext).pop(playlists[i].id),
+                    );
+                  },
                 ),
               ),
             const SizedBox(height: 8),

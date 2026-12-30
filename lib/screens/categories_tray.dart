@@ -188,11 +188,13 @@ class _CategoriesTrayState extends State<CategoriesTray> {
             icon: categoryIcon(c.id),
             image: c.image,
             active: false,
-            // Item 6: checkbox switches the category playlist
-            // on/off; checked only while it is the active,
-            // populated playlist.
+            // Playlist button colours active when the category
+            // is in one of the user's own playlists (its own
+            // category playlist exists, or all its current
+            // items are in a playlist); guests never (Ali,
+            // 30 Dec 2026).
             category: c,
-            hasPlaylist: provider.isCategoryPlaylistActive(c),
+            hasPlaylist: provider.categoryInOwnPlaylist(c),
             tickPending: provider.isCategoryTogglePending(c.id),
             onTick: () => provider.toggleCategoryPlaylist(c),
             onTap: () {
@@ -576,33 +578,46 @@ class _CategoryPlaylistButton extends StatelessWidget {
   });
 
   Widget _box(BuildContext context) {
+    // In one of the user's playlists: theme active colour
+    // fill, navy icon, NO border (Ali, 30 Dec 2026).
     return Container(
       width: 34,
       height: 34,
       decoration: BoxDecoration(
-        color: const Color(0x66000000),
+        color: hasPlaylist ? AppColors.checkOn : const Color(0x66000000),
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: hasPlaylist || tickPending
-              ? AppColors.checkOn
-              : const Color(0x66FFFFFF),
-        ),
+        border: hasPlaylist
+            ? null
+            : Border.all(
+                color: tickPending
+                    ? AppColors.checkOn
+                    : const Color(0x66FFFFFF),
+              ),
+        boxShadow: hasPlaylist
+            ? const [
+                BoxShadow(
+                  color: Color(0x6682F2FF),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: tickPending
-          ? const Center(
+          ? Center(
               child: SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: AppColors.checkOn,
+                  color: hasPlaylist ? AppColors.navy : AppColors.checkOn,
                 ),
               ),
             )
           : Icon(
               Icons.subdirectory_arrow_right,
               size: 20,
-              color: hasPlaylist ? AppColors.checkOn : Colors.white70,
+              color: hasPlaylist ? AppColors.navy : Colors.white70,
             ),
     );
   }
@@ -623,6 +638,12 @@ class _CategoryPlaylistButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     final s = S.of(context);
+    // Containing playlist(s) colour active in the open menu
+    // (Ali, 30 Dec 2026): the top item when the category
+    // playlist already exists, each existing-playlist row
+    // holding all the category's current items.
+    final containing = provider.ownPlaylistIdsContainingCategory(category);
+    final hasCategoryPlaylist = provider.hasOwnCategoryPlaylist(category);
     if (!provider.isLoggedIn || tickPending) {
       return Tooltip(
         richMessage: WidgetSpan(child: FaText(s.goToPlaylist)),
@@ -671,8 +692,10 @@ class _CategoryPlaylistButton extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, Color(0xFFD6F0FD)],
+                gradient: LinearGradient(
+                  colors: hasCategoryPlaylist
+                      ? const [AppColors.checkOn, AppColors.primary]
+                      : const [AppColors.primary, Color(0xFFD6F0FD)],
                 ),
                 borderRadius: BorderRadius.circular(7),
               ),
@@ -712,6 +735,12 @@ class _CategoryPlaylistButton extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (hasCategoryPlaylist)
+                    const Icon(
+                      Icons.check_circle,
+                      size: 20,
+                      color: AppColors.noticeTeal,
+                    ),
                 ],
               ),
             ),
@@ -736,29 +765,50 @@ class _CategoryPlaylistButton extends StatelessWidget {
                 ),
               ),
             ),
-          ...provider.playlists.map(
-            (pl) => PopupMenuItem<int>(
+          ...provider.playlists.map((pl) {
+            final inThis = containing.contains(pl.id);
+            return PopupMenuItem<int>(
               value: pl.id,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  PlaylistThumb(playlist: pl, size: 24),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FaText(
-                      pl.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF112233),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(
+                  // Containing playlist: active-colour wash,
+                  // bold title and a check, no border.
+                  color: inThis
+                      ? AppColors.checkOn.withValues(alpha: 0.45)
+                      : null,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Row(
+                  children: [
+                    PlaylistThumb(playlist: pl, size: 24),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FaText(
+                        pl.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: const Color(0xFF112233),
+                          fontWeight: inThis
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    if (inThis)
+                      const Icon(
+                        Icons.check_circle,
+                        size: 20,
+                        color: AppColors.noticeTeal,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          }),
         ],
         child: _box(context),
       ),
