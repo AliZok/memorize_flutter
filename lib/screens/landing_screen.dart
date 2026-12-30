@@ -1011,9 +1011,7 @@ class _LandingScreenState extends State<LandingScreen> {
         (media.size.width > 560 ? 560.0 : media.size.width) - 88;
     if (logoSize > maxLogoWidth) logoSize = maxLogoWidth;
     void open(bool categories) => Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => PlayerScreen(openCategories: categories),
-      ),
+      slideFromRightRoute(PlayerScreen(openCategories: categories)),
     );
     // Bottom nav on home too, matching the web mobile view
     // (Ali, 24 Dec 2026): same destinations and flows as the
@@ -1030,9 +1028,7 @@ class _LandingScreenState extends State<LandingScreen> {
           open(true);
         case 2:
           Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => const PlayerScreen(openPlaylists: true),
-            ),
+            slideFromRightRoute(const PlayerScreen(openPlaylists: true)),
           );
         case 3:
           Navigator.of(
@@ -1041,9 +1037,7 @@ class _LandingScreenState extends State<LandingScreen> {
         case 4:
           Navigator.of(context).push(
             auth.isLoggedIn
-                ? MaterialPageRoute(
-                    builder: (_) => ProfileScreen(onNavigate: onNavTap),
-                  )
+                ? slideFromRightRoute(ProfileScreen(onNavigate: onNavTap))
                 : slideUpRoute(const LoginScreen()),
           );
       }
@@ -1056,9 +1050,6 @@ class _LandingScreenState extends State<LandingScreen> {
           activeIndex: 0,
           isLoggedIn: auth.isLoggedIn,
           onTap: onNavTap,
-          // Home only (Ali, 30 Dec 2026): Quiz/Profile
-          // buttons in their own page background colours.
-          tintQuizProfile: true,
         ),
       ),
       body: GestureDetector(

@@ -24,21 +24,17 @@ void handleAuthBottomNavTap(
   switch (index) {
     case 0:
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LandingScreen()),
+        slideFromRightRoute(const LandingScreen()),
         (_) => false,
       );
     case 1:
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const PlayerScreen(openCategories: true),
-        ),
+        slideFromRightRoute(const PlayerScreen(openCategories: true)),
         (_) => false,
       );
     case 2:
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const PlayerScreen(openPlaylists: true),
-        ),
+        slideFromRightRoute(const PlayerScreen(openPlaylists: true)),
         (_) => false,
       );
     case 3:
@@ -62,8 +58,8 @@ void handleAuthBottomNavTap(
         return;
       }
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => ProfileScreen(
+        slideFromRightRoute(
+          ProfileScreen(
             onNavigate: (i) =>
                 handleAuthBottomNavTap(context, i, fromRegister: fromRegister),
           ),

@@ -115,9 +115,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final auth = context.read<AuthProvider>();
     Navigator.of(context).push(
       auth.isLoggedIn
-          ? MaterialPageRoute(
-              builder: (_) => ProfileScreen(onNavigate: _onNavTap),
-            )
+          ? slideFromRightRoute(ProfileScreen(onNavigate: _onNavTap))
           : slideUpRoute(const LoginScreen()),
     );
   }
