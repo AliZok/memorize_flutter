@@ -22,7 +22,7 @@ import '../widgets/fa_text.dart';
 
 // Learner profile (Ali, 22 Dec 2026): who is signed in, their role,
 // current level, playlists, personal repeat settings and quiz
-// progress. UI text follows the text-language setting (fa default;
+// progress. UI text follows the text-language setting (en default;
 // layout stays LTR, only Persian sentences right-aligned).
 // No admin functionality lives in the app — admin stays web-only.
 class ProfileScreen extends StatefulWidget {

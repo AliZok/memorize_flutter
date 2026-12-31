@@ -517,7 +517,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   // UI strings follow the saved UI language (Ali, 28 Dec
   // 2026 bilingual audit); provider has no BuildContext.
   S get _s => S(
-    LocalStorageService.getSetting('ui_language', defaultValue: 'fa') != 'en',
+    LocalStorageService.getSetting('ui_language', defaultValue: 'en') == 'fa',
   );
 
   String get categoriesEmptyText =>
@@ -1120,7 +1120,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   void showLoginNotice() {
     // Formal wording (Ali, 28 Dec 2026).
     _notice = S(
-      LocalStorageService.getSetting('ui_language', defaultValue: 'fa') != 'en',
+      LocalStorageService.getSetting('ui_language', defaultValue: 'en') == 'fa',
     ).loginRequired;
     _noticePlaylist = null;
     _noticeNeedsLogin = true;

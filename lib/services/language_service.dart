@@ -7,7 +7,9 @@ import 'local_storage_service.dart';
 ///
 /// Two separate settings:
 /// 1. UI language — the language of the app's own texts.
-///    فارسی / English now, default فارسی. Layout stays LTR
+///    فارسی / English now, default English on first entry
+///    (no saved choice); a saved fa/en choice persists.
+///    Layout stays LTR
 ///    in both (Ali, 26 Dec 2026): only Persian sentences
 ///    themselves are right-aligned.
 /// 2. Native -> learning pair — who the app is for. Only
@@ -17,16 +19,16 @@ import 'local_storage_service.dart';
 class LanguageService extends ChangeNotifier {
   LanguageService() {
     _uiLanguage =
-        LocalStorageService.getSetting('ui_language', defaultValue: 'fa')
+        LocalStorageService.getSetting('ui_language', defaultValue: 'en')
             as String;
-    if (_uiLanguage != 'fa' && _uiLanguage != 'en') _uiLanguage = 'fa';
+    if (_uiLanguage != 'fa' && _uiLanguage != 'en') _uiLanguage = 'en';
     _pair =
         LocalStorageService.getSetting('language_pair', defaultValue: 'fa-en')
             as String;
     if (_pair != 'fa-en') _pair = 'fa-en';
   }
 
-  String _uiLanguage = 'fa';
+  String _uiLanguage = 'en';
   String _pair = 'fa-en';
 
   String get uiLanguage => _uiLanguage;
