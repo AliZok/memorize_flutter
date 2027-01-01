@@ -1262,6 +1262,10 @@ class _LandingScreenState extends State<LandingScreen> {
                                               vertical: 14,
                                             ),
                                             child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.center,
                                               children: [
                                                 // Square Oxford badge.
                                                 Container(
@@ -1338,50 +1342,22 @@ class _LandingScreenState extends State<LandingScreen> {
                                                   ),
                                                 ),
                                                 const SizedBox(width: 16),
-                                                Expanded(
-                                                  child: Column(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    crossAxisAlignment:
-                                                        lang.isFa
-                                                        ? CrossAxisAlignment.end
-                                                        : CrossAxisAlignment
-                                                              .start,
-                                                    children: [
-                                                      FittedBox(
-                                                        fit: BoxFit.scaleDown,
-                                                        child: FaText(
-                                                          s.oxfordWords,
-                                                          textAlign: s.align,
-                                                          style:
-                                                              const TextStyle(
-                                                                fontSize: 23,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w900,
-                                                                color: Color(
-                                                                  0xFF123A63,
-                                                                ),
-                                                              ),
+                                                Flexible(
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: FaText(
+                                                      s.oxfordWords,
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                      style: const TextStyle(
+                                                        fontSize: 23,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                        color: Color(
+                                                          0xFF123A63,
                                                         ),
                                                       ),
-                                                      const SizedBox(height: 6),
-                                                      Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          const Icon(
-                                                            Icons
-                                                                .format_list_bulleted,
-                                                            size: 19,
-                                                            color: Color(
-                                                              0xFF1173C6,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ],
+                                                    ),
                                                   ),
                                                 ),
                                               ],
