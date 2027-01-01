@@ -1216,7 +1216,7 @@ class _LandingScreenState extends State<LandingScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 12),
-                                  // دیدن عبارات as a chic square-ish
+                                  // Oxford tile as a chic square-ish
                                   // Oxford tile (Ali, 28 Dec 2026):
                                   // typographic OXFORD badge (no
                                   // copied logo file) and the 5000
@@ -1378,23 +1378,6 @@ class _LandingScreenState extends State<LandingScreen> {
                                                             color: Color(
                                                               0xFF1173C6,
                                                             ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 7,
-                                                          ),
-                                                          FaText(
-                                                            s.viewPhrases,
-                                                            textAlign: s.align,
-                                                            style:
-                                                                const TextStyle(
-                                                                  fontSize: 16,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w700,
-                                                                  color: Color(
-                                                                    0xFF1173C6,
-                                                                  ),
-                                                                ),
                                                           ),
                                                         ],
                                                       ),
