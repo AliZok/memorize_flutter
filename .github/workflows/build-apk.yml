@@ -24,5 +24,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk memorize-me-ir.apk
-          gh release upload my-application memorize-me-ir.apk --clobber || gh release create my-application memorize-me-ir.apk --title "Memorize Me APK" --notes "Latest APK"
+          cp build/app/outputs/flutter-apk/app-release.apk Memorize.Me.apk
+          gh release upload my-application Memorize.Me.apk --clobber || gh release create my-application Memorize.Me.apk --title "Memorize Me APK" --notes "Latest APK"
