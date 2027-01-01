@@ -22,6 +22,13 @@ class SubmitButton extends StatelessWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
 
+  /// Optional override for the button's own text style.
+  /// Null keeps the model default (20 / w700); the big
+  /// «شروع»/Start button passes its 36 / w900 style here
+  /// too, so the ElevatedButton layer itself can never
+  /// shrink the text back (Ali, 1 Jan 2027).
+  final TextStyle? textStyle;
+
   const SubmitButton({
     super.key,
     required this.onPressed,
@@ -29,6 +36,7 @@ class SubmitButton extends StatelessWidget {
     required this.child,
     this.backgroundColor,
     this.foregroundColor,
+    this.textStyle,
   });
 
   static const double height = 140;
@@ -50,7 +58,9 @@ class SubmitButton extends StatelessWidget {
           disabledBackgroundColor: bg.withValues(alpha: 0.55),
           disabledForegroundColor: fg.withValues(alpha: 0.6),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
-          textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          textStyle:
+              textStyle ??
+              const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         child: loading
             ? const Padding(

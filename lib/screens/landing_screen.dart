@@ -1370,6 +1370,19 @@ class _LandingScreenState extends State<LandingScreen> {
                                   const SizedBox(height: 12),
                                   SubmitButton(
                                     onPressed: () => open(false),
+                                    // Same big style on the button
+                                    // itself, not only on the text,
+                                    // so no button-layer textStyle
+                                    // (model default 20 / w700) can
+                                    // shrink «شروع»/Start back
+                                    // (Ali, 1 Jan 2027).
+                                    textStyle: const TextStyle(
+                                      fontFamily: 'Vazirmatn',
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFF374F96),
+                                      height: 1.1,
+                                    ),
                                     child: Row(
                                       // Play icon on the RIGHT of
                                       // «شروع»/Start (Ali, 1 Jan
@@ -1383,22 +1396,25 @@ class _LandingScreenState extends State<LandingScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,
                                       children: [
-                                        // Explicit Vazirmatn: the
-                                        // ElevatedButton textStyle
-                                        // carries no font family,
-                                        // so «شروع» fell back to a
-                                        // different Persian font
-                                        // than the rest of the app
-                                        // (Ali, 1 Jan 2027). Big
-                                        // and heavy to suit this
+                                        // Explicit Vazirmatn, big
+                                        // and heavy for this
                                         // 140-tall button (Ali,
-                                        // 1 Jan 2027).
+                                        // 1 Jan 2027). inherit:
+                                        // false + explicit colour
+                                        // so nothing above this
+                                        // text (button textStyle,
+                                        // theme, DefaultTextStyle)
+                                        // can merge over it and
+                                        // shrink it back.
                                         FaText(
                                           s.start,
                                           style: const TextStyle(
+                                            inherit: false,
                                             fontFamily: 'Vazirmatn',
-                                            fontSize: 32,
+                                            fontSize: 36,
                                             fontWeight: FontWeight.w900,
+                                            color: Color(0xFF374F96),
+                                            height: 1.1,
                                           ),
                                         ),
                                         const SizedBox(width: 12),
