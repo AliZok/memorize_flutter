@@ -1389,15 +1389,16 @@ class _LandingScreenState extends State<LandingScreen> {
                                         // so «شروع» fell back to a
                                         // different Persian font
                                         // than the rest of the app
-                                        // (Ali, 1 Jan 2027). Same
-                                        // family/weight/size as
-                                        // the button model.
+                                        // (Ali, 1 Jan 2027). Big
+                                        // and heavy to suit this
+                                        // 140-tall button (Ali,
+                                        // 1 Jan 2027).
                                         FaText(
                                           s.start,
                                           style: const TextStyle(
                                             fontFamily: 'Vazirmatn',
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.w700,
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w900,
                                           ),
                                         ),
                                         const SizedBox(width: 12),
