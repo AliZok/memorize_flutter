@@ -1383,7 +1383,23 @@ class _LandingScreenState extends State<LandingScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,
                                       children: [
-                                        FaText(s.start),
+                                        // Explicit Vazirmatn: the
+                                        // ElevatedButton textStyle
+                                        // carries no font family,
+                                        // so «شروع» fell back to a
+                                        // different Persian font
+                                        // than the rest of the app
+                                        // (Ali, 1 Jan 2027). Same
+                                        // family/weight/size as
+                                        // the button model.
+                                        FaText(
+                                          s.start,
+                                          style: const TextStyle(
+                                            fontFamily: 'Vazirmatn',
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                         const SizedBox(width: 12),
                                         const _HollowPlayIcon(),
                                       ],
